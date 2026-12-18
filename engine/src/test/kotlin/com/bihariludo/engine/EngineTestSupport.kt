@@ -45,6 +45,15 @@ internal fun GameState.withPieces(vararg placements: Placement): GameState {
     return testEngine.normalizeStacks(copy(players = players, stacks = emptyList()))
 }
 
+internal fun progressAtCell(color: PlayerColor, cell: Int): Int {
+    val progress = (cell - BoardTopology.startIndex(color) + BoardTopology.RING_SIZE) %
+        BoardTopology.RING_SIZE
+    require(progress in 0..BoardTopology.LAST_RING_PROGRESS) {
+        "Ring cell $cell is not reachable as track progress for $color"
+    }
+    return progress
+}
+
 internal fun statusFor(progress: Int): PieceStatus = when {
     progress < 0 -> PieceStatus.BASE
     progress <= BoardTopology.LAST_RING_PROGRESS -> PieceStatus.TRACK

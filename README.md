@@ -1,60 +1,100 @@
-# Bihari Ludo — Project Specification Package
+# Bihari Ludo
 
-## Overview
-Bihari Ludo is an Android implementation of Ludo with configurable regional rules and a distinctive gesture-driven dice experience. At the beginning of each game, players configure stacking, six-handling, bonus-turn, opening-turn, and dice-profile rules. Dice outcomes are influenced by the player's physical interaction with an on-screen dice container rather than being presented as an ordinary tap-to-roll random animation.
+Native Android implementation of Ludo with configurable Bihari-style rules, local pass-and-play for 2–4 players, and a gesture-driven dice container.
 
-This package specifies the application for an implementation agent. It does **not** contain application source code.
+The project started from the specification package in this repository. The Android application is now implemented alongside it; `SRS.md` remains the authoritative requirements document.
 
-## Problem and objectives
-The project aims to preserve familiar Ludo play while supporting the supplied Bihari-style mechanics: divisible-value movement for stacks, stack blocking and stamp breakage, three consecutive sixes forfeiture, manual allocation of chained dice values, home/cut bonus runs, opening attempts, and selectable dice profiles.
+## Status
 
-Primary objectives:
-- Implement rule behaviour deterministically and make it testable.
-- Make dice interaction tactile, responsive, audible, and visibly connected to the roll.
-- Expose game variants before play, with documented defaults.
-- Keep hidden dice-profile assignments hidden during play and disclose them at game end.
-- Provide an Android application that can be built and tested on a connected device.
+- Offline local play, no accounts, ads, purchases, analytics or network access.
+- Pure-Kotlin rules engine with deterministic state transitions and unit tests.
+- Jetpack Compose UI for setup, the 15×15 board, manual dice allocation, rules/settings and the post-game summary.
+- Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
+- Versioned local game persistence with engine validation and corrupt-snapshot preservation.
+- Verified on the connected Xiaomi M2101K6P (Android API 36) during development. See `.agent/STATE.md` for the latest verified build/test checkpoint.
 
-## Target users
-People familiar with Ludo, especially players who want the supplied Bihari-style variants. The initial product assumption is local, pass-and-play play on one Android device.
+## Features
 
-## Scope
-**Initial release:** Android phone/tablet, local pass-and-play, 2–4 players, one board, configurable game rules, gesture-driven dice, sound/haptics, game state persistence sufficient to survive ordinary app interruption, and automated tests.
+- 2–4 local players, editable names and distinct board colours.
+- Fixed board turn order: **Red → Blue → Yellow → Green**.
+- Double/triple/quadruple stacks, divisible-value movement, rank blocking, exact landing, stamp capture and configurable lower-rank passing.
+- Three consecutive sixes with transactional rollback of moves, captures, home arrivals and queued bonuses.
+- Chained dice values with manual allocation; the ViewModel auto-applies only when exactly one legal action exists.
+- Home-ee and Cut-tee bonus queues, retaining sequence values when earned with a six.
+- Optional killer freeze for the remainder of the turn and bonus runs.
+- One-time opening privilege: three individual attempts, permanently consumed and never reset.
+- Four dice profiles: Balanced (default), Red Six, Red One and Hidden Advantage.
+- Shake/drag gestures over the dice container **or the whole board**, with motion-linked rattle audio and optional haptics.
+- Sound/haptics toggles and volume, respecting device capabilities.
+- Resume/discard flow for an in-progress game; post-game hidden-assignment disclosure.
 
-**Not assumed for the initial release:** online matchmaking, accounts, cloud sync, advertisements, purchases, chat, or server-authoritative play. These are future options only.
+## Technology
 
-## Key features
-- Pre-game rule configuration with defaults defined in [SRS.md](SRS.md).
-- Stacking modes: doubling, tripling, quadrupling; divisibility movement; pass/block rules; stamp breaks stacks.
-- Manual allocation of chained dice values, with automatic animated allocation only when there is exactly one legal move.
-- Three consecutive sixes void the complete sequence and forfeit the turn.
-- Home-ee and Cut-tee bonus runs, with optional freeze of the cut piece for the bonus run.
-- Three opening attempts only while the player has no piece on the track and has not yet used the opening privilege.
-- Four selectable dice profiles, including two visibly marked biased profiles and a hidden asymmetric profile.
-- On-screen dice-container movement with motion-linked sound and optional haptic feedback.
+- Kotlin 2.0.21, Jetpack Compose, Material 3
+- Android Gradle Plugin 8.10.1, Gradle 8.11.1
+- `minSdk` 26, `compileSdk`/`targetSdk` 36
+- Gson for the versioned local snapshot envelope (validated by the engine on load)
+- JUnit 4 for JVM tests, Compose UI testing + AndroidX Test for instrumentation tests
+- Pure-Kotlin `:engine` module with no Android dependencies
 
-## High-level architecture
-A native Android application separates the deterministic game/rules engine from UI, gesture sensing, audio/haptics, and persistence. The rules engine is platform-independent Kotlin where practical. The UI is implemented with Jetpack Compose. The dice interaction produces a structured motion sample; a dice-outcome service converts it into outcomes under the selected profile and records enough event data to reproduce and audit a game.
+## Build and test
 
-## Proposed technology stack
-- Kotlin, current stable Android Gradle Plugin and Kotlin versions compatible with the installed Android SDK.
-- Android SDK, Jetpack Compose, Material 3.
-- Kotlin coroutines/Flow for state and asynchronous effects.
-- Android Sensor/gesture APIs as appropriate; on-screen pointer gesture is the required primary input.
-- Android SoundPool or an equivalent low-latency sound API for dice rattling; Android haptics where supported.
-- Room only if structured persistent game history/settings are required; DataStore for preferences.
-- JUnit and coroutine testing, Compose UI tests, and Android instrumentation tests.
+Use the Gradle wrapper from the repository root (Windows PowerShell shown):
 
-The stack is selected for native Android integration, maintainability, and direct access to touch, audio, haptics, and device testing. See [ARCHITECTURE.md](ARCHITECTURE.md).
+```powershell
+.\gradlew.bat --offline :app:assembleDebug
+.\gradlew.bat --offline :engine:test :app:testDebugUnitTest
+.\gradlew.bat --offline :app:connectedDebugAndroidTest
+```
 
-## Documentation index
+`--offline` is used in this environment because the dependency cache is already populated. Remove it if your machine has network access and needs to resolve dependencies.
+
+Install and launch the debug build:
+
+```powershell
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+adb shell am start -n com.bihariludo.app/.MainActivity
+```
+
+The debug APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Project layout
+
+```text
+app/                    Android app, Compose UI, dice/gesture pipeline, persistence
+  src/main/java/...     UI, ViewModel, audio, data, dice
+  src/test/...          JVM tests for dice, gesture and snapshot behaviour
+  src/androidTest/...   Compose UI instrumentation tests
+engine/                 Pure-Kotlin board topology, rules engine and unit tests
+docs/                   Implementation conventions and rule interpretations
+gradle/                 Wrapper and version configuration
+.agent/STATE.md         Persistent implementation checkpoint
+```
+
+## Documentation
+
 | File | Purpose |
 |---|---|
-| [SRS.md](SRS.md) | Functional/non-functional requirements and acceptance criteria |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Components, data flow, decisions, and deployment |
-| [IMPLEMENTATION.md](IMPLEMENTATION.md) | Dependency-ordered milestones and verification |
-| [AGENT_PROMPT.md](AGENT_PROMPT.md) | Operational instructions for the coding agent |
-| [.agent/STATE.md](.agent/STATE.md) | Initial implementation checkpoint |
+| [SRS.md](SRS.md) | Authoritative functional, non-functional and security requirements |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Component boundaries and architectural decisions |
+| [IMPLEMENTATION.md](IMPLEMENTATION.md) | Dependency-ordered milestones and verification plan |
+| [docs/IMPLEMENTATION_NOTES.md](docs/IMPLEMENTATION_NOTES.md) | Shipped rule, board, dice, audio and persistence interpretations |
+| [docs/TRACEABILITY.md](docs/TRACEABILITY.md) | FR/NFR/SEC implementation evidence and known limitations |
+| [AGENT_PROMPT.md](AGENT_PROMPT.md) | Operational instructions used to build the project |
+| [.agent/STATE.md](.agent/STATE.md) | Latest implementation checkpoint and verification evidence |
 
-## Current status
-Specification package generated. Application implementation has not started. Several gameplay details are explicitly marked as assumptions or decisions requiring product confirmation in the SRS; the agent should use documented defaults unless a genuinely architecture-changing ambiguity is discovered.
+## Rules and open decisions
+
+The SRS open-decision register (OD-001–OD-011) is followed with documented provisional interpretations. In particular:
+
+- Stamp is isolated behind a policy and provisionally captures the whole opposing stack.
+- Dice bias weights are named, modest constants; they are **not** user-approved final percentages.
+- Hidden Advantage assigns one advantaged and one disadvantaged player, with disclosure only at game end.
+- Lower-rank passing is OFF by default; Home-ee, Cut-tee, killer freeze and three-sixes forfeiture are ON by default.
+- The first release is individual local play; hidden-role data is modelled so a team mode could be added later without being implemented now.
+
+See `docs/IMPLEMENTATION_NOTES.md` for the exact conventions used by the code.
+
+## Privacy
+
+The app declares no Android permissions, has no network or telemetry code, stores only local preferences and an app-private game snapshot, and disables Android backup. Hidden dice assignments are excluded from player-facing UI state and ordinary roll records until the post-game summary.

@@ -6,11 +6,11 @@ data class BoardCell(val row: Int, val col: Int)
 /**
  * Standard cross-shaped Ludo topology used by the app.
  *
- * The 52-cell ring is laid out clockwise on a 15 x 15 board. Each player walks
- * 51 ring cells (progress 0..50), then six home-lane cells (51..56), then home
- * (57). Start cells are spaced 13 cells apart and are also safe cells, together
- * with the cell eight steps after every start. This is a documented board
- * convention, not a Bihari-specific rule.
+ * The 52-cell ring runs in play order Red -> Blue -> Yellow -> Green on a
+ * 15 x 15 board. Each player walks 51 ring cells (progress 0..50), then six
+ * home-lane cells (51..56), then home (57). Start cells are spaced 13 cells apart
+ * and are also safe cells, together with the cell eight steps after every start.
+ * This is a documented board convention, not a Bihari-specific rule.
  */
 object BoardTopology {
     const val GRID_SIZE = 15
@@ -20,7 +20,15 @@ object BoardTopology {
     const val HOME_PROGRESS = 57
     const val PIECES_PER_PLAYER = 4
 
-    val ring: List<BoardCell> = listOf(
+    /** Fixed board turn order. Player seating is sorted into this order at game start. */
+    val turnOrder: List<PlayerColor> = listOf(
+        PlayerColor.RED,
+        PlayerColor.BLUE,
+        PlayerColor.YELLOW,
+        PlayerColor.GREEN,
+    )
+
+    private val clockwiseCoordinates: List<BoardCell> = listOf(
         BoardCell(6, 1), BoardCell(6, 2), BoardCell(6, 3), BoardCell(6, 4), BoardCell(6, 5),
         BoardCell(5, 6), BoardCell(4, 6), BoardCell(3, 6), BoardCell(2, 6), BoardCell(1, 6),
         BoardCell(0, 6), BoardCell(0, 7), BoardCell(0, 8), BoardCell(1, 8), BoardCell(2, 8),
@@ -34,20 +42,28 @@ object BoardTopology {
         BoardCell(7, 0), BoardCell(6, 0),
     )
 
+    /** Ring in play direction, so increasing progress follows the board turn order. */
+    val ring: List<BoardCell> = clockwiseCoordinates.asReversed()
+
     init {
         require(ring.size == RING_SIZE)
         require(ring.distinct().size == RING_SIZE)
     }
 
-    /** Ring index of each player's start, in [PlayerColor.entries] order. */
+    /**
+     * Starts are aligned so that a piece's 51st ring cell is adjacent to its home
+     * lane and the four starts are 13 apart in Red -> Blue -> Yellow -> Green order.
+     */
     private val startIndices: Map<PlayerColor, Int> = mapOf(
-        PlayerColor.RED to 0,
-        PlayerColor.GREEN to 13,
-        PlayerColor.YELLOW to 26,
-        PlayerColor.BLUE to 39,
+        PlayerColor.RED to 3,
+        PlayerColor.BLUE to 16,
+        PlayerColor.YELLOW to 29,
+        PlayerColor.GREEN to 42,
     )
 
-    val safeRingIndices: Set<Int> = setOf(0, 8, 13, 21, 26, 34, 39, 47)
+    val safeRingIndices: Set<Int> = startIndices.values
+        .flatMap { start -> listOf(start, (start + 8) % RING_SIZE) }
+        .toSet()
 
     fun startIndex(color: PlayerColor): Int = startIndices.getValue(color)
 
@@ -73,17 +89,17 @@ object BoardTopology {
 
     /** Four yard slots used to show pieces that are still in the base. */
     fun baseSlots(color: PlayerColor): List<BoardCell> = when (color) {
-        PlayerColor.RED -> listOf(BoardCell(1, 1), BoardCell(1, 4), BoardCell(4, 1), BoardCell(4, 4))
-        PlayerColor.GREEN -> listOf(BoardCell(1, 10), BoardCell(1, 13), BoardCell(4, 10), BoardCell(4, 13))
-        PlayerColor.YELLOW -> listOf(BoardCell(10, 10), BoardCell(10, 13), BoardCell(13, 10), BoardCell(13, 13))
-        PlayerColor.BLUE -> listOf(BoardCell(10, 1), BoardCell(10, 4), BoardCell(13, 1), BoardCell(13, 4))
+        PlayerColor.RED -> listOf(BoardCell(10, 1), BoardCell(10, 4), BoardCell(13, 1), BoardCell(13, 4))
+        PlayerColor.BLUE -> listOf(BoardCell(10, 10), BoardCell(10, 13), BoardCell(13, 10), BoardCell(13, 13))
+        PlayerColor.YELLOW -> listOf(BoardCell(1, 10), BoardCell(1, 13), BoardCell(4, 10), BoardCell(4, 13))
+        PlayerColor.GREEN -> listOf(BoardCell(1, 1), BoardCell(1, 4), BoardCell(4, 1), BoardCell(4, 4))
     }
 
     fun baseOrigin(color: PlayerColor): BoardCell = when (color) {
-        PlayerColor.RED -> BoardCell(0, 0)
-        PlayerColor.GREEN -> BoardCell(0, 9)
-        PlayerColor.YELLOW -> BoardCell(9, 9)
-        PlayerColor.BLUE -> BoardCell(9, 0)
+        PlayerColor.RED -> BoardCell(9, 0)
+        PlayerColor.BLUE -> BoardCell(9, 9)
+        PlayerColor.YELLOW -> BoardCell(0, 9)
+        PlayerColor.GREEN -> BoardCell(0, 0)
     }
 
     fun cellFor(color: PlayerColor, piece: PieceState): BoardCell {

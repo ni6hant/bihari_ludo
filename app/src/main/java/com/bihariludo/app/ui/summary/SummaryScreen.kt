@@ -1,0 +1,231 @@
+package com.bihariludo.app.ui.summary
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.bihariludo.app.ui.GameSummary
+import com.bihariludo.app.ui.label
+import com.bihariludo.app.ui.ruleLines
+import com.bihariludo.app.ui.shortLabel
+import com.bihariludo.app.ui.game.DieFace
+import com.bihariludo.app.ui.theme.ludoColor
+
+@Composable
+fun SummaryScreen(
+    summary: GameSummary,
+    onNewGame: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BackHandler(onBack = onNewGame)
+    val dark = isSystemInDarkTheme()
+    val winnerColor = summary.winnerColor.ludoColor(dark)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(winnerColor, MaterialTheme.colorScheme.primary),
+                    ),
+                )
+                .padding(22.dp),
+        ) {
+            Column {
+                Text(
+                    "GAME OVER",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
+                )
+                Text(
+                    "${summary.winnerName} wins!",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+                Text(
+                    "${summary.totalRolls} rolls · ${summary.voidedRolls} voided by three sixes",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f),
+                )
+            }
+        }
+
+        if (summary.hiddenProfileUsed) {
+            SectionCard("Hidden Advantage revealed", "Only shown after the game") {
+                if (summary.hiddenDisclosure.isEmpty()) {
+                    Text("No assignment was recorded.")
+                } else {
+                    summary.hiddenDisclosure.forEach { entry ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier
+                                    .size(12.dp)
+                                    .clip(CircleShape)
+                                    .background(entry.color.ludoColor(dark)),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(entry.name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                            Text(entry.role.label(), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                Text(
+                    "Hidden Advantage is intentionally asymmetric. Its provisional weights are documented in the rules sheet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        SectionCard("Dice outcomes", "Recorded faces, including voided sequences") {
+            val max = summary.faceCounts.maxOrNull()?.coerceAtLeast(1) ?: 1
+            summary.faceCounts.forEachIndexed { index, count ->
+                val face = index + 1
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    DieFace(face = face, highlightFace = null, modifier = Modifier.size(30.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(12.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth(count.toFloat() / max)
+                                .height(12.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)),
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(count.toString(), modifier = Modifier.width(38.dp))
+                }
+            }
+            HorizontalDivider(Modifier.padding(vertical = 6.dp))
+            summary.playerRolls.forEach { stats ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(stats.color.ludoColor(dark)),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(stats.name, Modifier.weight(1f))
+                    Text(
+                        "${stats.rolls} rolls · ${stats.sixes} sixes · ${stats.voided} voided",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        SectionCard("Rules used", "Settings were locked for this game") {
+            Text(
+                "Dice profile: ${summary.settings.diceProfile.shortLabel}",
+                fontWeight = FontWeight.SemiBold,
+            )
+            summary.settings.ruleLines().forEach { line ->
+                Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
+                    Text(
+                        if (line.enabled) "ON" else "OFF",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .width(34.dp)
+                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Column {
+                        Text(line.title, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            line.detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        Text(
+            "Gesture motion contributes to the roll together with secure entropy. Dice profiles are not physical-dice randomness.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Button(
+            onClick = onNewGame,
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            shape = RoundedCornerShape(16.dp),
+        ) {
+            Text("New game", style = MaterialTheme.typography.titleMedium)
+        }
+        Spacer(Modifier.height(18.dp))
+    }
+}
+
+@Composable
+private fun SectionCard(
+    title: String,
+    subtitle: String? = null,
+    content: @Composable () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            content()
+        }
+    }
+}

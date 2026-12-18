@@ -1,0 +1,91 @@
+package com.bihariludo.app.ui
+
+import com.bihariludo.engine.BoardTopology
+import com.bihariludo.engine.DiceProfile
+import com.bihariludo.engine.GameState
+import com.bihariludo.engine.HiddenRole
+import com.bihariludo.engine.LegalAction
+import com.bihariludo.engine.PlayerColor
+import com.bihariludo.engine.RuleSettings
+
+enum class AppScreen { SETUP, GAME, SUMMARY }
+
+data class PlayerSetup(val name: String, val color: PlayerColor)
+
+fun defaultColors(playerCount: Int): List<PlayerColor> = when (playerCount) {
+    2 -> listOf(PlayerColor.RED, PlayerColor.YELLOW)
+    else -> BoardTopology.turnOrder.take(playerCount)
+}
+
+fun defaultPlayers(playerCount: Int): List<PlayerSetup> =
+    (0 until playerCount).map { index ->
+        PlayerSetup(
+            name = "Player ${index + 1}",
+            color = defaultColors(playerCount)[index],
+        )
+    }
+
+data class SetupState(
+    val playerCount: Int = 2,
+    val players: List<PlayerSetup> = defaultPlayers(2),
+    val settings: RuleSettings = RuleSettings(),
+)
+
+data class ResumePrompt(
+    val canResume: Boolean,
+    val message: String,
+)
+
+data class HiddenDisclosure(
+    val playerId: Int,
+    val name: String,
+    val color: PlayerColor,
+    val role: HiddenRole,
+)
+
+data class PlayerRollStats(
+    val playerId: Int,
+    val name: String,
+    val color: PlayerColor,
+    val rolls: Int,
+    val sixes: Int,
+    val voided: Int,
+)
+
+data class GameSummary(
+    val winnerName: String,
+    val winnerColor: PlayerColor,
+    val settings: RuleSettings,
+    val hiddenProfileUsed: Boolean,
+    val hiddenDisclosure: List<HiddenDisclosure>,
+    val totalRolls: Int,
+    val voidedRolls: Int,
+    val faceCounts: List<Int>,
+    val playerRolls: List<PlayerRollStats>,
+)
+
+data class GameUiState(
+    val screen: AppScreen = AppScreen.SETUP,
+    val setup: SetupState = SetupState(),
+    /** Player-safe projection: hiddenAssignment is always null here. */
+    val game: GameState? = null,
+    val legalActions: List<LegalAction> = emptyList(),
+    val selectedTokenId: Int? = null,
+    val canRoll: Boolean = false,
+    val autoApplyPending: Boolean = false,
+    val diceHint: String? = null,
+    val soundEnabled: Boolean = true,
+    val hapticsEnabled: Boolean = true,
+    val volume: Float = 0.7f,
+    val showRules: Boolean = false,
+    val resumePrompt: ResumePrompt? = null,
+    val summary: GameSummary? = null,
+)
+
+val DiceProfile.shortLabel: String
+    get() = when (this) {
+        DiceProfile.BALANCED -> "Balanced"
+        DiceProfile.RED_SIX -> "Red Six"
+        DiceProfile.RED_ONE -> "Red One"
+        DiceProfile.HIDDEN_ADVANTAGE -> "Hidden Advantage"
+    }

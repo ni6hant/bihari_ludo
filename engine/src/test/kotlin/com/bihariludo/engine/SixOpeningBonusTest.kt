@@ -33,9 +33,10 @@ class SixOpeningBonusTest {
     @Test
     fun threeSixesRollsBackCaptureAndCancelsCutTeeBonus() {
         val settings = RuleSettings(freezeKiller = false)
+        val captureCell = (BoardTopology.startIndex(PlayerColor.RED) + 6) % BoardTopology.RING_SIZE
         var state = newTestState(settings).startTurn(0).withPieces(
             Placement(0, 0, 0),
-            Placement(1, 0, 45),
+            Placement(1, 0, progressAtCell(PlayerColor.GREEN, captureCell)),
         )
         state = state.roll(6)
         state = state.apply(state.actions().first { it.kind == LegalActionKind.MOVE })
@@ -47,7 +48,7 @@ class SixOpeningBonusTest {
         )
         state = state.roll(6)
 
-        assertEquals(45, state.playerPiece(1, 0).progress)
+        assertEquals(progressAtCell(PlayerColor.GREEN, captureCell), state.playerPiece(1, 0).progress)
         assertEquals(0, state.playerPiece(0, 0).progress)
         assertTrue(state.turn.pendingBonuses.isEmpty())
         assertEquals(1, state.activePlayerId)
@@ -149,9 +150,13 @@ class SixOpeningBonusTest {
 
     @Test
     fun captureQueuesOneCutTeeAndFreezesKillerWhenEnabled() {
+        val captureProgress = progressAtCell(
+            PlayerColor.GREEN,
+            (BoardTopology.startIndex(PlayerColor.RED) + 2) % BoardTopology.RING_SIZE,
+        )
         var state = newTestState(RuleSettings(freezeKiller = true)).startTurn(0).withPieces(
             Placement(0, 0, 0),
-            Placement(1, 0, 41),
+            Placement(1, 0, captureProgress),
         )
         state = state.roll(2)
         state = state.apply(state.actions().single { it.kind == LegalActionKind.MOVE })
@@ -163,9 +168,13 @@ class SixOpeningBonusTest {
 
     @Test
     fun captureDoesNotFreezeKillerWhenDisabled() {
+        val captureProgress = progressAtCell(
+            PlayerColor.GREEN,
+            (BoardTopology.startIndex(PlayerColor.RED) + 2) % BoardTopology.RING_SIZE,
+        )
         var state = newTestState(RuleSettings(freezeKiller = false)).startTurn(0).withPieces(
             Placement(0, 0, 0),
-            Placement(1, 0, 41),
+            Placement(1, 0, captureProgress),
         )
         state = state.roll(2)
         state = state.apply(state.actions().single { it.kind == LegalActionKind.MOVE })
@@ -174,11 +183,15 @@ class SixOpeningBonusTest {
 
     @Test
     fun capturingAStackEarnsOnlyOneCutTee() {
+        val captureProgress = progressAtCell(
+            PlayerColor.GREEN,
+            (BoardTopology.startIndex(PlayerColor.RED) + 2) % BoardTopology.RING_SIZE,
+        )
         var state = newTestState(RuleSettings(freezeKiller = false)).startTurn(0).withPieces(
             Placement(0, 0, 0),
             Placement(0, 1, 0),
-            Placement(1, 0, 41),
-            Placement(1, 1, 41),
+            Placement(1, 0, captureProgress),
+            Placement(1, 1, captureProgress),
         )
         state = state.roll(2)
         state = state.apply(state.actions().single { it.kind == LegalActionKind.MOVE })
