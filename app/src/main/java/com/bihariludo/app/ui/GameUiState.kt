@@ -10,7 +10,7 @@ import com.bihariludo.engine.RuleSettings
 
 enum class AppScreen { SETUP, GAME, SUMMARY }
 
-data class PlayerSetup(val name: String, val color: PlayerColor)
+data class PlayerSetup(val color: PlayerColor)
 
 fun defaultColors(playerCount: Int): List<PlayerColor> = when (playerCount) {
     2 -> listOf(PlayerColor.RED, PlayerColor.YELLOW)
@@ -18,12 +18,7 @@ fun defaultColors(playerCount: Int): List<PlayerColor> = when (playerCount) {
 }
 
 fun defaultPlayers(playerCount: Int): List<PlayerSetup> =
-    (0 until playerCount).map { index ->
-        PlayerSetup(
-            name = "Player ${index + 1}",
-            color = defaultColors(playerCount)[index],
-        )
-    }
+    defaultColors(playerCount).map { color -> PlayerSetup(color) }
 
 data class SetupState(
     val playerCount: Int = 2,

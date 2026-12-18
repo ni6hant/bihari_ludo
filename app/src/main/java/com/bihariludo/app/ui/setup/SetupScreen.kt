@@ -28,7 +28,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -67,7 +66,6 @@ import kotlin.math.roundToInt
 fun SetupScreen(
     state: GameUiState,
     onPlayerCountChange: (Int) -> Unit,
-    onPlayerNameChange: (Int, String) -> Unit,
     onPlayerColorChange: (Int, PlayerColor) -> Unit,
     onSettingsChange: ((RuleSettings) -> RuleSettings) -> Unit,
     onSoundChange: (Boolean) -> Unit,
@@ -90,7 +88,6 @@ fun SetupScreen(
         PlayerCountCard(count = setup.playerCount, onChange = onPlayerCountChange)
         PlayersCard(
             players = setup.players,
-            onChangeName = onPlayerNameChange,
             onChangeColor = onPlayerColorChange,
             dark = dark,
         )
@@ -194,23 +191,20 @@ private fun PlayerCountCard(count: Int, onChange: (Int) -> Unit) {
 @Composable
 private fun PlayersCard(
     players: List<PlayerSetup>,
-    onChangeName: (Int, String) -> Unit,
     onChangeColor: (Int, PlayerColor) -> Unit,
     dark: Boolean,
 ) {
     SectionCard(
-        title = "Names and colours",
+        title = "Player colours",
         subtitle = "Distinct colours required. Turn order is always Red → Blue → Yellow → Green.",
     ) {
         players.forEachIndexed { index, player ->
             if (index > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = player.name,
-                    onValueChange = { onChangeName(index, it) },
-                    label = { Text("Player ${index + 1} name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                Text(
+                    "Player ${index + 1}: ${player.color.displayName()}",
+                    fontWeight = FontWeight.SemiBold,
+                    color = player.color.ludoColor(dark),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     BoardTopology.turnOrder.forEach { color ->

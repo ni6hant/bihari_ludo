@@ -8,6 +8,7 @@ import com.bihariludo.app.data.GameRepository
 import com.bihariludo.app.data.SnapshotDecodeResult
 import com.bihariludo.app.data.UserPreferences
 import com.bihariludo.app.debug.DebugGameOps
+import com.bihariludo.app.ui.theme.displayName
 import com.bihariludo.app.dice.DefaultDiceOutcomeProvider
 import com.bihariludo.app.dice.DiceRollRequest
 import com.bihariludo.app.dice.EntropySource
@@ -115,27 +116,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun setPlayerCount(count: Int) {
         if (count !in 2..4) return
         val colors = defaultColors(count)
-        val old = _uiState.value.setup.players
-        val players = (0 until count).map { index ->
-            PlayerSetup(
-                name = old.getOrNull(index)?.name ?: "Player ${index + 1}",
-                color = colors[index],
-            )
-        }
+        val players = colors.map { PlayerSetup(it) }
         _uiState.update { it.copy(setup = it.setup.copy(playerCount = count, players = players)) }
-    }
-
-    fun setPlayerName(index: Int, name: String) {
-        _uiState.update { state ->
-            if (index !in state.setup.players.indices) state
-            else state.copy(
-                setup = state.setup.copy(
-                    players = state.setup.players.mapIndexed { i, player ->
-                        if (i == index) player.copy(name = name) else player
-                    },
-                ),
-            )
-        }
     }
 
     fun setPlayerColor(index: Int, color: com.bihariludo.engine.PlayerColor) {
@@ -186,7 +168,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             NewGameConfig(
                 gameId = UUID.randomUUID().toString(),
                 createdAtEpochMillis = System.currentTimeMillis(),
-                players = seated.map { PlayerConfig(it.name.ifBlank { "Player" }, it.color) },
+                players = seated.map { PlayerConfig(it.color.displayName(), it.color) },
                 settings = setup.settings,
                 hiddenAssignment = hidden,
             ),

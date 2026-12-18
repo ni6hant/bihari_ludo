@@ -26,7 +26,6 @@ class SetupScreenTest {
                 SetupScreen(
                     state = GameUiState(),
                     onPlayerCountChange = { requestedCount = it },
-                    onPlayerNameChange = { _, _ -> },
                     onPlayerColorChange = { _, _ -> },
                     onSettingsChange = {},
                     onSoundChange = {},
@@ -39,6 +38,7 @@ class SetupScreenTest {
         compose.onNodeWithText("2 players").assertIsDisplayed()
         compose.onNodeWithText("4 players").performClick()
         compose.onNodeWithText("Balanced").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Player 1 name").assertDoesNotExist()
         compose.runOnIdle { assertEquals(4, requestedCount) }
     }
 }

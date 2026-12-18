@@ -15,7 +15,7 @@ The project started from the specification package in this repository. The Andro
 
 ## Features
 
-- 2–4 local players, editable names and distinct board colours.
+- 2–4 local players with distinct board colours; colour names are the player identities.
 - Fixed board turn order: **Red → Blue → Yellow → Green**.
 - Double/triple/quadruple stacks, divisible-value movement, rank blocking, exact landing, stamp capture and configurable lower-rank passing.
 - Three consecutive sixes with transactional rollback of moves, captures, home arrivals and queued bonuses.
