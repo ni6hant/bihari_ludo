@@ -34,7 +34,7 @@
 - Exact definitions for stamp, opening attempts, dice bias percentages, and some bonus/freeze semantics remain open.
 
 ## Verification
-- Documentation consistency review performed before packaging.
+- Documentation consistency review performed before packaging; package checkpoint committed locally.
 - Application build: Not applicable / not run.
 - Application tests: Not applicable / not run.
 - Last verified acceptance criteria: Documentation package structure and required files only.
