@@ -1,0 +1,29 @@
+# Gradle / Android build output
+.gradle/
+build/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local machine configuration
+local.properties
+.idea/
+*.iml
+*.hprof
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Never commit signing material or secrets
+*.jks
+*.keystore
+*.pem
+*.p12
+keystore.properties
+secrets.properties
+
+# Generated local diagnostics
+*.log
