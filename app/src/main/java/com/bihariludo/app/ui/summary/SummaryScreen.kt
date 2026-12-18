@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bihariludo.app.ui.GameSummary
 import com.bihariludo.app.ui.label
+import com.bihariludo.app.ui.components.RulePictogram
 import com.bihariludo.app.ui.ruleLines
 import com.bihariludo.app.ui.shortLabel
 import com.bihariludo.app.ui.game.DieFace
@@ -176,6 +177,8 @@ fun SummaryScreen(
                             .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
                             .padding(horizontal = 4.dp, vertical = 2.dp),
                     )
+                    Spacer(Modifier.width(6.dp))
+                    RulePictogram(line.icon, Modifier.size(30.dp))
                     Spacer(Modifier.width(6.dp))
                     Column {
                         Text(line.title, style = MaterialTheme.typography.bodyMedium)

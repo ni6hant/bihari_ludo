@@ -1,56 +1,71 @@
 package com.bihariludo.app.ui
 
 import com.bihariludo.app.dice.DiceWeights
+import com.bihariludo.app.ui.components.RuleIcon
 import com.bihariludo.engine.DiceProfile
 import com.bihariludo.engine.RuleSettings
 
-data class RuleLine(val title: String, val detail: String, val enabled: Boolean)
+data class RuleLine(
+    val title: String,
+    val detail: String,
+    val enabled: Boolean,
+    val icon: RuleIcon,
+)
 
 fun RuleSettings.ruleLines(): List<RuleLine> = listOf(
     RuleLine(
         "Base entry",
         "Only a 6 brings a gotti out. That 6 is consumed: the gotti starts on the first square and does not also advance six.",
         true,
+        RuleIcon.BASE_ENTRY,
     ),
     RuleLine(
         "Double stacks",
         "Two same-colour pieces form a stack; only even values move it.",
         allowDoubleStack,
+        RuleIcon.STACK_DOUBLE,
     ),
     RuleLine(
         "Triple stacks",
         "Three-piece stacks move only on values divisible by three.",
         allowTripleStack,
+        RuleIcon.STACK_TRIPLE,
     ),
     RuleLine(
         "Quadruple stacks",
         "Four-piece stacks move only on values divisible by four.",
         allowQuadStack,
+        RuleIcon.STACK_QUAD,
     ),
     RuleLine(
         "Allow lower stacks to pass",
         "OFF (default): a higher opposing stack blocks lower formations and singles. Exact landing is still handled separately.",
         allowLowerRankPass,
+        RuleIcon.PASS,
     ),
     RuleLine(
         "Three sixes forfeit the turn",
         "The third consecutive six voids every move, capture and home/bonus effect in that six sequence.",
         threeSixesEnabled,
+        RuleIcon.THREE_SIXES,
     ),
     RuleLine(
         "Home-ee bonus",
         "Bringing a piece home queues one bonus run after the current dice sequence.",
         homeBonusEnabled,
+        RuleIcon.HOME_EE,
     ),
     RuleLine(
         "Cut-tee bonus",
         "Capturing queues a bonus run. A stacked formation cutting an opposing stack earns a double run (for example 2-vs-2).",
         cutBonusEnabled,
+        RuleIcon.CUT_TEE,
     ),
     RuleLine(
         "Freeze the capturing piece",
         "The formation that made the capture cannot move again for the rest of the turn, including bonus runs.",
         freezeKiller,
+        RuleIcon.FREEZE,
     ),
 )
 

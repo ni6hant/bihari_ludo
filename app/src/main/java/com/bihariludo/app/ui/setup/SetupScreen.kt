@@ -46,6 +46,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bihariludo.app.ui.GameUiState
 import com.bihariludo.app.ui.PlayerSetup
+import com.bihariludo.app.ui.components.PlayerCountGlyph
+import com.bihariludo.app.ui.components.RuleIcon
+import com.bihariludo.app.ui.components.RulePictogram
 import com.bihariludo.app.ui.description
 import com.bihariludo.app.ui.shortLabel
 import com.bihariludo.app.ui.weightNote
@@ -118,6 +121,12 @@ fun SetupScreen(
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(16.dp),
         ) {
+            RulePictogram(
+                RuleIcon.PLAY,
+                Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onPrimary,
+            )
+            Spacer(Modifier.width(8.dp))
             Text("Start local game", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         Text(
@@ -183,7 +192,20 @@ private fun PlayerCountCard(count: Int, onChange: (Int) -> Unit) {
                 FilterChip(
                     selected = count == value,
                     onClick = { onChange(value) },
-                    label = { Text("$value players") },
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { contentDescription = "$value players" },
+                    label = {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PlayerCountGlyph(value, Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("$value players", maxLines = 1)
+                        }
+                    },
                 )
             }
         }
@@ -290,41 +312,49 @@ private fun RulesCard(
             SettingSwitch(
                 "Double stacks (2)",
                 "Two pieces move as a formation; only even values.",
+                RuleIcon.STACK_DOUBLE,
                 settings.allowDoubleStack,
             ) { onChange { it.copy(allowDoubleStack = value(it.allowDoubleStack)) } }
             SettingSwitch(
                 "Triple stacks (3)",
                 "Three pieces move only on values divisible by three.",
+                RuleIcon.STACK_TRIPLE,
                 settings.allowTripleStack,
             ) { onChange { it.copy(allowTripleStack = value(it.allowTripleStack)) } }
             SettingSwitch(
                 "Quadruple stacks (4)",
                 "Four pieces move only on values divisible by four.",
+                RuleIcon.STACK_QUAD,
                 settings.allowQuadStack,
             ) { onChange { it.copy(allowQuadStack = value(it.allowQuadStack)) } }
             SettingSwitch(
                 "Allow lower stacks to pass",
                 "OFF by default. Higher opposing stacks block lower formations unless enabled.",
+                RuleIcon.PASS,
                 settings.allowLowerRankPass,
             ) { onChange { it.copy(allowLowerRankPass = value(it.allowLowerRankPass)) } }
             SettingSwitch(
                 "Three sixes forfeit the turn",
                 "Rolls back the complete six sequence, including captures and home/bonus effects.",
+                RuleIcon.THREE_SIXES,
                 settings.threeSixesEnabled,
             ) { onChange { it.copy(threeSixesEnabled = value(it.threeSixesEnabled)) } }
             SettingSwitch(
                 "Home-ee bonus",
                 "Reaching home queues a bonus run.",
+                RuleIcon.HOME_EE,
                 settings.homeBonusEnabled,
             ) { onChange { it.copy(homeBonusEnabled = value(it.homeBonusEnabled)) } }
             SettingSwitch(
                 "Cut-tee bonus",
                 "Capturing queues a bonus run.",
+                RuleIcon.CUT_TEE,
                 settings.cutBonusEnabled,
             ) { onChange { it.copy(cutBonusEnabled = value(it.cutBonusEnabled)) } }
             SettingSwitch(
                 "Freeze the capturing piece",
                 "The formation that captured cannot move again this turn.",
+                RuleIcon.FREEZE,
                 settings.freezeKiller,
             ) { onChange { it.copy(freezeKiller = value(it.freezeKiller)) } }
         }
@@ -337,6 +367,7 @@ private fun value(current: Boolean): Boolean = !current
 private fun SettingSwitch(
     title: String,
     detail: String,
+    icon: RuleIcon,
     checked: Boolean,
     onToggle: () -> Unit,
 ) {
@@ -347,6 +378,8 @@ private fun SettingSwitch(
             .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        RulePictogram(icon, Modifier.size(36.dp))
+        Spacer(Modifier.width(9.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -455,6 +488,8 @@ private fun AudioCard(
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            RulePictogram(RuleIcon.SOUND, Modifier.size(30.dp))
+            Spacer(Modifier.width(8.dp))
             Text("Dice rattle sound", Modifier.weight(1f))
             Switch(checked = sound, onCheckedChange = null)
         }
@@ -465,6 +500,8 @@ private fun AudioCard(
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            RulePictogram(RuleIcon.HAPTICS, Modifier.size(30.dp))
+            Spacer(Modifier.width(8.dp))
             Text("Haptic feedback", Modifier.weight(1f))
             Switch(checked = haptics, onCheckedChange = null)
         }

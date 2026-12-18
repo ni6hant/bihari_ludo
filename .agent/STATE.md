@@ -32,6 +32,7 @@
   - Home Spawn and Pakki cells were moved to the checked positions: spawns at ring 4/17/30/43 and safe/rest cells eight ahead at 12/25/38/51.
   - Debug-build sandbox added: force/roll dice values, edit any piece, switch turns, add values/extra rolls/bonuses, change all rule settings and profiles mid-game, and declare a winner. Debug sessions are memory-only and never overwrite the saved snapshot; hidden roles are visible only inside the explicit debug menu.
   - Player name entry removed; colours (Red/Blue/Yellow/Green) are the identities, with turn seating still fixed by colour. Three-player setup offers RBY, RBG and RYG palettes.
+  - Vector pictograms added alongside rule toggles, player-count choices, sound/haptic options and the start action; the rules dialog and summary reuse the same rule icons.
 
 ## Current task
 - Final checkpoint: update state/docs, inspect Git diff, commit the refinement set locally.
