@@ -55,10 +55,10 @@ object BoardTopology {
      * lane and the four starts are 13 apart in Red -> Blue -> Yellow -> Green order.
      */
     private val startIndices: Map<PlayerColor, Int> = mapOf(
-        PlayerColor.RED to 2,
-        PlayerColor.BLUE to 15,
-        PlayerColor.YELLOW to 28,
-        PlayerColor.GREEN to 41,
+        PlayerColor.RED to 4,
+        PlayerColor.BLUE to 17,
+        PlayerColor.YELLOW to 30,
+        PlayerColor.GREEN to 43,
     )
 
     val safeRingIndices: Set<Int> = startIndices.values

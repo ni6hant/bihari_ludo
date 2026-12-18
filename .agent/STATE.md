@@ -29,6 +29,7 @@
   - Base entry requires a 6, consumes it, and does not also advance the gotti six places.
   - A stacked formation cutting a stack earns a double Cut-tee; normal capture remains one run.
   - Player badges no longer show a numeric home counter; home gottis render individually inside the centre home triangles so remaining pieces can be counted from the board.
+  - Home Spawn and Pakki cells were moved to the checked positions: spawns at ring 4/17/30/43 and safe/rest cells eight ahead at 12/25/38/51.
 
 ## Current task
 - Final checkpoint: update state/docs, inspect Git diff, commit the refinement set locally.
@@ -40,7 +41,7 @@
 3. Await any further product-owner corrections; no code blocker exists.
 
 ## Important decisions
-- Board: 15×15 cross; play order Red → Blue → Yellow → Green; 52-cell ring in play direction; starts at 2/15/28/41; every start and +8 is safe; progress 0..50 ring, 51..56 home lane, 57 home.
+- Board: 15×15 cross; play order Red → Blue → Yellow → Green; 52-cell ring in play direction; spawn/start indices 4/17/30/43; Pakki safe cells are +8 (12/25/38/51); progress 0..50 ring, 51..56 home lane, 57 home.
 - Home lane begins at the outer tip-middle cell. The owner's ring progress skips that cell, while the shared ring still traverses it for other players; ring and home-lane occupancy are independent and both may render.
 - Stacks exist only on the ring. A stack moves every member by the full divisible value. Provisional stamp policy captures the whole opposing formation as a unit.
 - Opening privilege is three individual rolls, consumed permanently on a six or after three failures.

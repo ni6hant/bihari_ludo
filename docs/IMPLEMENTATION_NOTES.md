@@ -8,7 +8,7 @@ This file records the concrete interpretations shipped in the Android implementa
 - Colour positions and turn order are **Red (bottom-left) → Blue (bottom-right) → Yellow (top-right) → Green (top-left)**. Seating is sorted into this order when a game starts.
 - Around a shared phone, seats are mapped **Red left, Blue bottom, Yellow right, Green top**, matching each colour's corner. The active-player control dock is placed on that side and oriented toward the seat (top 180°, right −90°, left 90°). Left/right use a vertical dock so interactive dice and value targets stay inside real layout bounds. Dock placement uses a pinwheel offset so it does not cover the active player's own base pieces.
 - The 52-cell ring runs in that play direction.
-- Start indices on the ring are Red 2, Blue 15, Yellow 28, Green 41. Starts are 13 cells apart.
+- Start indices on the ring are Red 4, Blue 17, Yellow 30, Green 43. Starts are 13 cells apart. Each player's Pakki (safe/rest) cell is eight steps ahead: ring indices 12, 25, 38 and 51 respectively.
 - Safe ring cells are every start and the cell eight steps after it (eight safe cells total). Safe cells use a star shape as well as colour.
 - A piece walks 51 ring cells (`progress` 0..50), six home-lane cells (51..56), then home (57). Exact value is required to finish; overshooting is illegal.
 - Ring direction and home-lane entries are aligned so a piece's 51st ring cell is adjacent to its own home lane.
