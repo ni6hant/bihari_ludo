@@ -29,6 +29,7 @@ The project started from the specification package in this repository. The Andro
 - Turn controls follow each player's seat around the phone, with values kept beside their colour and oriented toward their side.
 - Sound/haptics toggles and volume, respecting device capabilities.
 - Resume/discard flow for an in-progress game; post-game hidden-assignment disclosure.
+- Debug-build sandbox: force dice values, move any gotti, switch turns, add values/bonuses, and change rule settings mid-game. Debug changes are in-memory only and never overwrite the saved game.
 
 ## Technology
 

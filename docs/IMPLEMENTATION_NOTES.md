@@ -63,6 +63,14 @@ This file records the concrete interpretations shipped in the Android implementa
 - Haptics use the Compose platform feedback API, respect the in-app toggle and the system's own haptic settings. No `VIBRATE` permission is needed for view haptic feedback.
 - Sound and haptics never gate gameplay.
 
+## Debug sandbox (developer-only, SEC-003)
+
+- Debug builds expose a **Debug** action in the game header (`BuildConfig.DEBUG` guard). Release builds do not show the entry.
+- The sandbox can force the next dice value or roll it immediately, switch the active player, add/clear dice values, grant extra rolls, queue Home-ee/Cut-tee bonuses, clear frozen pieces, reset the turn phase, change opening attempts, set any gotti's progress from base through home, change every rule/profile setting mid-game, and declare a winner for summary testing.
+- It is intentionally unrestricted: invalid combinations are allowed and shown as validation warnings. Stack membership is rebuilt from piece positions after edits.
+- Once a debug change is made, snapshots are no longer written for that session. Leaving the game discards the debug state and preserves the last pre-debug saved snapshot. Debug changes never survive process death.
+- Hidden Advantage roles may be displayed inside the explicit debug menu only, as permitted for debug builds by SEC-003.
+
 ## Persistence and privacy (FR-018, SEC-001–SEC-005, NFR-009)
 
 - The initial release declares **no permissions** and contains no network or analytics code.

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -23,6 +24,7 @@ import com.bihariludo.engine.RuleSettings
 import com.bihariludo.engine.Transition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,6 +75,18 @@ class GameScreenTest {
     }
 
     @Test
+    fun debugButtonIsAvailableInDebugBuildAndDispatches() {
+        var opened = false
+        showGame(
+            state = initialState(),
+            canRoll = true,
+            onDebug = { opened = true },
+        )
+        compose.onNodeWithText("Debug").performClick()
+        compose.runOnIdle { assertTrue(opened) }
+    }
+
+    @Test
     fun homeGottisRenderInTheCentreWithoutABadgeCounter() {
         val state = initialState().let { game ->
             game.copy(
@@ -119,6 +133,7 @@ class GameScreenTest {
         onRoll: (GestureFeatures) -> Unit = {},
         onTokenSelected: (Int) -> Unit = {},
         onPieceTapped: (PieceKey) -> Unit = {},
+        onDebug: () -> Unit = {},
     ) {
         compose.setContent {
             BihariLudoTheme {
@@ -138,6 +153,7 @@ class GameScreenTest {
                     onPieceTapped = onPieceTapped,
                     onShowRules = {},
                     onLeave = {},
+                    onDebug = onDebug,
                 )
             }
         }

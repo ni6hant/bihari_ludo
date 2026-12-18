@@ -48,7 +48,7 @@ Status values: **Implemented and verified**, **Implemented but not yet verified*
 |---|---|---|
 | SEC-001 No network/backend | Manifest declares no network permission; aapt2 confirms only AndroidX's private dynamic-receiver permission | Implemented and verified |
 | SEC-002 No credentials; app-private storage | No secrets in source; preferences and snapshot live in app-private storage; backup disabled | Implemented and verified |
-| SEC-003 Hidden assignment secrecy | UI projection sets `hiddenAssignment = null`; summary factory refuses to run before game over; roll records/events exclude roles; tests assert no role text | Implemented and verified |
+| SEC-003 Hidden assignment secrecy | UI projection sets `hiddenAssignment = null`; summary factory refuses to run before game over; roll records/events exclude roles; tests assert no role text. Debug roles appear only in the `BuildConfig.DEBUG`-gated sandbox, whose changes are never persisted | Implemented and verified |
 | SEC-004 Validate actions/persisted state | Engine revalidates every action; snapshot prefix/version and engine state validation; corrupt snapshot preserved | Implemented and verified |
 | SEC-005 No destructive operations | Only local Git checkpoints; no remotes or history-rewriting commands were used | Implemented and verified |
 

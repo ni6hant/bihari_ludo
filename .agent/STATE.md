@@ -4,7 +4,7 @@
 - Phase: Milestones 0–8 complete plus post-review UX/rule refinements; Milestone 9 final verification and local checkpoint.
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleDebug` successful.
-- Latest tests: engine 42/42, app JVM 23/23, connected Android UI 6/6. Total 71 tests, 0 failures.
+- Latest tests: engine 42/42, app JVM 26/26, connected Android UI 7/7. Total 75 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
@@ -30,6 +30,7 @@
   - A stacked formation cutting a stack earns a double Cut-tee; normal capture remains one run.
   - Player badges no longer show a numeric home counter; home gottis render individually inside the centre home triangles so remaining pieces can be counted from the board.
   - Home Spawn and Pakki cells were moved to the checked positions: spawns at ring 4/17/30/43 and safe/rest cells eight ahead at 12/25/38/51.
+  - Debug-build sandbox added: force/roll dice values, edit any piece, switch turns, add values/extra rolls/bonuses, change all rule settings and profiles mid-game, and declare a winner. Debug sessions are memory-only and never overwrite the saved snapshot; hidden roles are visible only inside the explicit debug menu.
 
 ## Current task
 - Final checkpoint: update state/docs, inspect Git diff, commit the refinement set locally.
@@ -63,7 +64,7 @@
 - Commands:
   - `.\gradlew.bat --offline :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest`
   - `.\gradlew.bat --offline :app:connectedDebugAndroidTest`
-- Results: BUILD SUCCESSFUL; engine 42, app JVM 23, connected UI 6; all passed.
+- Results: BUILD SUCCESSFUL; engine 42, app JVM 26, connected UI 7; all passed.
 - Device: installed/launched on API 36; seat-oriented dock inspected for Red (left) and Blue (bottom); board-wide shake with floating die; rules dialog; save/resume across force-stop; no fatal/SoundPool errors.
 - Privacy: aapt2 shows no network permission.
 - State version: 2 (`BIHARI_LUDO_STATE_V2`); V1 snapshots are refused and preserved for diagnosis.

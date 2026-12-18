@@ -52,6 +52,15 @@ data class PlayerRollStats(
     val voided: Int,
 )
 
+data class DebugUiState(
+    val menuOpen: Boolean = false,
+    val active: Boolean = false,
+    val forcedFace: Int? = null,
+    val message: String? = null,
+    val validationErrors: List<String> = emptyList(),
+    val hiddenRoles: List<HiddenDisclosure> = emptyList(),
+)
+
 data class GameSummary(
     val winnerName: String,
     val winnerColor: PlayerColor,
@@ -80,6 +89,7 @@ data class GameUiState(
     val showRules: Boolean = false,
     val resumePrompt: ResumePrompt? = null,
     val summary: GameSummary? = null,
+    val debug: DebugUiState = DebugUiState(),
 )
 
 val DiceProfile.shortLabel: String

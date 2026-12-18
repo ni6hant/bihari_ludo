@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.bihariludo.app.BuildConfig
+import com.bihariludo.app.ui.debug.DebugMenu
 import com.bihariludo.app.ui.game.GameScreen
 import com.bihariludo.app.ui.setup.SetupScreen
 import com.bihariludo.app.ui.summary.SummaryScreen
@@ -40,6 +42,7 @@ fun BihariLudoApp(viewModel: GameViewModel = viewModel()) {
                         onPieceTapped = viewModel::onPieceTapped,
                         onShowRules = { viewModel.showRules(true) },
                         onLeave = viewModel::leaveGame,
+                        onDebug = viewModel::openDebugMenu,
                     )
                     AppScreen.SUMMARY -> {
                         val summary = state.summary
@@ -67,6 +70,10 @@ fun BihariLudoApp(viewModel: GameViewModel = viewModel()) {
                             onDiscard = viewModel::discardSavedGame,
                         )
                     }
+                }
+
+                if (BuildConfig.DEBUG && state.debug.menuOpen) {
+                    DebugMenu(state = state, viewModel = viewModel)
                 }
             }
         }

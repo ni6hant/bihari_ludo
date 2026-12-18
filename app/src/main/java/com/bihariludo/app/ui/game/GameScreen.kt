@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.bihariludo.app.BuildConfig
 import com.bihariludo.app.audio.DiceAudioController
 import com.bihariludo.app.dice.GestureFeatures
 import com.bihariludo.app.ui.GameUiState
@@ -75,6 +76,7 @@ fun GameScreen(
     onPieceTapped: (PieceKey) -> Unit,
     onShowRules: () -> Unit,
     onLeave: () -> Unit,
+    onDebug: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val game = state.game ?: return
@@ -131,6 +133,9 @@ fun GameScreen(
                     fontWeight = FontWeight.Bold,
                     color = activeColor,
                 )
+            }
+            if (BuildConfig.DEBUG) {
+                TextButton(onClick = onDebug) { Text("Debug") }
             }
             TextButton(onClick = onShowRules) { Text("Rules") }
             TextButton(onClick = { showLeaveDialog = true }) { Text("Exit") }
