@@ -1,0 +1,111 @@
+# Implementation Plan
+
+## Execution principles
+Follow milestones in dependency order. Each milestone is independently verifiable. Do not begin UI polish before the rules model is stable. Use the acceptance criteria in `SRS.md` as the authoritative checklist and `ARCHITECTURE.md` for component boundaries.
+
+## Milestone 0 — Repository and environment reconnaissance
+**Objective:** Understand the existing repository and Windows/Android environment before changes.
+- **Scope:** Inspect Git status/history, files, Gradle/JDK/Kotlin/Android SDK versions, Android Studio/tool availability, and connected device via ADB.
+- **Prerequisites:** Repository access.
+- **Expected files/components:** No application changes; concise environment note in `.agent/STATE.md`.
+- **Dependencies:** None.
+- **Tests:** Verify Gradle wrapper and `adb devices`; record toolchain and device API where available.
+- **Completion:** Existing user changes preserved; actual toolchain constraints documented; no unnecessary SDK/JDK replacement.
+
+## Milestone 1 — Specification reconciliation and project foundation
+**Objective:** Establish the app skeleton and freeze implementable defaults.
+- **Scope:** Confirm requirement ambiguities against OD-001–OD-011; if no human response is available, implement provisional defaults and isolate them. Create package/module structure, Gradle configuration, Compose entry point, `.gitignore`, baseline test setup.
+- **Prerequisites:** Milestone 0.
+- **Expected files/components:** Gradle project, app module, domain module/package, initial screen, test source sets, `.gitignore`.
+- **Dependencies:** Toolchain discovery.
+- **Tests:** Clean build; launch empty shell on connected device if available.
+- **Completion:** Reproducible baseline build; app launches; toolchain versions documented.
+
+## Milestone 2 — Domain model and standard board rules
+**Objective:** Implement deterministic Ludo state and standard movement foundations.
+- **Scope:** Board topology, players, pieces, base/track/home positions, turn ownership, legal moves, win condition, event/state model.
+- **Prerequisites:** Milestone 1.
+- **Expected files/components:** Pure Kotlin domain models, board definition, game reducer/engine, unit tests.
+- **Dependencies:** None beyond project foundation.
+- **Tests:** Unit tests for entry, movement, safe squares/capture baseline, home lane, win condition, invalid actions.
+- **Completion:** Domain tests pass without Android runtime; state transitions are deterministic.
+
+## Milestone 3 — Bihari rules engine
+**Objective:** Implement the differentiating rule set and rule precedence.
+- **Scope:** Stack formation/rank, divisibility movement, blocking, stamp policy, three-sixes transactional rollback, dice-token allocation, bonus queues, frozen killer, opening attempts.
+- **Prerequisites:** Milestone 2.
+- **Expected files/components:** Rule settings, policy implementations, turn/sequence state, move planner, rollback support, extensive table-driven tests.
+- **Dependencies:** Stable board model.
+- **Tests:** All FR-003–FR-013 branches; combinations and precedence; regression tests for rollback and bonus interactions.
+- **Completion:** Each relevant requirement has passing tests; ambiguous policies are named/configurable; no rule is implemented only in UI.
+
+## Milestone 4 — Dice profiles and gesture outcome pipeline
+**Objective:** Implement the on-screen shake/drag input and profile-based dice outcome service.
+- **Scope:** Gesture sampling/normalization, minimum gesture threshold, outcome provider, four profiles, hidden assignment lifecycle, deterministic test entropy, motion-linked animation events.
+- **Prerequisites:** Milestones 1 and 3 (domain interface can be stubbed until engine integration).
+- **Expected files/components:** Gesture coordinator, dice profile model, outcome sampler, tests, profile configuration.
+- **Dependencies:** Product confirmation of probability weights is preferred; if unavailable, use conservative documented provisional constants and label them provisional.
+- **Tests:** Gesture normalization; same-seed reproducibility; profile weight ordering; statistical sanity tests; hidden-assignment secrecy at UI boundary.
+- **Completion:** No tap-only roll path is the default; gesture contributes to roll request; all four profiles are covered by tests.
+
+## Milestone 5 — Audio/haptics and dice interaction UX
+**Objective:** Deliver tactile dice-container interaction.
+- **Scope:** Preloaded rattle sound, gesture-responsive playback, container animation, optional haptics, mute/volume preferences, lifecycle cleanup.
+- **Prerequisites:** Milestone 4.
+- **Expected files/components:** Audio controller, haptics adapter, Compose dice container, settings controls.
+- **Dependencies:** Audio assets; no network assets.
+- **Tests:** Unit tests for controller lifecycle where possible; instrumented test for sound toggle and interaction; manual latency/listening check on physical device.
+- **Completion:** Sound responds to movement, stops correctly, and does not block gameplay; fallback works without audio/haptics.
+
+## Milestone 6 — Game UI and manual dice allocation
+**Objective:** Implement setup, board, player interaction, and chained-value assignment.
+- **Scope:** Player setup, rule configuration, board/piece rendering, legal move highlighting, dice-token tray, manual allocation, single-action auto-apply animation, turn/bonus messaging.
+- **Prerequisites:** Milestones 2–5.
+- **Expected files/components:** Compose screens/components, ViewModels, UI state mappers, accessibility semantics.
+- **Dependencies:** Stable engine and dice pipeline contracts.
+- **Tests:** Compose UI tests for setup, settings defaults, move allocation, blocked moves, turn transitions, bonus indicators.
+- **Completion:** Primary workflow playable from new game through movement; UI never bypasses domain legality.
+
+## Milestone 7 — Persistence, lifecycle, and post-game summary
+**Objective:** Make the app robust to interruption and provide end-of-game disclosure.
+- **Scope:** Preferences, optional saved game snapshot, state migration, resume/discard flow, post-game summary including hidden profile assignment and settings.
+- **Prerequisites:** Milestone 6.
+- **Expected files/components:** Repository implementation, serializers/migrations, resume UI, summary UI.
+- **Dependencies:** Stable state schema.
+- **Tests:** Snapshot round-trip, corrupt snapshot handling, process/lifecycle interruption, hidden assignment disclosed only after game completion.
+- **Completion:** Saved state restores consistently or fails safely; post-game report is correct.
+
+## Milestone 8 — Integration, device validation, and hardening
+**Objective:** Verify the complete application against all acceptance criteria.
+- **Scope:** Full end-to-end playthroughs, edge-case regression, performance, accessibility, privacy/permission review, audio and gesture tuning.
+- **Prerequisites:** Milestones 0–7.
+- **Expected files/components:** Test suite, bug fixes, updated docs, release notes/build instructions.
+- **Dependencies:** Physical Android device where available.
+- **Tests:** Full build/test suite; install/launch with ADB; play representative games including 6-6-6 rollback, stack block/stamp, home/cut bonuses, hidden profile reveal, and opening attempts.
+- **Completion:** All Must requirements classified with evidence; no unresolved critical defect; environment-limited tests documented.
+
+## Milestone 9 — Final verification and local Git checkpoint
+**Objective:** Produce a reproducible, documented project state.
+- **Scope:** Clean build, run tests, inspect Git diff/status, review secrets and `.gitignore`, update README/architecture/SRS traceability and `.agent/STATE.md`, create final meaningful local commit.
+- **Prerequisites:** Milestone 8.
+- **Expected files/components:** Final documentation, state file, verified APK only if appropriate to repository policy.
+- **Dependencies:** All implementation milestones.
+- **Tests:** Repeat relevant clean build and test commands; verify install/run result.
+- **Completion:** Final report includes requirement status, test/build evidence, device result, Git report, and known limitations.
+
+## Cross-cutting test matrix
+| Area | Test type | Required evidence |
+|---|---|---|
+| Stack rules | Unit/property | Divisibility, rank pass/block, exact landing, stamp break |
+| Six sequence | State-machine | 6-6-6 rollback and turn forfeiture; non-six reset |
+| Bonuses | Unit/integration | Home/cut bonus, killer freeze, sequence precedence |
+| Opening | State-machine | Three initial attempts only; no reset after all pieces return |
+| Dice profiles | Unit/statistical | Weight ordering, deterministic seeded behaviour, hidden assignment |
+| Gesture | Unit/UI/device | Threshold, motion features, no duplicate roll, responsiveness |
+| Audio/haptics | Instrumented/manual | Start/stop, mute, lifecycle cleanup, device fallback |
+| UI allocation | Compose UI | Multiple legal actions require manual allocation; single action auto-applies |
+| Persistence | Unit/instrumented | Round-trip and corrupt-state recovery |
+| Security/privacy | Review | No unnecessary network permission, no hidden assignment leak |
+
+## Requirement traceability
+Maintain a table or machine-readable checklist mapping FR/NFR/SEC IDs to implementation modules, tests, and status. Update it as requirements are completed. Use status values required by `AGENT_PROMPT.md`: implemented and verified; implemented but not yet verified; not implemented; blocked; deferred.
