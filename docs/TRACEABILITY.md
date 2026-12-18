@@ -6,7 +6,7 @@ Status values: **Implemented and verified**, **Implemented but not yet verified*
 
 | ID | Implementation | Evidence | Status |
 |---|---|---|---|
-| FR-001 New game/player setup | `SetupScreen`, `GameViewModel.startGame`, `GameEngine.newGame` | `BoardAndSetupTest`, `SetupScreenTest` (colour-only setup, no name field); manual 2- and 4-player starts on device | Implemented and verified |
+| FR-001 New game/player setup | `SetupScreen`, `GameViewModel.startGame`, `GameEngine.newGame` | `BoardAndSetupTest`, `SetupScreenTest` (colour-only setup, no name field, RBY/RBG/RYG dispatch); manual 2- and 4-player starts on device | Implemented and verified |
 | FR-002 Pre-game rule configuration | `SetupScreen`, `RuleSettings`, `RulesAndSettingsDialog` | Defaults shown in UI; engine uses locked immutable settings; defaults asserted in setup/engine tests | Implemented and verified |
 | FR-003 Stack creation/movement | `GameEngine.normalizeStacks`, `StackMovementPolicy`, base-entry logic | `MovementAndStackTest` (2/3/4 ranks, divisibility, disabled size, six-only entry and entry does not advance six) | Implemented and verified |
 | FR-004 Stack blocking/passing | `StackBlockingPolicy`, `pathBlocked`, `canLandOn` | `MovementAndStackTest` rank blocking, pass ON/OFF, exact safe landing, higher non-safe rejection | Implemented and verified |

@@ -67,6 +67,7 @@ fun SetupScreen(
     state: GameUiState,
     onPlayerCountChange: (Int) -> Unit,
     onPlayerColorChange: (Int, PlayerColor) -> Unit,
+    onColorPreset: (List<PlayerColor>) -> Unit,
     onSettingsChange: ((RuleSettings) -> RuleSettings) -> Unit,
     onSoundChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
@@ -89,6 +90,7 @@ fun SetupScreen(
         PlayersCard(
             players = setup.players,
             onChangeColor = onPlayerColorChange,
+            onColorPreset = onColorPreset,
             dark = dark,
         )
         RulesCard(settings = setup.settings, onChange = onSettingsChange)
@@ -192,48 +194,88 @@ private fun PlayerCountCard(count: Int, onChange: (Int) -> Unit) {
 private fun PlayersCard(
     players: List<PlayerSetup>,
     onChangeColor: (Int, PlayerColor) -> Unit,
+    onColorPreset: (List<PlayerColor>) -> Unit,
     dark: Boolean,
 ) {
     SectionCard(
         title = "Player colours",
         subtitle = "Distinct colours required. Turn order is always Red → Blue → Yellow → Green.",
     ) {
-        players.forEachIndexed { index, player ->
-            if (index > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Player ${index + 1}: ${player.color.displayName()}",
-                    fontWeight = FontWeight.SemiBold,
-                    color = player.color.ludoColor(dark),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BoardTopology.turnOrder.forEach { color ->
-                        val usedElsewhere = players.indices.any { other ->
-                            other != index && players[other].color == color
-                        }
-                        FilterChip(
-                            selected = player.color == color,
-                            enabled = !usedElsewhere,
-                            onClick = { onChangeColor(index, color) },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+        if (players.size == 3) {
+            Text("Choose the three colours", fontWeight = FontWeight.SemiBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                THREE_PLAYER_PALETTES.forEach { palette ->
+                    val selected = players.map { it.color }.toSet() == palette.toSet()
+                    FilterChip(
+                        selected = selected,
+                        onClick = { onColorPreset(palette) },
+                        label = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                palette.forEach { color ->
                                     Box(
                                         Modifier
-                                            .size(10.dp)
+                                            .size(9.dp)
                                             .clip(CircleShape)
                                             .background(color.ludoColor(dark)),
                                     )
-                                    Spacer(Modifier.width(5.dp))
-                                    Text(color.displayName(), fontSize = 12.sp)
+                                    Spacer(Modifier.width(2.dp))
                                 }
-                            },
-                        )
+                                Spacer(Modifier.width(3.dp))
+                                Text(palette.joinToString("") { it.name.first().toString() })
+                            }
+                        },
+                    )
+                }
+            }
+            Text(
+                "Seats: " + players.joinToString(" · ") { it.color.displayName() },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            players.forEachIndexed { index, player ->
+                if (index > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Player ${index + 1}: ${player.color.displayName()}",
+                        fontWeight = FontWeight.SemiBold,
+                        color = player.color.ludoColor(dark),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        BoardTopology.turnOrder.forEach { color ->
+                            val usedElsewhere = players.indices.any { other ->
+                                other != index && players[other].color == color
+                            }
+                            FilterChip(
+                                selected = player.color == color,
+                                enabled = !usedElsewhere,
+                                onClick = { onChangeColor(index, color) },
+                                label = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            Modifier
+                                                .size(10.dp)
+                                                .clip(CircleShape)
+                                                .background(color.ludoColor(dark)),
+                                        )
+                                        Spacer(Modifier.width(5.dp))
+                                        Text(color.displayName(), fontSize = 12.sp)
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
         }
     }
 }
+
+private val THREE_PLAYER_PALETTES = listOf(
+    listOf(PlayerColor.RED, PlayerColor.BLUE, PlayerColor.YELLOW),
+    listOf(PlayerColor.RED, PlayerColor.BLUE, PlayerColor.GREEN),
+    listOf(PlayerColor.RED, PlayerColor.YELLOW, PlayerColor.GREEN),
+)
 
 @Composable
 private fun RulesCard(

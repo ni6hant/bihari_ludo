@@ -120,6 +120,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(setup = it.setup.copy(playerCount = count, players = players)) }
     }
 
+    fun setColorPreset(colors: List<com.bihariludo.engine.PlayerColor>) {
+        if (colors.size !in 2..4 || colors.distinct().size != colors.size) return
+        _uiState.update {
+            it.copy(
+                setup = it.setup.copy(
+                    playerCount = colors.size,
+                    players = colors.map { color -> PlayerSetup(color) },
+                ),
+            )
+        }
+    }
+
     fun setPlayerColor(index: Int, color: com.bihariludo.engine.PlayerColor) {
         _uiState.update { state ->
             if (index !in state.setup.players.indices) return@update state
