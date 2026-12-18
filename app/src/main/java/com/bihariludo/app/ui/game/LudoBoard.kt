@@ -57,6 +57,7 @@ private data class BoardToken(
     val actionable: Boolean,
     val isBase: Boolean,
     val inHomeLane: Boolean,
+    val isHome: Boolean = false,
 )
 
 /**
@@ -102,7 +103,12 @@ fun LudoBoard(
                 val sorted = group.sortedWith(
                     compareBy({ it.owner.ordinal }, { it.isBase }, { it.primary.pieceIndex }),
                 )
+                val allHome = sorted.all { it.isHome }
                 val tokenSize = when {
+                    allHome && sorted.size == 1 -> cell * 0.58f
+                    allHome && sorted.size == 2 -> cell * 0.52f
+                    allHome && sorted.size == 3 -> cell * 0.46f
+                    allHome -> cell * 0.42f
                     sorted.size == 1 -> cell * 0.76f
                     sorted.size == 2 -> cell * 0.56f
                     sorted.size <= 4 -> cell * 0.48f
@@ -154,6 +160,7 @@ private fun PieceToken(token: BoardToken, onClick: () -> Unit) {
                     append(" ")
                     append(
                         when {
+                            token.isHome -> "gotti home"
                             token.isBase -> "piece in base"
                             token.count > 1 -> "stack of ${token.count}"
                             token.inHomeLane -> "piece in home lane"
@@ -212,7 +219,20 @@ private fun boardTokens(state: GameState, actions: List<LegalAction>): List<Boar
         for (piece in player.pieces) {
             if (piece.key in stacked) continue
             when (piece.status) {
-                PieceStatus.HOME -> Unit
+                PieceStatus.HOME -> {
+                    tokens += BoardToken(
+                        cell = BoardTopology.homeMarkerCell(player.color),
+                        owner = player.color,
+                        primary = piece.key,
+                        keys = setOf(piece.key),
+                        count = 1,
+                        frozen = false,
+                        actionable = false,
+                        isBase = false,
+                        inHomeLane = false,
+                        isHome = true,
+                    )
+                }
                 PieceStatus.BASE -> {
                     tokens += BoardToken(
                         cell = BoardTopology.baseSlots(player.color)[piece.index],

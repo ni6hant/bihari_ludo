@@ -106,12 +106,20 @@ object BoardTopology {
         PlayerColor.GREEN -> BoardCell(0, 0)
     }
 
+    /** Cluster cell inside each centre triangle where home gottis are shown. */
+    fun homeMarkerCell(color: PlayerColor): BoardCell = when (color) {
+        PlayerColor.RED -> BoardCell(7, 6)
+        PlayerColor.GREEN -> BoardCell(6, 7)
+        PlayerColor.YELLOW -> BoardCell(7, 8)
+        PlayerColor.BLUE -> BoardCell(8, 7)
+    }
+
     fun cellFor(color: PlayerColor, piece: PieceState): BoardCell {
         return when (piece.status) {
             PieceStatus.BASE -> baseSlots(color)[piece.index]
             PieceStatus.TRACK -> ring[ringIndexFor(color, piece.progress)!!]
             PieceStatus.HOME_PATH -> homeLane(color)[piece.progress - HOME_PATH_START]
-            PieceStatus.HOME -> BoardCell(7, 7)
+            PieceStatus.HOME -> homeMarkerCell(color)
         }
     }
 }

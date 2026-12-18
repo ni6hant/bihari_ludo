@@ -279,7 +279,6 @@ private fun PlayerBadge(player: PlayerState, active: Boolean, modifier: Modifier
                 append(player.name)
                 append(", ")
                 append(player.color.displayName())
-                append(", home ${player.piecesHome} of 4")
                 if (active) append(", current turn")
             }
         },
@@ -306,23 +305,9 @@ private fun PlayerBadge(player: PlayerState, active: Boolean, modifier: Modifier
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                repeat(4) { homeIndex ->
-                    Box(
-                        Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (homeIndex < player.piecesHome) color
-                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.28f),
-                            ),
-                    )
-                    if (homeIndex < 3) Spacer(Modifier.width(2.dp))
-                }
                 if (active) {
                     Spacer(Modifier.width(4.dp))
-                    Text("▶", fontSize = 7.sp, color = color)
+                    Text("▶", fontSize = 8.sp, color = color)
                 }
             }
         }

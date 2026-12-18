@@ -1,7 +1,9 @@
 package com.bihariludo.app.ui
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -68,6 +70,26 @@ class GameScreenTest {
         }
         compose.waitForIdle()
         assertNotNull(rolled)
+    }
+
+    @Test
+    fun homeGottisRenderInTheCentreWithoutABadgeCounter() {
+        val state = initialState().let { game ->
+            game.copy(
+                players = game.players.map { player ->
+                    if (player.id != 0) player
+                    else player.copy(
+                        pieces = player.pieces.map { piece ->
+                            if (piece.index == 0) piece.copy(status = com.bihariludo.engine.PieceStatus.HOME, progress = 57)
+                            else piece
+                        },
+                    )
+                },
+            )
+        }
+        showGame(state = state, canRoll = false)
+        compose.onNodeWithContentDescription("Red gotti home").assertExists()
+        compose.onAllNodesWithText("Home 0/4").assertCountEquals(0)
     }
 
     @Test
