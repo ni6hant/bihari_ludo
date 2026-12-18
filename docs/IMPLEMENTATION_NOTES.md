@@ -6,11 +6,13 @@ This file records the concrete interpretations shipped in the Android implementa
 
 - Board is a 15 × 15 cross-shaped grid.
 - Colour positions and turn order are **Red (bottom-left) → Blue (bottom-right) → Yellow (top-right) → Green (top-left)**. Seating is sorted into this order when a game starts.
+- Around a shared phone, seats are mapped **Red left, Blue bottom, Yellow right, Green top**, matching each colour's corner. The active-player control dock is placed on that side and oriented toward the seat (top 180°, right −90°, left 90°). Left/right use a vertical dock so interactive dice and value targets stay inside real layout bounds. Dock placement uses a pinwheel offset so it does not cover the active player's own base pieces.
 - The 52-cell ring runs in that play direction.
-- Start indices on the ring are Red 3, Blue 16, Yellow 29, Green 42. Starts are 13 cells apart.
+- Start indices on the ring are Red 2, Blue 15, Yellow 28, Green 41. Starts are 13 cells apart.
 - Safe ring cells are every start and the cell eight steps after it (eight safe cells total). Safe cells use a star shape as well as colour.
 - A piece walks 51 ring cells (`progress` 0..50), six home-lane cells (51..56), then home (57). Exact value is required to finish; overshooting is illegal.
 - Ring direction and home-lane entries are aligned so a piece's 51st ring cell is adjacent to its own home lane.
+- The home lane starts at the outer tip-middle cell of each arm (one place before the previous convention) and has six cells. That player's ring progress skips their own tip cell. The shared ring still contains the tip for other players; ring and home-lane occupancy are independent in the engine, and the board renders both if they coincide.
 - Base yards, home lanes and the centre use the same Red/Blue/Yellow/Green positions. Inactive player colours are muted.
 
 ## Pieces, stacks and capture (FR-003–FR-005, A-005, OD-001, OD-008)
@@ -22,7 +24,7 @@ This file records the concrete interpretations shipped in the Android implementa
 - Landing exactly is legal on a safe cell even against a higher stack (both coexist, no capture). On a non-safe cell a formation cannot land on a higher opposing formation.
 - Capture eligibility is rank-based: the mover's rank must be at least the defender's rank. A safe cell never captures.
 - The provisional stamp policy (isolated behind `StampPolicy`) captures the whole opposing stack as a unit when an eligible landing occurs. This removes all stack movement/blocking state. No residual stack is left.
-- A capture queues one Cut-tee bonus per capturing move, even if several pieces were captured. Captured pieces return to base.
+- A capture queues Cut-tee bonus runs. A normal capture earns one. A stacked formation that cuts an opposing stack earns **two** runs (the requested 2-stack-vs-2-stack double); the exact bias is provisional and isolated in the bonus queueing code. Captured pieces return to base, and one killer-freeze applies regardless of run count.
 
 ## Turn sequence and dice allocation (FR-008–FR-013)
 
@@ -30,13 +32,15 @@ This file records the concrete interpretations shipped in the Android implementa
 - Sixes grant an extra roll. Values remain as individual tokens and the player may roll again while an extra roll is available, producing chained values such as 6, 6 or 6, 5.
 - Every earned value, including 5, is individually assignable. A value is applied only when the player assigns it, except that the ViewModel auto-applies when exactly one legal action exists.
 - Three consecutive sixes (when enabled) restore the baseline from before the first six, mark those roll records void, cancel queued bonuses, discard the sequence and pass the turn. Opening-privilege consumption is deliberately preserved. With the setting OFF, the sequence continues with extra rolls and no rollback.
-- Home-ee and Cut-tee each queue exactly one bonus run. If earned with a six, the current sequence (remaining values and extra rolls) resolves first. A bonus run is then started as an extra roll.
+- Home-ee queues one bonus run. Cut-tee queues one, or two when a stacked formation cuts an opposing stack. If earned with a six, the current sequence (remaining values and extra rolls) resolves first. Each bonus run is then started as an extra roll.
 - With **Freeze the capturing piece** ON, every piece of the capturing formation is frozen for the rest of the turn and any bonus runs. It clears when the turn passes. With it OFF, no freeze is applied.
 - The turn ends only when values, extra rolls and queued bonuses are exhausted.
 
 ## Dice and gesture pipeline (FR-006, FR-007, OD-003, OD-004, OD-010)
 
-- A roll requires a quick shake/drag over the dice container **or anywhere over the board**. The gesture must meet minimum path, speed and duration-sanity thresholds. Taps and tiny jitter never roll.
+- A roll requires a quick shake/drag **anywhere over the board**. The gesture must meet minimum path, speed and duration-sanity thresholds. Taps and tiny jitter never roll.
+- There is no permanent dice box on screen. A die overlay is taken out during the gesture, tumbles with the motion, then settles with the rolled face before fading. The active player's dock holds the earned value tokens and status indicators.
+- The dock is on the active player's side of the phone and oriented toward that seat. Values are selected manually and assigned to highlighted pieces; the game auto-applies only when exactly one legal action exists.
 - Gesture normalization is pure Kotlin and records path length, displacement, duration, peak/average speed, direction changes and a bounded intensity.
 - The outcome provider mixes quantized gesture features into a `SecureRandom` draw using a documented FNV-style mix, then samples weighted faces. It is not a distance-to-face mapping and is not claimed to be physical-dice randomness.
 - Same entropy seed + same motion + same profile is deterministic for tests.

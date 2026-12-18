@@ -52,6 +52,25 @@ class GameScreenTest {
     }
 
     @Test
+    fun boardShakeWorksForABottomSeatPlayer() {
+        var rolled: GestureFeatures? = null
+        showGame(
+            state = initialState(listOf(PlayerColor.BLUE, PlayerColor.GREEN)),
+            canRoll = true,
+            onRoll = { rolled = it },
+        )
+        compose.onNodeWithTag("board_gesture_area").performTouchInput {
+            swipe(
+                start = Offset(center.x - 120f, center.y),
+                end = Offset(center.x + 120f, center.y),
+                durationMillis = 180,
+            )
+        }
+        compose.waitForIdle()
+        assertNotNull(rolled)
+    }
+
+    @Test
     fun diceTokenAndPieceTapsDispatchDomainSelections() {
         val state = stateWithSix()
         var selectedToken: Int? = null
@@ -102,14 +121,13 @@ class GameScreenTest {
         }
     }
 
-    private fun initialState(): GameState = (engine.newGame(
+    private fun initialState(
+        colors: List<PlayerColor> = listOf(PlayerColor.RED, PlayerColor.YELLOW),
+    ): GameState = (engine.newGame(
         NewGameConfig(
             gameId = "ui-test",
             createdAtEpochMillis = 1,
-            players = listOf(
-                PlayerConfig("Red", PlayerColor.RED),
-                PlayerConfig("Yellow", PlayerColor.YELLOW),
-            ),
+            players = colors.mapIndexed { index, color -> PlayerConfig("Player $index", color) },
             settings = RuleSettings(),
         ),
     ) as Transition.Applied).state

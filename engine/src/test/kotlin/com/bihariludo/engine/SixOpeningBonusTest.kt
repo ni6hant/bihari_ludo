@@ -182,7 +182,7 @@ class SixOpeningBonusTest {
     }
 
     @Test
-    fun capturingAStackEarnsOnlyOneCutTee() {
+    fun capturingAStackWithAStackEarnsDoubleCutTee() {
         val captureProgress = progressAtCell(
             PlayerColor.GREEN,
             (BoardTopology.startIndex(PlayerColor.RED) + 2) % BoardTopology.RING_SIZE,
@@ -196,7 +196,8 @@ class SixOpeningBonusTest {
         state = state.roll(2)
         state = state.apply(state.actions().single { it.kind == LegalActionKind.MOVE })
         assertTrue(state.player(1).pieces.all { it.status == PieceStatus.BASE })
-        assertTrue(state.turn.pendingBonuses.isEmpty())
+        // One run starts immediately, the second remains queued after it.
+        assertEquals(1, state.turn.pendingBonuses.size)
         assertEquals(1, state.turn.extraRollsAvailable)
     }
 }

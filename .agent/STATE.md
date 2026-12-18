@@ -1,53 +1,59 @@
 # Agent Implementation State
 
 ## Project status
-- Phase: Milestones 0–8 complete; Milestone 9 (final verification and Git checkpoint) in progress.
-- Overall status: Feature-complete offline local Android Ludo app. Remaining work is final diff review and checkpoint commit.
+- Phase: Milestones 0–8 complete plus post-review UX/rule refinements; Milestone 9 final verification and local checkpoint.
+- Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleDebug` successful.
-- Latest tests: engine 39/39, app JVM 21/21, connected Android UI 4/4 passing. Total 64 tests, 0 failures.
+- Latest tests: engine 42/42, app JVM 23/23, connected Android UI 5/5. Total 70 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
 - Gradle wrapper 8.11.1; AGP 8.10.1; Kotlin 2.0.21; Compose BOM 2025.05.00.
 - Android SDK `C:\Android`; platforms 34/35/36; adb 37.0.0.
 - Connected USB device: Xiaomi M2101K6P, API 36 (`ab082808`, authorized).
-- Android Studio is not installed. The dependency cache is offline; exact compatible test dependencies are pinned in `app/build.gradle.kts`.
+- Android Studio is not installed. The offline dependency cache requires pinned compatible test dependencies in `app/build.gradle.kts`.
 - The shell wrapper prints an unrelated `cmd_aliases.cmd` warning and reports exit code 1 even when Gradle prints `BUILD SUCCESSFUL`; Gradle task outcomes are authoritative.
 
 ## Completed work
-- Milestones 0–3: repo/environment recon, Compose project foundation, pure-Kotlin engine, standard board topology, Bihari stack/block/stamp/six/bonus/opening rules, rollback, validation and unit tests.
-- Milestone 4: four dice profiles with provisional documented weights, hidden assignment factory, seeded/secure entropy boundary, gesture normalizer and mixed outcome provider with tests.
-- Milestone 5: generated preloaded rattle WAV, `SoundPool` audio controller with focus/lifecycle cleanup, gesture animation, haptics, sound/haptics/volume preferences.
-- Milestone 6: setup screen, board renderer, manual dice-token allocation, auto-apply when exactly one legal action, rules/settings dialog, 4-player turn UI.
-- Milestone 7: versioned Gson snapshot repository, engine validation, corrupt snapshot preservation, resume/discard flow, post-game summary with hidden assignment disclosure, summary factory guard.
-- Milestone 8: device validation on API 36; 2- and 4-player starts; board-wide shake gestures; 4-player order Red → Blue → Yellow → Green; rules dialog; save, force-stop, relaunch and resume. Connected Compose tests cover setup, board shake dispatch, token/piece dispatch and hidden summary disclosure.
-- User-requested refinements: board colours at Red bottom-left, Blue bottom-right, Yellow top-right, Green top-left; turn order Red → Blue → Yellow → Green; shake/drag accepted over the whole board; dice container tinted with active player colour with additional textual turn indicators.
+- Milestones 0–3: repo/environment recon, Compose foundation, pure-Kotlin engine, board topology, Bihari stack/block/stamp/six/bonus/opening rules, rollback, validation and tests.
+- Milestone 4: four dice profiles with provisional documented weights, hidden assignment factory, entropy boundary, gesture normalization and outcome provider.
+- Milestone 5: generated preloaded rattle WAV, SoundPool controller, board-wide shake gesture, die overlay animation, haptics and preferences.
+- Milestone 6: setup screen, board renderer, active-seat docks, manual dice allocation, single-action auto-apply, rules dialog and turn UI.
+- Milestone 7: versioned V2 snapshot repository, validation, corruption preservation, resume/discard and post-game summary with hidden disclosure.
+- Milestone 8: API 36 device validation, save/force-stop/resume, process-death persistence, 4-player order/layout inspection, connected Compose tests.
+- Latest refinements:
+  - Board colours/turn order Red → Blue → Yellow → Green; seats Red left, Blue bottom, Yellow right, Green top.
+  - Active dock follows the player's seat and is oriented to that side; pinwheel placement avoids covering the active base.
+  - No permanent dice box: shaking anywhere on the board takes out a floating die that tumbles and settles with the result.
+  - Home lane starts at the outer tip, one place before the previous convention; state version bumped to 2.
+  - Base entry requires a 6, consumes it, and does not also advance the gotti six places.
+  - A stacked formation cutting a stack earns a double Cut-tee; normal capture remains one run.
 
 ## Current task
-- Final verification: update README/docs/state, inspect Git status/diff and commit the completed implementation locally.
-- Relevant requirement groups: all FR/NFR/SEC evidence is recorded in `docs/TRACEABILITY.md`.
+- Final checkpoint: update state/docs, inspect Git diff, commit the refinement set locally.
+- Requirement evidence is in `docs/TRACEABILITY.md`.
 
 ## Next steps
-1. Remove generated screenshots/XML/snapshot artifacts from the working tree.
-2. Run `git status` and inspect the final diff for secrets or unrelated files.
-3. Commit the completed app, engine, tests and documentation as the final local checkpoint.
-4. Report build/test evidence, device verification, limitations and the Git summary.
+1. Commit the refinement set.
+2. Report build/test counts, device verification and remaining provisional rules.
+3. Await any further product-owner corrections; no code blocker exists.
 
 ## Important decisions
-- Board: 15×15 cross; play order Red → Blue → Yellow → Green; 52-cell ring in play direction; starts at ring indices 3/16/29/42; every start and +8 is safe; progress 0..50 ring, 51..56 home lane, 57 home.
+- Board: 15×15 cross; play order Red → Blue → Yellow → Green; 52-cell ring in play direction; starts at 2/15/28/41; every start and +8 is safe; progress 0..50 ring, 51..56 home lane, 57 home.
+- Home lane begins at the outer tip-middle cell. The owner's ring progress skips that cell, while the shared ring still traverses it for other players; ring and home-lane occupancy are independent and both may render.
 - Stacks exist only on the ring. A stack moves every member by the full divisible value. Provisional stamp policy captures the whole opposing formation as a unit.
 - Opening privilege is three individual rolls, consumed permanently on a six or after three failures.
 - Three-sixes rollback preserves the consumed opening privilege but restores pieces, stacks, tokens, extras and queued bonuses from before the first six.
-- Home-ee/Cut-tee queue one bonus per event. Killer freeze (when enabled) lasts the rest of the turn and bonus runs.
-- Dice weights are provisional named constants: Balanced 100 each; Red Six/One 135 for the favoured face; Hidden 135 advantaged six, 100 neutral, 65 disadvantaged.
-- Hidden assignment stays in internal/snapshot state only; `GameUiState.game` always has it null and `GameSummaryFactory` refuses pre-game-over use.
+- Home-ee queues one bonus per home event. Cut-tee queues one normally, or two for stacked-vs-stacked capture.
+- Killer freeze (when enabled) lasts the rest of the turn and bonus runs.
+- Dice weights are provisional: Balanced 100 each; Red Six/One 135 for the favoured face; Hidden 135 advantaged six, 100 neutral, 65 disadvantaged.
+- Hidden assignment stays in internal/snapshot state only; UI state nulls it and `GameSummaryFactory` refuses pre-game-over use.
 - Preferences use SharedPreferences because the offline cache lacked DataStore.
-- Lower-rank passing OFF; all stack sizes ON; three-sixes, Home-ee, Cut-tee and freeze ON; Balanced profile default.
 
 ## Known blockers / limitations
-- No critical blocker. Product-owner confirmation is outstanding for exact bias percentages, stamp semantics, freeze details and some bonus interpretations; provisional values are documented.
+- No critical blocker. Product-owner confirmation is still outstanding for exact bias percentages, stamp semantics, freeze details and some bonus interpretations.
 - Audio latency/quality, FPS, memory and full accessibility touch-target sizing were not objectively measured. Dense board tokens can be below 48dp.
-- Only one API 36 device was available; API 26–35 behaviour is unverified.
+- Only one API 36 device was available; API 26–35 and landscape/tablet behaviour are unverified.
 - Hidden Advantage disclosure is verified by summary/factory/unit tests rather than a complete manual hidden-profile game.
 - Team/cross-board mode is deferred and not implemented.
 
@@ -55,7 +61,7 @@
 - Commands:
   - `.\gradlew.bat --offline :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest`
   - `.\gradlew.bat --offline :app:connectedDebugAndroidTest`
-- Results: BUILD SUCCESSFUL; engine 39/39, app JVM 21/21, connected UI 4/4.
-- Device: debug APK installed and launched; 4-player board/order inspected; board-wide shake rolled once per gesture; save/resume survived force-stop and relaunch; no fatal/SoundPool errors in logcat.
-- Privacy: aapt2 shows no network permission (only AndroidX's app-private dynamic receiver permission).
-- Last verified acceptance areas: setup defaults, domain rule branches, manual allocation dispatch, hidden-summary disclosure, persistence round-trip/corruption, full simulated game to a winner, resume after process death.
+- Results: BUILD SUCCESSFUL; engine 42, app JVM 23, connected UI 5; all passed.
+- Device: installed/launched on API 36; seat-oriented dock inspected for Red (left) and Blue (bottom); board-wide shake with floating die; rules dialog; save/resume across force-stop; no fatal/SoundPool errors.
+- Privacy: aapt2 shows no network permission.
+- State version: 2 (`BIHARI_LUDO_STATE_V2`); V1 snapshots are refused and preserved for diagnosis.

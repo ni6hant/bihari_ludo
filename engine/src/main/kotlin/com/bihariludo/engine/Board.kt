@@ -55,10 +55,10 @@ object BoardTopology {
      * lane and the four starts are 13 apart in Red -> Blue -> Yellow -> Green order.
      */
     private val startIndices: Map<PlayerColor, Int> = mapOf(
-        PlayerColor.RED to 3,
-        PlayerColor.BLUE to 16,
-        PlayerColor.YELLOW to 29,
-        PlayerColor.GREEN to 42,
+        PlayerColor.RED to 2,
+        PlayerColor.BLUE to 15,
+        PlayerColor.YELLOW to 28,
+        PlayerColor.GREEN to 41,
     )
 
     val safeRingIndices: Set<Int> = startIndices.values
@@ -79,12 +79,16 @@ object BoardTopology {
         return isSafeRingIndex(index)
     }
 
-    /** Six cells leading from the ring to the centre for a colour. */
+    /**
+     * Six cells leading from the outer tip to the centre for a colour. The
+     * tip-middle cell starts the home lane; it is skipped by that player's ring
+     * progress (the ring still traverses it for other players).
+     */
     fun homeLane(color: PlayerColor): List<BoardCell> = when (color) {
-        PlayerColor.RED -> (1..6).map { BoardCell(7, it) }
-        PlayerColor.GREEN -> (1..6).map { BoardCell(it, 7) }
-        PlayerColor.YELLOW -> (13 downTo 8).map { BoardCell(7, it) }
-        PlayerColor.BLUE -> (13 downTo 8).map { BoardCell(it, 7) }
+        PlayerColor.RED -> (0..5).map { BoardCell(7, it) }
+        PlayerColor.GREEN -> (0..5).map { BoardCell(it, 7) }
+        PlayerColor.YELLOW -> (14 downTo 9).map { BoardCell(7, it) }
+        PlayerColor.BLUE -> (14 downTo 9).map { BoardCell(it, 7) }
     }
 
     /** Four yard slots used to show pieces that are still in the base. */

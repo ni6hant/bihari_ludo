@@ -170,7 +170,7 @@ data class DiceRollRecord(
 )
 
 data class GameState(
-    val stateVersion: Int = 1,
+    val stateVersion: Int = 2,
     val gameId: String,
     val createdAtEpochMillis: Long,
     val players: List<PlayerState>,

@@ -1,11 +1,10 @@
 package com.bihariludo.app.ui.game
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -41,12 +39,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,14 +57,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.bihariludo.app.audio.DiceAudioController
 import com.bihariludo.app.dice.GestureFeatures
 import com.bihariludo.app.ui.GameUiState
+import com.bihariludo.app.ui.theme.displayName
 import com.bihariludo.app.ui.theme.ludoColor
-import com.bihariludo.engine.DiceProfile
 import com.bihariludo.engine.GameState
 import com.bihariludo.engine.PieceKey
 import com.bihariludo.engine.PlayerState
-import com.bihariludo.engine.TurnPhase
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 @Composable
 fun GameScreen(
@@ -89,12 +87,20 @@ fun GameScreen(
     val maxHover = with(density) { 130.dp.toPx() }
     val gestureConfig = rememberDiceGestureConfig()
     var boardHover by remember { mutableStateOf(Offset.Zero) }
-    var boardDragging by remember { mutableStateOf(false) }
+    var floatingDie by remember { mutableStateOf<FloatingDie?>(null) }
     var showLeaveDialog by remember { mutableStateOf(false) }
     BackHandler { showLeaveDialog = true }
 
     LaunchedEffect(state.volume) { audio.setVolume(state.volume) }
     LaunchedEffect(state.soundEnabled) { if (!state.soundEnabled) audio.stopRattle() }
+    LaunchedEffect(game.rollHistory.size) {
+        val die = floatingDie
+        if (die?.settling == true && game.rollHistory.isNotEmpty()) {
+            floatingDie = die.copy(face = game.rollHistory.last().face)
+            delay(850)
+            if (floatingDie?.settling == true) floatingDie = null
+        }
+    }
     DisposableEffect(lifecycleOwner, audio) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) audio.stopRattle()
@@ -141,76 +147,102 @@ fun GameScreen(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(vertical = 6.dp)
-                .testTag("board_gesture_area")
-                .diceGestureInput(
-                    enabled = state.canRoll,
-                    soundEnabled = state.soundEnabled,
-                    hapticsEnabled = state.hapticsEnabled,
-                    config = gestureConfig,
-                    audio = audio,
-                    consumeChanges = false,
-                    silentShortGestures = true,
-                    onGestureStart = {
-                        boardDragging = true
-                        boardHover = Offset.Zero
-                    },
-                    onDelta = { delta ->
-                        boardHover = Offset(
-                            (boardHover.x + delta.x).coerceIn(-maxHover, maxHover),
-                            (boardHover.y + delta.y).coerceIn(-maxHover, maxHover),
-                        )
-                    },
-                    onGestureEnd = {
-                        boardDragging = false
-                        boardHover = Offset.Zero
-                    },
-                    onRoll = onRoll,
-                    onInvalid = onInvalidGesture,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            LudoBoard(
-                state = game,
-                legalActions = state.legalActions,
-                selectedTokenId = state.selectedTokenId,
-                onPieceTapped = onPieceTapped,
-                modifier = Modifier.fillMaxSize(),
-            )
-            if (boardDragging) {
-                val face = (((abs(boardHover.x) + abs(boardHover.y)) / 22f).toInt() % 6) + 1
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .offset {
-                            IntOffset(boardHover.x.roundToInt(), boardHover.y.roundToInt())
-                        }
-                        .size(48.dp)
-                        .alpha(0.88f),
-                ) {
-                    DieFace(
-                        face = face,
-                        highlightFace = null,
-                        modifier = Modifier.fillMaxSize(),
-                        background = activeColor,
-                        pipColor = if (activeColor.luminance() > 0.45f) Color(0xFF2A2100) else Color.White,
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(vertical = 6.dp)
+                    .testTag("board_gesture_area")
+                    .diceGestureInput(
+                        enabled = state.canRoll,
+                        soundEnabled = state.soundEnabled,
+                        hapticsEnabled = state.hapticsEnabled,
+                        config = gestureConfig,
+                        audio = audio,
+                        consumeChanges = false,
+                        silentShortGestures = true,
+                        onGestureStart = {
+                            boardHover = Offset.Zero
+                            floatingDie = null
+                        },
+                        onDelta = { delta ->
+                            boardHover = Offset(
+                                (boardHover.x + delta.x).coerceIn(-maxHover, maxHover),
+                                (boardHover.y + delta.y).coerceIn(-maxHover, maxHover),
+                            )
+                            floatingDie = FloatingDie(
+                                offset = boardHover,
+                                face = (((abs(boardHover.x) + abs(boardHover.y)) / 22f).toInt() % 6) + 1,
+                                settling = false,
+                            )
+                        },
+                        onGestureEnd = {},
+                        onRoll = { features ->
+                            floatingDie = floatingDie?.copy(settling = true)
+                            onRoll(features)
+                        },
+                        onInvalid = { message ->
+                            floatingDie = null
+                            onInvalidGesture(message)
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                LudoBoard(
+                    state = game,
+                    legalActions = state.legalActions,
+                    selectedTokenId = state.selectedTokenId,
+                    onPieceTapped = onPieceTapped,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                val die = floatingDie
+                if (die != null) {
+                    val settleScale by animateFloatAsState(
+                        targetValue = if (die.settling) 1f else 1.12f,
+                        animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
+                        label = "floating-die-scale",
                     )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .offset {
+                                IntOffset(die.offset.x.roundToInt(), die.offset.y.roundToInt())
+                            }
+                            .size(52.dp)
+                            .alpha(0.92f)
+                            .graphicsLayer {
+                                scaleX = settleScale
+                                scaleY = settleScale
+                                rotationZ = if (die.settling) 0f else die.offset.x / 12f
+                            },
+                    ) {
+                        DieFace(
+                            face = die.face,
+                            highlightFace = null,
+                            modifier = Modifier.fillMaxSize(),
+                            background = activeColor,
+                            pipColor = if (activeColor.luminance() > 0.45f) Color(0xFF2A2100) else Color.White,
+                        )
+                    }
                 }
             }
-        }
 
-        DicePanel(
-            state = state,
-            game = game,
-            audio = audio,
-            onRoll = onRoll,
-            onInvalidGesture = onInvalidGesture,
-            onTokenSelected = onTokenSelected,
-        )
+            val side = game.activePlayer.color.side()
+            // Pinwheel placement keeps the dock on the player's side while
+            // leaving their own base pieces reachable.
+            val dockModifier = when (side) {
+                PlayerSide.LEFT -> Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 4.dp)
+                PlayerSide.BOTTOM -> Modifier.align(Alignment.BottomStart).padding(start = 4.dp, bottom = 4.dp)
+                PlayerSide.RIGHT -> Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 4.dp)
+                PlayerSide.TOP -> Modifier.align(Alignment.TopEnd).padding(end = 4.dp, top = 4.dp)
+            }
+            PlayerDock(
+                state = state,
+                game = game,
+                onTokenSelected = onTokenSelected,
+                modifier = dockModifier,
+            )
+        }
     }
 
     if (showLeaveDialog) {
@@ -231,12 +263,26 @@ fun GameScreen(
     }
 }
 
+private data class FloatingDie(
+    val offset: Offset,
+    val face: Int?,
+    val settling: Boolean,
+)
+
 @Composable
 private fun PlayerBadge(player: PlayerState, active: Boolean, modifier: Modifier = Modifier) {
     val dark = isSystemInDarkTheme()
     val color = player.color.ludoColor(dark)
     Surface(
-        modifier = modifier,
+        modifier = modifier.semantics {
+            contentDescription = buildString {
+                append(player.name)
+                append(", ")
+                append(player.color.displayName())
+                append(", home ${player.piecesHome} of 4")
+                if (active) append(", current turn")
+            }
+        },
         shape = RoundedCornerShape(14.dp),
         color = if (active) color.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
@@ -261,186 +307,23 @@ private fun PlayerBadge(player: PlayerState, active: Boolean, modifier: Modifier
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                "Home ${player.piecesHome}/4" + if (active) " · TURN" else "",
-                style = MaterialTheme.typography.labelSmall,
-                fontSize = 9.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-@Composable
-private fun DicePanel(
-    state: GameUiState,
-    game: GameState,
-    audio: DiceAudioController,
-    onRoll: (GestureFeatures) -> Unit,
-    onInvalidGesture: (String) -> Unit,
-    onTokenSelected: (Int) -> Unit,
-) {
-    val turn = game.turn
-    val activeColor = game.activePlayer.color.ludoColor(isSystemInDarkTheme())
-    val highlightFace = when (game.settings.diceProfile) {
-        DiceProfile.RED_SIX -> 6
-        DiceProfile.RED_ONE -> 1
-        else -> null
-    }
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)),
-    ) {
-        Column(Modifier.padding(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                DiceContainer(
-                    enabled = state.canRoll,
-                    lastRoll = turn.lastRoll,
-                    highlightFace = highlightFace,
-                    playerColor = activeColor,
-                    playerName = game.activePlayer.name,
-                    soundEnabled = state.soundEnabled,
-                    hapticsEnabled = state.hapticsEnabled,
-                    audio = audio,
-                    onRoll = onRoll,
-                    onInvalid = onInvalidGesture,
-                )
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        turn.message.ifBlank { "Shake the dice box to roll." },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                repeat(4) { homeIndex ->
+                    Box(
+                        Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (homeIndex < player.piecesHome) color
+                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.28f),
+                            ),
                     )
-                    Spacer(Modifier.height(5.dp))
-                    StatusPills(game, state)
-                    Spacer(Modifier.height(7.dp))
-                    DiceTokenRow(
-                        state = state,
-                        game = game,
-                        onTokenSelected = onTokenSelected,
-                    )
-                    val hint = state.diceHint
-                    if (hint != null) {
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            hint,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    } else if (turn.tokens.isNotEmpty()) {
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            "Select a value, then tap a highlighted piece.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    if (homeIndex < 3) Spacer(Modifier.width(2.dp))
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DiceTokenRow(
-    state: GameUiState,
-    game: GameState,
-    onTokenSelected: (Int) -> Unit,
-) {
-    val tokens = game.turn.tokens
-    if (tokens.isEmpty()) {
-        Text(
-            if (state.canRoll) "No values waiting · shake to roll" else "Waiting for the current move",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        return
-    }
-    Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        tokens.forEach { token ->
-            val selected = state.selectedTokenId == token.id
-            val hasAction = state.legalActions.any { it.tokenId == token.id }
-            val shape = RoundedCornerShape(12.dp)
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .alpha(if (hasAction) 1f else 0.55f)
-                    .clip(shape)
-                    .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                    .border(
-                        width = if (selected) 2.dp else 1.dp,
-                        color = if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
-                        shape = shape,
-                    )
-                    .clickable { onTokenSelected(token.id) }
-                    .semantics {
-                        contentDescription = "Dice value ${token.face}" +
-                            if (hasAction) "" else ", no legal move"
-                        this.selected = selected
-                    }
-                    .padding(5.dp),
-            ) {
-                DieFace(
-                    face = token.face,
-                    highlightFace = null,
-                    modifier = Modifier.fillMaxSize(),
-                    background = Color.White,
-                    pipColor = Color(0xFF241C1A),
-                )
-                Text(
-                    token.face.toString(),
-                    fontSize = 8.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.BottomEnd),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatusPills(game: GameState, state: GameUiState) {
-    val pills = buildList {
-        if (game.turn.openingAttemptActive) add("Opening ${game.turn.openingAttemptsRemaining} left")
-        if (game.turn.extraRollsAvailable > 0) add("Extra roll ×${game.turn.extraRollsAvailable}")
-        if (game.turn.pendingBonuses.isNotEmpty()) add("Bonus queued ×${game.turn.pendingBonuses.size}")
-        if (game.turn.frozenPieceKeys.isNotEmpty()) add("Frozen ×${game.turn.frozenPieceKeys.size}")
-        if (game.settings.threeSixesEnabled && game.turn.consecutiveSixes > 0) {
-            add("Six streak ${game.turn.consecutiveSixes}/3")
-        }
-        if (state.autoApplyPending) add("Auto-playing the only legal move")
-        if (game.turn.phase == TurnPhase.AWAITING_ALLOCATION && game.turn.extraRollsAvailable > 0) {
-            add("You may use a value or roll again")
-        }
-    }
-    if (pills.isEmpty()) return
-    Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        pills.forEach { text ->
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
-            ) {
-                Text(
-                    text,
-                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
+                if (active) {
+                    Spacer(Modifier.width(4.dp))
+                    Text("▶", fontSize = 7.sp, color = color)
+                }
             }
         }
     }

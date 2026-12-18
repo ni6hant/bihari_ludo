@@ -8,6 +8,11 @@ data class RuleLine(val title: String, val detail: String, val enabled: Boolean)
 
 fun RuleSettings.ruleLines(): List<RuleLine> = listOf(
     RuleLine(
+        "Base entry",
+        "Only a 6 brings a gotti out. That 6 is consumed: the gotti starts on the first square and does not also advance six.",
+        true,
+    ),
+    RuleLine(
         "Double stacks",
         "Two same-colour pieces form a stack; only even values move it.",
         allowDoubleStack,
@@ -39,7 +44,7 @@ fun RuleSettings.ruleLines(): List<RuleLine> = listOf(
     ),
     RuleLine(
         "Cut-tee bonus",
-        "Capturing an opponent queues one bonus run after the current dice sequence.",
+        "Capturing queues a bonus run. A stacked formation cutting an opposing stack earns a double run (for example 2-vs-2).",
         cutBonusEnabled,
     ),
     RuleLine(

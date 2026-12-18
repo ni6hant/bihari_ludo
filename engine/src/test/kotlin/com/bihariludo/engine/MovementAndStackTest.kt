@@ -20,6 +20,46 @@ class MovementAndStackTest {
     }
 
     @Test
+    fun withoutSixNoGottiLeavesBase() {
+        var state = newTestState().startTurn(0)
+        state = state.roll(5)
+        assertTrue(state.actions().none { it.kind == LegalActionKind.ENTER_BASE })
+    }
+
+    @Test
+    fun sixUsedForEntryDoesNotAlsoAdvanceSix() {
+        var state = newTestState().startTurn(0)
+        state = state.roll(6)
+        state = state.apply(state.actions().first { it.kind == LegalActionKind.ENTER_BASE })
+        assertEquals(0, state.playerPiece(0, 0).progress)
+
+        state = state.roll(1)
+        val move = state.actions().first {
+            it.kind == LegalActionKind.MOVE && it.targetPieceKeys.contains(PieceKey(0, 0))
+        }
+        state = state.apply(move)
+        assertEquals(1, state.playerPiece(0, 0).progress)
+    }
+
+    @Test
+    fun secondSixCanBringAnotherGottiOutInsteadOfMovingTheFirst() {
+        var state = newTestState().startTurn(0)
+        state = state.roll(6)
+        state = state.apply(state.actions().first { it.kind == LegalActionKind.ENTER_BASE })
+        state = state.roll(6)
+
+        assertTrue(state.actions().any { it.kind == LegalActionKind.ENTER_BASE })
+        assertTrue(
+            state.actions().any {
+                it.kind == LegalActionKind.MOVE && it.targetPieceKeys.contains(PieceKey(0, 0))
+            },
+        )
+        state = state.apply(state.actions().first { it.kind == LegalActionKind.ENTER_BASE })
+        assertEquals(PieceStatus.TRACK, state.playerPiece(0, 1).status)
+        assertEquals(0, state.playerPiece(0, 1).progress)
+    }
+
+    @Test
     fun singlePieceMovesByRoll() {
         var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 0))
         state = state.roll(3)
@@ -157,9 +197,7 @@ class MovementAndStackTest {
 
     @Test
     fun exactLandingOnSafeBlockerIsAllowedWithoutCapture() {
-        val safeCell = 29
-        val redProgress = progressAtCell(PlayerColor.RED, (safeCell - 2 + 52) % 52)
-        val greenProgress = progressAtCell(PlayerColor.GREEN, safeCell)
+        val (safeCell, redProgress, greenProgress) = safeScenario()
         var state = newTestState().startTurn(0).withPieces(
             Placement(0, 0, redProgress),
             Placement(1, 0, greenProgress),
@@ -208,9 +246,7 @@ class MovementAndStackTest {
 
     @Test
     fun captureOnSafeCellDoesNotHappen() {
-        val safeCell = 29
-        val redProgress = progressAtCell(PlayerColor.RED, (safeCell - 2 + 52) % 52)
-        val greenProgress = progressAtCell(PlayerColor.GREEN, safeCell)
+        val (_, redProgress, greenProgress) = safeScenario()
         var state = newTestState().startTurn(0).withPieces(
             Placement(0, 0, redProgress),
             Placement(1, 0, greenProgress),
@@ -218,6 +254,21 @@ class MovementAndStackTest {
         state = state.roll(2)
         state = state.apply(state.actions().single())
         assertEquals(greenProgress, state.playerPiece(1, 0).progress)
+    }
+
+    private fun safeScenario(): Triple<Int, Int, Int> {
+        val redStart = BoardTopology.startIndex(PlayerColor.RED)
+        val greenStart = BoardTopology.startIndex(PlayerColor.GREEN)
+        for (cell in BoardTopology.safeRingIndices.sorted()) {
+            val redProgress = (cell - 2 - redStart + BoardTopology.RING_SIZE) % BoardTopology.RING_SIZE
+            val greenProgress = (cell - greenStart + BoardTopology.RING_SIZE) % BoardTopology.RING_SIZE
+            if (redProgress in 0..BoardTopology.LAST_RING_PROGRESS &&
+                greenProgress in 0..BoardTopology.LAST_RING_PROGRESS
+            ) {
+                return Triple(cell, redProgress, greenProgress)
+            }
+        }
+        error("No safe-cell scenario available")
     }
 
     private fun GameState.validate(): Boolean = testEngine.validateState(this).isEmpty()

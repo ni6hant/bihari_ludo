@@ -8,15 +8,15 @@ Status values: **Implemented and verified**, **Implemented but not yet verified*
 |---|---|---|---|
 | FR-001 New game/player setup | `SetupScreen`, `GameViewModel.startGame`, `GameEngine.newGame` | `BoardAndSetupTest`, `SetupScreenTest`; manual 2- and 4-player starts on device | Implemented and verified |
 | FR-002 Pre-game rule configuration | `SetupScreen`, `RuleSettings`, `RulesAndSettingsDialog` | Defaults shown in UI; engine uses locked immutable settings; defaults asserted in setup/engine tests | Implemented and verified |
-| FR-003 Stack creation/movement | `GameEngine.normalizeStacks`, `StackMovementPolicy` | `MovementAndStackTest` (2/3/4 ranks, divisibility, disabled size) | Implemented and verified |
+| FR-003 Stack creation/movement | `GameEngine.normalizeStacks`, `StackMovementPolicy`, base-entry logic | `MovementAndStackTest` (2/3/4 ranks, divisibility, disabled size, six-only entry and entry does not advance six) | Implemented and verified |
 | FR-004 Stack blocking/passing | `StackBlockingPolicy`, `pathBlocked`, `canLandOn` | `MovementAndStackTest` rank blocking, pass ON/OFF, exact safe landing, higher non-safe rejection | Implemented and verified |
 | FR-005 Stamp breaks stack | `StampPolicy`, `CaptureWholeStackStampPolicy`, `captureAt` | `MovementAndStackTest.stampCapturesWholeStack...`; state validation | Implemented and verified |
-| FR-006 Gesture dice container | `GestureNormalizer`, `diceGestureInput`, `DiceContainer`, `DiceAudioController` | `GestureNormalizerTest` (small/large/tap/slow/shake), `GameScreenTest` board-wide shake; device shake smoke; audio lifecycle code-reviewed | Implemented and verified |
+| FR-006 Gesture dice container | `GestureNormalizer`, `diceGestureInput`, `PlayerDock`, board die overlay, `DiceAudioController` | `GestureNormalizerTest` (small/large/tap/slow/shake), `GameScreenTest` board-wide shake for different seats; device shake smoke; audio lifecycle code-reviewed | Implemented and verified |
 | FR-007 Four dice profiles | `DiceWeights`, `DefaultDiceOutcomeProvider`, `HiddenAssignmentFactory` | `DiceOutcomeProviderTest`, `HiddenAssignmentFactoryTest`, `SummaryScreenTest`, `GameSummaryFactoryTest` | Implemented and verified |
 | FR-008 Three consecutive sixes | `GameEngine.roll`, `TurnBaseline`, `restoreBaseline` | `SixOpeningBonusTest` rollback/forfeit, setting OFF; roll records marked void | Implemented and verified |
 | FR-009 Chained values/manual allocation | `LegalAction`, `GameEngine.legalActions`, `DiceTokenRow`, auto-apply in `GameViewModel` | `ManualAllocationAndDeterminismTest`, `GameScreenTest` token/piece dispatch; auto-entry observed on device | Implemented and verified |
 | FR-010 Home-ee bonus | `queueBonus`, `settleSequence` | `SixOpeningBonusTest` home with six/non-six, exactly one bonus | Implemented and verified |
-| FR-011 Cut-tee bonus/freeze | `queueBonus`, `frozenPieceKeys`, `settleSequence` | `SixOpeningBonusTest` capture, freeze ON/OFF, single bonus for stack capture | Implemented and verified |
+| FR-011 Cut-tee bonus/freeze | `queueBonus`, `frozenPieceKeys`, `settleSequence` | `SixOpeningBonusTest` capture, freeze ON/OFF, double Cut-tee for a stacked formation cutting a stack | Implemented and verified |
 | FR-012 Three-sixes precedence | Baseline restore before bonus settlement | `SixOpeningBonusTest.threeSixesRollsBackCapture...` | Implemented and verified |
 | FR-013 Opening attempts | `ThreeIndividualOpeningAttempts`, `passTurn`, `openingPrivilegeConsumed` | `SixOpeningBonusTest` three attempts, six consumes, never resets | Implemented and verified |
 | FR-014 Piece interaction/feedback | `LudoBoard`, `PieceToken`, legal-action highlighting | `GameScreenTest` piece tap; content descriptions; manual board rendering | Implemented and verified |
@@ -59,6 +59,7 @@ Status values: **Implemented and verified**, **Implemented but not yet verified*
 - Performance, memory and 60 FPS targets were not profiled.
 - Board piece touch targets are constrained by the dense 15×15 board; semantics and the dice-value tray provide alternate information, but this is an accessibility limitation.
 - Hidden Advantage disclosure is verified by summary/factory/unit tests, not by completing a full hidden-profile game manually on the device.
-- Only one physical device (Android 16 / API 36) was available. API 26–35 behaviour is unverified.
+- Only one physical device (Android 16 / API 36) was available. API 26–35 and landscape/tablet behaviour are unverified.
+- The tip-middle home-lane start is also a shared-ring coordinate for other colours. Engine occupancy is independent, but visual coincidence is possible; this is the documented state-version-2 board convention.
 - Team/cross-board mode is deferred and not implemented.
 - The shell environment prints an unrelated `cmd_aliases.cmd` warning; Gradle itself reports `BUILD SUCCESSFUL` for the commands listed in `.agent/STATE.md`.

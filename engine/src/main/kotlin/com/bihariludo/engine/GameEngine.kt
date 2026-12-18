@@ -204,7 +204,7 @@ class GameEngine(
 
     fun validateState(state: GameState): List<String> {
         val errors = mutableListOf<String>()
-        if (state.stateVersion != 1) errors += "Unsupported state version ${state.stateVersion}"
+        if (state.stateVersion != 2) errors += "Unsupported state version ${state.stateVersion}"
         if (state.players.size !in 2..4) errors += "Player count must be 2..4"
         if (state.players.map { it.id }.distinct().size != state.players.size) errors += "Duplicate player ids"
         if (state.players.map { it.color }.distinct().size != state.players.size) errors += "Duplicate player colours"
@@ -288,6 +288,12 @@ class GameEngine(
         val rank: Int get() = pieceKeys.size
         val isStack: Boolean get() = stackId != null
     }
+
+    private data class CaptureResult(
+        val state: GameState,
+        val capturedCount: Int,
+        val capturedAStack: Boolean,
+    )
 
     private fun captureBaseline(state: GameState): TurnBaseline = TurnBaseline(
         players = state.players,
@@ -595,9 +601,15 @@ class GameEngine(
             val safe = BoardTopology.isSafeRingIndex(cell)
             if (!safe) {
                 val result = captureAt(current, player, cell, movedKeys.size)
-                current = result.first
-                if (result.second > 0) {
-                    if (current.settings.cutBonusEnabled) current = queueBonus(current, BonusType.CUT_TEE)
+                current = result.state
+                if (result.capturedCount > 0) {
+                    if (current.settings.cutBonusEnabled) {
+                        // Provisional Bihari interpretation: a stacked formation
+                        // cutting a stack earns a double Cut-tee; other captures
+                        // earn one run.
+                        val runs = if (movedKeys.size >= 2 && result.capturedAStack) 2 else 1
+                        repeat(runs) { current = queueBonus(current, BonusType.CUT_TEE) }
+                    }
                     if (current.settings.freezeKiller) {
                         current = current.copy(
                             turn = current.turn.copy(
@@ -618,13 +630,13 @@ class GameEngine(
         return current
     }
 
-    /** Returns the new state and the number of captured pieces. */
+    /** Captures eligible opponents and reports whether a stack was stamped. */
     private fun captureAt(
         state: GameState,
         attacker: PlayerState,
         cell: Int,
         attackerRank: Int,
-    ): Pair<GameState, Int> {
+    ): CaptureResult {
         val captured = mutableSetOf<PieceKey>()
         var stamped = false
         for (stack in state.stacks.filter { it.cell == cell && it.ownerId != attacker.id }) {
@@ -641,7 +653,7 @@ class GameEngine(
                 }
             }
         }
-        if (captured.isEmpty()) return state to 0
+        if (captured.isEmpty()) return CaptureResult(state, 0, false)
         val players = state.players.map { owner ->
             owner.copy(
                 pieces = owner.pieces.map { piece ->
@@ -664,7 +676,7 @@ class GameEngine(
             attacker.id,
             message,
         )
-        return current to captured.size
+        return CaptureResult(current, captured.size, stamped)
     }
 
     private fun queueBonus(state: GameState, type: BonusType): GameState {

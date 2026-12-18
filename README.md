@@ -1,6 +1,6 @@
 # Bihari Ludo
 
-Native Android implementation of Ludo with configurable Bihari-style rules, local pass-and-play for 2–4 players, and a gesture-driven dice container.
+Native Android implementation of Ludo with configurable Bihari-style rules, local pass-and-play for 2–4 players, and gesture-driven dice that roll across the board.
 
 The project started from the specification package in this repository. The Android application is now implemented alongside it; `SRS.md` remains the authoritative requirements document.
 
@@ -20,11 +20,13 @@ The project started from the specification package in this repository. The Andro
 - Double/triple/quadruple stacks, divisible-value movement, rank blocking, exact landing, stamp capture and configurable lower-rank passing.
 - Three consecutive sixes with transactional rollback of moves, captures, home arrivals and queued bonuses.
 - Chained dice values with manual allocation; the ViewModel auto-applies only when exactly one legal action exists.
-- Home-ee and Cut-tee bonus queues, retaining sequence values when earned with a six.
+- Home-ee and Cut-tee bonus queues, retaining sequence values when earned with a six. A stacked formation cutting another stack earns a double Cut-tee.
 - Optional killer freeze for the remainder of the turn and bonus runs.
 - One-time opening privilege: three individual attempts, permanently consumed and never reset.
+- Hard base-entry rule: only a 6 brings a gotti out; that 6 is consumed and does not also move the piece six.
 - Four dice profiles: Balanced (default), Red Six, Red One and Hidden Advantage.
-- Shake/drag gestures over the dice container **or the whole board**, with motion-linked rattle audio and optional haptics.
+- Shake/drag gestures over the whole board, with a die overlay that tumbles and settles, motion-linked rattle audio and optional haptics.
+- Turn controls follow each player's seat around the phone, with values kept beside their colour and oriented toward their side.
 - Sound/haptics toggles and volume, respecting device capabilities.
 - Resume/discard flow for an in-progress game; post-game hidden-assignment disclosure.
 
