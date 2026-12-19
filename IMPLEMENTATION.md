@@ -109,3 +109,27 @@ Follow milestones in dependency order. Each milestone is independently verifiabl
 
 ## Requirement traceability
 Maintain a table or machine-readable checklist mapping FR/NFR/SEC IDs to implementation modules, tests, and status. Update it as requirements are completed. Use status values required by `AGENT_PROMPT.md`: implemented and verified; implemented but not yet verified; not implemented; blocked; deferred.
+
+## Current execution status (2026-12-19)
+
+| Milestone | Status | Evidence |
+|---|---|---|
+| 0 Repository/environment reconnaissance | Complete | Windows 10, JDK 21, Gradle 8.11.1, SDK 36, API 36 device documented in `.agent/STATE.md` |
+| 1 Specification reconciliation/foundation | Complete | Compose project, `:engine` module, wrapper and baseline build |
+| 2 Domain model/standard board rules | Complete | Engine models, topology, validation and JUnit suite |
+| 3 Bihari rules engine | Complete | Stack/block/stamp, six rollback, allocation, bonuses, freeze, opening tests |
+| 4 Dice profiles/gesture pipeline | Complete | Four profiles, hidden assignment, seeded outcome and gesture tests |
+| 5 Audio/haptics/dice UX | Complete | SoundPool rattle, lifecycle stop/release, board gesture, floating die |
+| 6 Game UI/manual allocation | Complete | Setup, seat-oriented dock, board, token tray, auto-apply, rules dialog |
+| 7 Persistence/lifecycle/summary | Complete | V2 snapshot, corruption handling, resume/discard, hidden summary |
+| 8 Integration/device/hardening | Complete | API 36 install/run, process-death resume, Compose UI tests |
+| 9 Final verification/checkpoint | Current | Documentation and local Git checkpoint; no critical defect known |
+
+Latest verification commands:
+
+```text
+.\gradlew.bat --offline :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+.\gradlew.bat --offline :app:connectedDebugAndroidTest
+```
+
+Latest recorded result: **76 tests, 0 failures** (42 engine, 26 app JVM, 8 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).

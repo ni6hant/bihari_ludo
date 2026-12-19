@@ -208,3 +208,18 @@ The implementation plan defines test layers. At minimum:
 
 ## 11. Definition of done
 The release is done when all Must requirements have implementation evidence, automated tests pass, the app builds and runs on the available device (or limitations are documented), the primary local game workflow is verified, no critical known rule defect remains, and the requirement traceability report is current.
+
+## 12. Post-review product decisions and implementation status
+
+The Android implementation was completed and then refined from product-owner review. These decisions refine the provisional interpretations above; they do not remove the original requirement IDs.
+
+- **Identity and setup:** Player names are not requested. Colour is the player identity (Red, Blue, Yellow, Green), and colour names are used as display names. Three-player setup offers **RBY**, **RBG** and **RYG** palettes.
+- **Board order and seating:** Play order is **Red → Blue → Yellow → Green**. Around a shared phone, seats are Red left, Blue bottom, Yellow right, Green top. The active control dock moves to that side and is oriented toward the seat.
+- **Spawn and Pakki:** Home-spawn ring indices are Red 4, Blue 17, Yellow 30, Green 43. Each player's Pakki (safe/rest) square is eight steps ahead at ring 12/25/38/51. The home lane starts at the outer tip-middle cell.
+- **Base entry:** Only a 6 brings a gotti out. The 6 is consumed for entry and does not also advance the gotti six places. A later 6 may bring out another gotti instead of moving an existing one.
+- **Cut-tee:** A normal capture earns one bonus run. A stacked formation cutting an opposing stack earns a **double** Cut-tee.
+- **Home display:** Home gottis are shown individually in the centre home triangles. Player badges do not show a numeric home counter; remaining gottis are counted from the board.
+- **Visual language:** Dice faces, gotti tokens, colour markers and rule pictograms accompany text options. The die is taken out onto the board during a shake rather than living in a permanent on-screen box.
+- **Debug sandbox:** Debug builds expose a developer-only menu for forcing dice, editing pieces, changing turns, adding values/bonuses and changing settings mid-game. Debug changes are in-memory only and are never persisted.
+
+Implementation status: the local Android application, pure-Kotlin rules engine, persistence, audio/haptics, Compose UI and automated test suites are present. Verification evidence and known limitations are maintained in `docs/TRACEABILITY.md` and `.agent/STATE.md`. Latest recorded verification is 76 tests with 0 failures (42 engine, 26 app JVM, 8 connected UI) on the available API 36 device.

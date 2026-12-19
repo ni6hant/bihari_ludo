@@ -1,7 +1,7 @@
 # Agent Implementation State
 
 ## Project status
-- Phase: Milestones 0–8 complete plus post-review UX/rule refinements; Milestone 9 final verification and local checkpoint.
+- Phase: Milestones 0–8 complete plus post-review UX/rule refinements; Milestone 9 documentation refresh and local checkpoint.
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleDebug` successful.
 - Latest tests: engine 42/42, app JVM 26/26, connected Android UI 8/8. Total 76 tests, 0 failures.
@@ -33,15 +33,15 @@
   - Debug-build sandbox added: force/roll dice values, edit any piece, switch turns, add values/extra rolls/bonuses, change all rule settings and profiles mid-game, and declare a winner. Debug sessions are memory-only and never overwrite the saved snapshot; hidden roles are visible only inside the explicit debug menu.
   - Player name entry removed; colours (Red/Blue/Yellow/Green) are the identities, with turn seating still fixed by colour. Three-player setup offers RBY, RBG and RYG palettes.
   - Vector pictograms added alongside rule toggles, player-count choices, sound/haptic options and the start action; the rules dialog and summary reuse the same rule icons.
+  - README, SRS, ARCHITECTURE, IMPLEMENTATION, AGENT_PROMPT, implementation notes and traceability refreshed with the current behaviour and evidence.
 
 ## Current task
-- Final checkpoint: update state/docs, inspect Git diff, commit the refinement set locally.
+- Final documentation checkpoint: all project Markdown files have been refreshed to the shipped behaviour.
 - Requirement evidence is in `docs/TRACEABILITY.md`.
 
 ## Next steps
-1. Commit the refinement set.
-2. Report build/test counts, device verification and remaining provisional rules.
-3. Await any further product-owner corrections; no code blocker exists.
+1. Commit the documentation refresh.
+2. Await any further product-owner corrections; no code blocker exists.
 
 ## Important decisions
 - Board: 15×15 cross; play order Red → Blue → Yellow → Green; 52-cell ring in play direction; spawn/start indices 4/17/30/43; Pakki safe cells are +8 (12/25/38/51); progress 0..50 ring, 51..56 home lane, 57 home.

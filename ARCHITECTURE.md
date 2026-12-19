@@ -175,3 +175,32 @@ These are conceptual contracts, not a mandate for a specific class layout. Keep 
 | ADR-006 | Policies for ambiguous rules | Isolates product decisions | Slight additional structure, justified by real ambiguity |
 
 If an existing repository already uses a sound compatible UI stack, inspect it and preserve it unless a migration is demonstrably necessary.
+
+## 11. As-built implementation update
+
+The repository now contains the implemented Android application and the pure-Kotlin engine.
+
+### Modules and runtime
+
+- `:engine` is a Kotlin/JVM module with the board topology, models, policies, deterministic `GameEngine`, validation and JUnit tests. It has no Android dependency.
+- `:app` is a single-activity Compose application. `GameViewModel` owns the authoritative `GameState`, exposes a player-safe `GameUiState`, and dispatches intents into the engine.
+- Compose screens: setup, game board, rules/settings dialog and post-game summary. `PlayerDock` anchors turn values and status to the active player's seat; the die gesture is accepted over the whole board.
+- `SoundPool` plays a preloaded generated rattle. `DiceAudioController` handles audio focus and lifecycle release. Haptics use the Compose platform feedback API.
+- Persistence uses a versioned Gson snapshot in app-private storage plus a `SharedPreferences` preference store. `GameSnapshotCodec` checks the version prefix and engine validation before resume; corrupt snapshots are preserved for diagnosis.
+- Hidden Advantage data remains in internal state and the private snapshot. UI projection removes it during play, and the summary factory refuses to run before game over.
+- A debug-only sandbox (`BuildConfig.DEBUG`) can mutate rules, pieces, turns and dice values in memory. Debug mutations are deliberately excluded from persistence.
+
+### Compatibility and toolchain
+
+- `minSdk` 26, `compileSdk`/`targetSdk` 36.
+- Verified on a Xiaomi M2101K6P running Android API 36.
+- Gradle 8.11.1, AGP 8.10.1, Kotlin 2.0.21, Compose BOM 2025.05.00, JDK 21.
+- The offline dependency cache determined some pinned test dependencies; see `app/build.gradle.kts`.
+
+### Additional decisions
+
+| ADR | Decision | Rationale | Trade-off |
+|---|---|---|---|
+| ADR-007 | Debug sandbox is gated by `BuildConfig.DEBUG` and never persisted | Lets rules, rollback, bonuses and hidden disclosure be exercised without weakening normal play or corrupting saved state | Debug state is lost on exit/process death by design |
+| ADR-008 | Use `SharedPreferences` for this build instead of DataStore | The offline toolchain cache had no DataStore artifact; preferences are small and native | Less structured than DataStore; isolated in `AppPreferences` for later replacement |
+| ADR-009 | Board gesture is the primary roll surface; a floating die is taken out and settles | Matches four players around one phone and the visual game direction; avoids a permanent dice box | Die outcome is still entropy-plus-motion, not physical-dice simulation |

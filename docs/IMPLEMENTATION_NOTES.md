@@ -15,9 +15,17 @@ This file records the concrete interpretations shipped in the Android implementa
 - The home lane starts at the outer tip-middle cell of each arm (one place before the previous convention) and has six cells. That player's ring progress skips their own tip cell. The shared ring still contains the tip for other players; ring and home-lane occupancy are independent in the engine, and the board renders both if they coincide.
 - Base yards, home lanes and the centre use the same Red/Blue/Yellow/Green positions. Inactive player colours are muted.
 
+## Players and visual identity (FR-001, FR-002, FR-014)
+
+- No name entry is shown. Colour is the player identity and the engine display name is derived from the colour.
+- Two players default to Red + Yellow; three players can choose **RBY**, **RBG** or **RYG**; four players use all colours.
+- Seating is sorted into Red → Blue → Yellow → Green before a game starts, regardless of the order used while choosing colours.
+- Rule options, player-count choices, audio/haptic controls and the start action use custom Compose vector pictograms. Dice profiles use rendered dice faces with the relevant six or one marked in red.
+- Home gottis are rendered individually inside the centre home triangles. Player badges intentionally omit a numeric home counter, so the remaining gottis are counted from the board.
+
 ## Pieces, stacks and capture (FR-003–FR-005, A-005, OD-001, OD-008)
 
-- Pieces begin in the base. A six is required to enter at progress 0.
+- Pieces begin in the base. A six is required to enter at progress 0. That six is consumed for entry and does not also move the gotti six places.
 - Stacks exist only on the ring. A same-owner group on one ring cell is a stack of 2–4, subject to the independently enabled stack-size settings.
 - A stack moves as one formation and advances every member by the full dice value. The value must be divisible by the stack rank. A stack may not move into the home lane.
 - A higher opposing stack blocks a lower formation or single when **Allow lower stacks to pass** is OFF. Equal/higher rank may pass. Exact landing is checked separately and is not “passing”.

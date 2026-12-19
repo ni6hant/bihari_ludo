@@ -228,3 +228,9 @@ Before declaring completion:
 At the end, report build/test commands and outcomes, device verification, requirement status, known limitations, unresolved ambiguities, and the Git report. Clearly label anything not implemented or not verified. Never claim success based only on code inspection.
 
 Begin with repository and environment reconnaissance now, then implement autonomously through the milestones.
+
+---
+
+## Repository status note
+
+This prompt remains the operating specification for future agents. As of the latest local checkpoint, the reconnaissance and implementation milestones have already been executed: the Android app, pure-Kotlin engine, Compose UI, audio/haptics, persistence, debug sandbox and automated tests are present in this repository. Current build/test evidence, known limitations and open product decisions are recorded in `.agent/STATE.md`, `docs/TRACEABILITY.md` and `docs/IMPLEMENTATION_NOTES.md`. A future agent should verify that state against the repository before redoing completed work.

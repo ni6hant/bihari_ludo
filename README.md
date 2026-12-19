@@ -11,7 +11,8 @@ The project started from the specification package in this repository. The Andro
 - Jetpack Compose UI for setup, the 15×15 board, manual dice allocation, rules/settings and the post-game summary.
 - Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
 - Versioned local game persistence with engine validation and corrupt-snapshot preservation.
-- Verified on the connected Xiaomi M2101K6P (Android API 36) during development. See `.agent/STATE.md` for the latest verified build/test checkpoint.
+- Verified on the connected Xiaomi M2101K6P (Android API 36) during development.
+- Latest verification: **42 engine tests, 26 app JVM tests, 8 connected UI tests — 76 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
 
 ## Features
 
@@ -27,6 +28,8 @@ The project started from the specification package in this repository. The Andro
 - Four dice profiles: Balanced (default), Red Six, Red One and Hidden Advantage.
 - Shake/drag gestures over the whole board, with a die overlay that tumbles and settles, motion-linked rattle audio and optional haptics.
 - Turn controls follow each player's seat around the phone, with values kept beside their colour and oriented toward their side.
+- Home gottis render individually in the centre home triangles; player badges do not show a numeric home counter.
+- Vector pictograms accompany rule toggles, player-count choices, sound/haptics options and the start action.
 - Sound/haptics toggles and volume, respecting device capabilities.
 - Resume/discard flow for an in-progress game; post-game hidden-assignment disclosure.
 - Debug-build sandbox: force dice values, move any gotti, switch turns, add values/bonuses, and change rule settings mid-game. Debug changes are in-memory only and never overwrite the saved game.
