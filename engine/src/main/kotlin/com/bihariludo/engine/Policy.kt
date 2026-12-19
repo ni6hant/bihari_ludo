@@ -55,7 +55,13 @@ interface OpeningAttemptPolicy {
 object ThreeIndividualOpeningAttempts : OpeningAttemptPolicy {
     override val attemptCount: Int = 3
 
-    /** While every gotti is still in the yard, the player gets three rolls each turn. */
+    /**
+     * Three special rolls only at the very start, until a gotti first leaves
+     * the yard. Once the opening six has been consumed, a player whose
+     * gottis are later all eliminated back to base gets only the normal
+     * single roll again — the three tries never return.
+     */
     override fun isEligible(player: PlayerState): Boolean =
-        player.pieces.all { it.status == PieceStatus.BASE }
+        !player.openingPrivilegeConsumed &&
+            player.pieces.all { it.status == PieceStatus.BASE }
 }

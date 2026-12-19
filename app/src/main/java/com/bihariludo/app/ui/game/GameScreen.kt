@@ -81,6 +81,12 @@ fun GameScreen(
         val trail = state.moveTrail
         if (state.soundEnabled && trail != null && trail.visibleSteps > 0) audio.playTap()
     }
+    LaunchedEffect(state.returningGottis.map { it.id }) {
+        if (state.soundEnabled && state.returningGottis.isNotEmpty()) audio.playReturn()
+    }
+    LaunchedEffect(state.threeSixesNotice?.id) {
+        if (state.soundEnabled && state.threeSixesNotice != null) audio.playFail()
+    }
     // Centre celebration sounds: knife on elimination, chime on home arrival.
     LaunchedEffect(state.celebration?.id) {
         val event = state.celebration ?: return@LaunchedEffect
@@ -160,8 +166,10 @@ fun GameScreen(
                 moveTrail = state.moveTrail,
                 blockedPath = state.blockedPath,
                 celebration = state.celebration,
+                returningGottis = state.returningGottis,
+                threeSixesNotice = state.threeSixesNotice,
                 onValueDropped = onValueDropped,
-                baseConsole = { color, consoleModifier, onValueDragEnd ->
+                baseConsole = { color, consoleModifier, onValueDragEnd, onTokenDragChanged ->
                     BaseDiceConsole(
                         state = state,
                         game = game,
@@ -171,6 +179,7 @@ fun GameScreen(
                         onRoll = onRoll,
                         onInvalid = onInvalidGesture,
                         onValueDragEnd = onValueDragEnd,
+                        onTokenDragChanged = onTokenDragChanged,
                         modifier = consoleModifier,
                     )
                 },

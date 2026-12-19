@@ -35,6 +35,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -82,6 +85,7 @@ fun BaseDiceConsole(
     onRoll: (GestureFeatures) -> Unit,
     onInvalid: (String) -> Unit,
     onValueDragEnd: (Int, Offset) -> Unit,
+    onTokenDragChanged: (Int?) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val accent = color.ludoColor(isSystemInDarkTheme())
@@ -93,6 +97,9 @@ fun BaseDiceConsole(
     var dragging by remember { mutableStateOf(false) }
     var flight by remember { mutableStateOf<FlyingDie?>(null) }
     var flightId by remember { mutableIntStateOf(0) }
+    var consoleRootTopLeft by remember { mutableStateOf(Offset.Zero) }
+    var consoleSizePx by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val configuration = LocalConfiguration.current
     val rotation = seat.rotationZ
 
     LaunchedEffect(color) {
@@ -107,7 +114,22 @@ fun BaseDiceConsole(
         val finalFace = game.rollHistory.last().face
         val distance = current.direction.getDistance().coerceAtLeast(0.001f)
         val direction = Offset(current.direction.x / distance, current.direction.y / distance)
-        val travel = with(density) { 150.dp.toPx() }
+        // Never let the flying die leave the screen: clamp travel so its
+        // centre stays a die-radius inside the display on every axis.
+        val desiredTravel = with(density) { 150.dp.toPx() }
+        val margin = with(density) { 20.dp.toPx() }
+        val centre = Offset(
+            consoleRootTopLeft.x + consoleSizePx.width / 2f,
+            consoleRootTopLeft.y + consoleSizePx.height / 2f,
+        )
+        val screenWidth = with(density) { configuration.screenWidthDp.dp.toPx() }
+        val screenHeight = with(density) { configuration.screenHeightDp.dp.toPx() }
+        var maxTravel = desiredTravel
+        if (direction.x > 0.001f) maxTravel = minOf(maxTravel, (screenWidth - margin - centre.x) / direction.x)
+        if (direction.x < -0.001f) maxTravel = minOf(maxTravel, (margin - centre.x) / direction.x)
+        if (direction.y > 0.001f) maxTravel = minOf(maxTravel, (screenHeight - margin - centre.y) / direction.y)
+        if (direction.y < -0.001f) maxTravel = minOf(maxTravel, (margin - centre.y) / direction.y)
+        val travel = maxTravel.coerceIn(with(density) { 12.dp.toPx() }, desiredTravel)
         repeat(12) { step ->
             val t = (step + 1) / 12f
             val eased = 1f - (1f - t) * (1f - t)
@@ -123,15 +145,23 @@ fun BaseDiceConsole(
         if (flight?.id == current.id) flight = null
     }
 
-    Box(modifier, contentAlignment = Alignment.Center) {
+    Box(
+        modifier.onGloballyPositioned { coords ->
+            consoleRootTopLeft = coords.positionInRoot()
+            consoleSizePx = coords.size
+        },
+        contentAlignment = Alignment.Center,
+    ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.padding(2.dp),
         ) {
+            // Pickup area is deliberately larger than the visible die so the
+            // player does not need to be precise.
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(56.dp)
                     .testTag("base_dice")
                     .graphicsLayer {
                         translationX = drag.x
@@ -141,7 +171,9 @@ fun BaseDiceConsole(
                         contentDescription = "${color.name.lowercase()} die. Shake or drag from this square to roll."
                     }
                     .diceGestureInput(
-                        enabled = state.canRoll && flight == null,
+                        // A settled-face hold must never swallow the next roll:
+                        // shaking again replaces the flying die (see item 9).
+                        enabled = state.canRoll,
                         soundEnabled = state.soundEnabled,
                         hapticsEnabled = state.hapticsEnabled,
                         config = gestureConfig,
@@ -176,35 +208,37 @@ fun BaseDiceConsole(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                val face = when {
-                    dragging -> (((abs(drag.x) + abs(drag.y)) / 7f).toInt() % 6) + 1
-                    else -> game.turn.lastRoll
-                }
-                DieFace(
-                    face = face,
-                    highlightFace = when (game.settings.diceProfile) {
-                        DiceProfile.RED_SIX -> 6
-                        DiceProfile.RED_ONE -> 1
-                        else -> null
-                    },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { rotationZ = rotation },
-                    background = ConsoleDieColor,
-                    pipColor = ConsolePipColor,
-                )
-                if (face == null) {
-                    Text(
-                        "?",
-                        color = ConsolePipColor,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 16.sp,
-                        modifier = Modifier.graphicsLayer { rotationZ = rotation },
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    val face = when {
+                        dragging -> (((abs(drag.x) + abs(drag.y)) / 7f).toInt() % 6) + 1
+                        else -> game.turn.lastRoll
+                    }
+                    DieFace(
+                        face = face,
+                        highlightFace = when (game.settings.diceProfile) {
+                            DiceProfile.RED_SIX -> 6
+                            DiceProfile.RED_ONE -> 1
+                            else -> null
+                        },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { rotationZ = rotation },
+                        background = ConsoleDieColor,
+                        pipColor = ConsolePipColor,
                     )
+                    if (face == null) {
+                        Text(
+                            "?",
+                            color = ConsolePipColor,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 16.sp,
+                            modifier = Modifier.graphicsLayer { rotationZ = rotation },
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(3.dp))
-            ValueGrid(state, game, accent, rotation, onValueDragEnd)
+            ValueGrid(state, game, accent, rotation, onValueDragEnd, onTokenDragChanged)
             Spacer(Modifier.height(2.dp))
             val hint = state.diceHint
             if (hint != null) {
@@ -257,6 +291,7 @@ private fun ValueGrid(
     accent: Color,
     rotation: Float,
     onValueDragEnd: (Int, Offset) -> Unit,
+    onTokenDragChanged: (Int?) -> Unit = {},
 ) {
     // Earned values are shown large — up to three across — so the player can
     // read each one and drag it onto a gotti in any order.
@@ -280,6 +315,7 @@ private fun ValueGrid(
                         onDragEnd = onValueDragEnd,
                         contentRotation = rotation,
                         size = chipSize,
+                        onDraggingChanged = onTokenDragChanged,
                     )
                 }
             }

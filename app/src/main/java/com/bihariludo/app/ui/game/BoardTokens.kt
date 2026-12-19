@@ -48,6 +48,8 @@ internal data class BoardToken(
     val inHomeLane: Boolean,
     val isHome: Boolean = false,
     val isGhost: Boolean = false,
+    /** 0 none, 1 active player's piece while assigning, 2 legal for some value, 3 legal for the dragged value. */
+    val highlightLevel: Int = 0,
 )
 
 /**
@@ -59,10 +61,23 @@ internal fun PieceToken(token: BoardToken, active: Boolean, onClick: () -> Unit)
     val dark = isSystemInDarkTheme()
     val color = token.owner.ludoColor(dark)
     val textColor = if (token.owner == PlayerColor.YELLOW) Color(0xFF2A2100) else Color.White
-    val borderColor = if (token.actionable) {
-        MaterialTheme.colorScheme.onSurface
-    } else {
-        Color.White.copy(alpha = 0.8f)
+    val borderColor = when {
+        token.highlightLevel >= 3 -> Color.White
+        token.actionable -> MaterialTheme.colorScheme.onSurface
+        token.highlightLevel == 1 -> Color.White.copy(alpha = 0.75f)
+        else -> Color.White.copy(alpha = 0.8f)
+    }
+    val borderWidth = when {
+        token.highlightLevel >= 3 -> 3.dp
+        token.actionable -> 2.dp
+        token.highlightLevel == 1 -> 2.dp
+        else -> 1.dp
+    }
+    val elevation = when {
+        token.highlightLevel >= 3 -> 10.dp
+        token.actionable -> 6.dp
+        token.highlightLevel == 1 -> 3.dp
+        else -> 1.dp
     }
     val label = when {
         token.count > 1 -> "${token.owner.name.first()}${token.count}"
@@ -72,10 +87,10 @@ internal fun PieceToken(token: BoardToken, active: Boolean, onClick: () -> Unit)
         modifier = Modifier
             .fillMaxSize()
             .alpha(if (active) 1f else 0.45f)
-            .shadow(if (token.actionable) 6.dp else 1.dp, CircleShape)
+            .shadow(elevation, CircleShape)
             .clip(CircleShape)
             .background(color)
-            .border(if (token.actionable) 2.dp else 1.dp, borderColor, CircleShape)
+            .border(borderWidth, borderColor, CircleShape)
             .testTag("piece_token_${token.primary.playerId}_${token.primary.pieceIndex}")
             .clickable(enabled = token.actionable, onClick = onClick)
             .semantics {
@@ -127,14 +142,36 @@ internal fun boardTokens(
     state: GameState,
     actions: List<LegalAction>,
     moveTrail: MoveTrail? = null,
+    hoverTokenId: Int? = null,
+    returningKeys: Set<PieceKey> = emptySet(),
 ): List<BoardToken> {
     val tokens = mutableListOf<BoardToken>()
     val stacked = state.stacks.flatMap { it.pieceKeys }.toSet()
     val frozen = state.turn.frozenPieceKeys
-    val hiddenKeys = moveTrail?.pieceKeys ?: emptySet()
+    val hiddenKeys = (moveTrail?.pieceKeys ?: emptySet()) + returningKeys
+    val assigning = state.turn.tokens.isNotEmpty()
+    fun highlightLevel(
+        ownerId: Int,
+        keys: Set<PieceKey>,
+        actionable: Boolean,
+        isHome: Boolean,
+        canEnterBase: Boolean = false,
+    ): Int {
+        if (hoverTokenId != null && actions.any { action ->
+                action.tokenId == hoverTokenId &&
+                    (action.targetPieceKeys.any { it in keys } ||
+                        (canEnterBase && action.kind == LegalActionKind.ENTER_BASE &&
+                            action.primaryPieceKey.playerId == ownerId))
+            }
+        ) return 3
+        if (actionable) return 2
+        if (assigning && ownerId == state.activePlayerId && !isHome) return 1
+        return 0
+    }
     for (stack in state.stacks) {
         if (stack.pieceKeys.all { it in hiddenKeys }) continue
         val player = state.player(stack.ownerId)
+        val stackActionable = actions.any { it.kind == LegalActionKind.MOVE && it.targetPieceKeys.any { key -> key in stack.pieceKeys } }
         tokens += BoardToken(
             // Ring stacks carry their ring cell; a stack on the home-entry
             // square carries cell -1 and sits on the first home-lane square.
@@ -145,9 +182,10 @@ internal fun boardTokens(
             keys = stack.pieceKeys.toSet(),
             count = stack.rank,
             frozen = stack.pieceKeys.any { it in frozen },
-            actionable = actions.any { it.kind == LegalActionKind.MOVE && it.targetPieceKeys.any { key -> key in stack.pieceKeys } },
+            actionable = stackActionable,
             isBase = false,
-            inHomeLane = false,
+            inHomeLane = stack.cell < 0,
+            highlightLevel = highlightLevel(stack.ownerId, stack.pieceKeys.toSet(), stackActionable, isHome = false),
         )
     }
     for (player in state.players) {
@@ -167,6 +205,7 @@ internal fun boardTokens(
                         isBase = false,
                         inHomeLane = false,
                         isHome = true,
+                        highlightLevel = 0,
                     )
                 }
                 PieceStatus.BASE -> {
@@ -183,6 +222,16 @@ internal fun boardTokens(
                         },
                         isBase = true,
                         inHomeLane = false,
+                        highlightLevel = highlightLevel(
+                            player.id,
+                            setOf(piece.key),
+                            actions.any { action ->
+                                action.kind == LegalActionKind.ENTER_BASE &&
+                                    action.primaryPieceKey.playerId == player.id
+                            },
+                            isHome = false,
+                            canEnterBase = true,
+                        ),
                     )
                 }
                 PieceStatus.TRACK -> {
@@ -196,6 +245,12 @@ internal fun boardTokens(
                         actionable = actions.any { it.kind == LegalActionKind.MOVE && piece.key in it.targetPieceKeys },
                         isBase = false,
                         inHomeLane = false,
+                        highlightLevel = highlightLevel(
+                            player.id,
+                            setOf(piece.key),
+                            actions.any { it.kind == LegalActionKind.MOVE && piece.key in it.targetPieceKeys },
+                            isHome = false,
+                        ),
                     )
                 }
                 PieceStatus.HOME_PATH -> {
@@ -209,6 +264,12 @@ internal fun boardTokens(
                         actionable = actions.any { it.kind == LegalActionKind.MOVE && piece.key in it.targetPieceKeys },
                         isBase = false,
                         inHomeLane = true,
+                        highlightLevel = highlightLevel(
+                            player.id,
+                            setOf(piece.key),
+                            actions.any { it.kind == LegalActionKind.MOVE && piece.key in it.targetPieceKeys },
+                            isHome = false,
+                        ),
                     )
                 }
             }

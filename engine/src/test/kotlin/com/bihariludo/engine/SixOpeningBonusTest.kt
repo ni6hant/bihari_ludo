@@ -84,7 +84,7 @@ class SixOpeningBonusTest {
     }
 
     @Test
-    fun openingGivesThreeAttemptsEveryTurnWhileEveryGottiIsInBase() {
+    fun openingGivesThreeAttemptsEachTurnUntilFirstGottiEverLeaves() {
         var state = newTestState()
         assertTrue(state.turn.openingAttemptActive)
         assertEquals(3, state.turn.openingAttemptsRemaining)
@@ -96,7 +96,8 @@ class SixOpeningBonusTest {
         assertEquals(1, state.turn.openingAttemptsRemaining)
         state = state.roll(3)
         assertEquals(1, state.activePlayerId)
-        assertTrue(state.player(0).openingPrivilegeConsumed)
+        // No gotti has ever left the yard, so the opening phase is not consumed.
+        assertFalse(state.player(0).openingPrivilegeConsumed)
         assertTrue(state.turn.openingAttemptActive)
         assertEquals(3, state.turn.openingAttemptsRemaining)
 
@@ -106,7 +107,7 @@ class SixOpeningBonusTest {
     }
 
     @Test
-    fun openingSixLeavesThreeAttemptsAvailableAgainAfterAllPiecesReturnToBase() {
+    fun openingSixNeverRestoresThreeAttemptsAfterPiecesReturnToBase() {
         var state = newTestState().roll(6)
         assertFalse(state.turn.openingAttemptActive)
         assertTrue(state.player(0).openingPrivilegeConsumed)
@@ -120,7 +121,9 @@ class SixOpeningBonusTest {
                 } else player
             },
         )
-        assertTrue(ThreeIndividualOpeningAttempts.isEligible(reset.player(0)))
+        // The opening six was already spent bringing a gotti out: even with
+        // every gotti back in base the player only gets the normal one roll.
+        assertFalse(ThreeIndividualOpeningAttempts.isEligible(reset.player(0)))
     }
 
     @Test
@@ -182,7 +185,7 @@ class SixOpeningBonusTest {
     }
 
     @Test
-    fun capturingAStackWithAStackEarnsDoubleCutTee() {
+    fun capturingAStackWithAStackEarnsExactlyOneCutTee() {
         // Attacker double at progress 20; victim double 2 squares ahead.
         // Rolling 4 moves the double by 2 onto the victim stack.
         val captureCell = (BoardTopology.startIndex(PlayerColor.RED) + 22) % BoardTopology.RING_SIZE
@@ -196,8 +199,9 @@ class SixOpeningBonusTest {
         state = state.roll(4)
         state = state.apply(state.actions().single { it.kind == LegalActionKind.MOVE })
         assertTrue(state.player(1).pieces.all { it.status == PieceStatus.BASE })
-        // One run starts immediately, the second remains queued after it.
-        assertEquals(1, state.turn.pendingBonuses.size)
+        // Exactly one bonus run: it starts immediately, nothing stays queued.
+        assertEquals(0, state.turn.pendingBonuses.size)
         assertEquals(1, state.turn.extraRollsAvailable)
+        assertTrue(state.turn.message.contains("Cut-tee"))
     }
 }

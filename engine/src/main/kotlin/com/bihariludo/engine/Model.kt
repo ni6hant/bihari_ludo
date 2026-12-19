@@ -66,8 +66,9 @@ data class PlayerState(
     val color: PlayerColor,
     val pieces: List<PieceState>,
     /**
-     * One-time opening privilege flag. It is set exactly once and is never
-     * reset when all pieces return to base (FR-013).
+     * Opening-phase flag: set when the opening six first brings a gotti out.
+     * Until then the player gets three opening rolls on each turn; after it,
+     * elimination of every gotti back to base never restores them (FR-013).
      */
     val openingPrivilegeConsumed: Boolean = false,
 ) {

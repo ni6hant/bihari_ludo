@@ -57,7 +57,7 @@ fun RuleSettings.ruleLines(): List<RuleLine> = listOf(
     ),
     RuleLine(
         "Cut-tee bonus",
-        "Capturing queues a bonus run. A stacked formation cutting an opposing stack earns a double run (for example 2-vs-2).",
+        "Capturing queues exactly one bonus run, even when a stack eliminates another stack.",
         cutBonusEnabled,
         RuleIcon.CUT_TEE,
     ),

@@ -3,13 +3,17 @@ package com.bihariludo.app.ui.game
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,10 +31,15 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.bihariludo.app.ui.BlockedPath
 import com.bihariludo.app.ui.BoardCelebration
 import com.bihariludo.app.ui.CelebrationType
 import com.bihariludo.app.ui.MoveTrail
+import com.bihariludo.app.ui.ReturningGotti
+import com.bihariludo.app.ui.ThreeSixesNotice
 import com.bihariludo.app.ui.theme.ludoColor
 import com.bihariludo.engine.BoardCell
 import com.bihariludo.engine.BoardTopology
@@ -64,8 +73,10 @@ fun LudoBoard(
     moveTrail: MoveTrail? = null,
     blockedPath: BlockedPath? = null,
     celebration: BoardCelebration? = null,
+    returningGottis: List<ReturningGotti> = emptyList(),
+    threeSixesNotice: ThreeSixesNotice? = null,
     onValueDropped: (tokenId: Int, pieceKey: PieceKey) -> Unit = { _, _ -> },
-    baseConsole: @Composable (PlayerColor, Modifier, (Int, Offset) -> Unit) -> Unit = { _, _, _ -> },
+    baseConsole: @Composable (PlayerColor, Modifier, (Int, Offset) -> Unit, (Int?) -> Unit) -> Unit = { _, _, _, _ -> },
 ) {
     val dark = isSystemInDarkTheme()
     val surface = MaterialTheme.colorScheme.surface
@@ -78,7 +89,14 @@ fun LudoBoard(
     } else {
         legalActions.filter { it.tokenId == selectedTokenId }
     }
-    val tokens = boardTokens(state, highlightedActions, moveTrail)
+    var draggingTokenId by remember { mutableStateOf<Int?>(null) }
+    val tokens = boardTokens(
+        state,
+        highlightedActions,
+        moveTrail,
+        hoverTokenId = draggingTokenId,
+        returningKeys = returningGottis.map { it.key }.toSet(),
+    )
     var tokenHits by remember { mutableStateOf<Map<PieceKey, TokenHit>>(emptyMap()) }
 
     fun resolveDrop(point: Offset): PieceKey? =
@@ -123,20 +141,39 @@ fun LudoBoard(
                     else -> cell * 0.38f
                 }
                 sorted.forEachIndexed { index, token ->
-                    val (fractionX, fractionY) = offsetFraction(index, sorted.size)
-                    val left = cell * (token.cell.col + 0.5f) - tokenSize * 0.5f + cell * fractionX
-                    val top = cell * (token.cell.row + 0.5f) - tokenSize * 0.5f + cell * fractionY
+                    val (rawFractionX, rawFractionY) = offsetFraction(index, sorted.size)
+                    // Home gottis cluster inside a smaller rectangle near the
+                    // centre of their triangle, never out on the edge cell.
+                    val fractionScale = if (token.isHome) 0.55f else 1f
+                    val fractionX = rawFractionX * fractionScale
+                    val fractionY = rawFractionY * fractionScale
+                    val anchorCol = if (token.isHome) {
+                        7.5f + ((token.cell.col + 0.5f) - 7.5f) * 0.45f
+                    } else {
+                        token.cell.col + 0.5f
+                    }
+                    val anchorRow = if (token.isHome) {
+                        7.5f + ((token.cell.row + 0.5f) - 7.5f) * 0.45f
+                    } else {
+                        token.cell.row + 0.5f
+                    }
+                    val left = cell * anchorCol - tokenSize * 0.5f + cell * fractionX
+                    val top = cell * anchorRow - tokenSize * 0.5f + cell * fractionY
                     Box(
                         modifier = Modifier
                             .offset(x = left, y = top)
                             .size(tokenSize)
                             .onGloballyPositioned { coords ->
                                 val origin = coords.positionInRoot()
+                                // Generous drop zones: home-lane gottis get the
+                                // largest zone, everything else a modest pad.
+                                val padX = coords.size.width * if (token.inHomeLane) 0.85f else 0.30f
+                                val padY = coords.size.height * if (token.inHomeLane) 0.85f else 0.30f
                                 val rect = Rect(
-                                    origin.x,
-                                    origin.y,
-                                    origin.x + coords.size.width,
-                                    origin.y + coords.size.height,
+                                    origin.x - padX,
+                                    origin.y - padY,
+                                    origin.x + coords.size.width + padX,
+                                    origin.y + coords.size.height + padY,
                                 )
                                 val hit = TokenHit(rect, token.primary, token.actionable)
                                 if (tokenHits[token.primary] != hit) {
@@ -180,6 +217,75 @@ fun LudoBoard(
                 }
             }
 
+            // Eliminated gottis fly back to their own base square.
+            returningGottis.forEach { returning ->
+                val t = returning.fraction.coerceIn(0f, 1f)
+                val centreCol = (returning.fromCell.col + 0.5f) +
+                    ((returning.toCell.col + 0.5f) - (returning.fromCell.col + 0.5f)) * t
+                val centreRow = (returning.fromCell.row + 0.5f) +
+                    ((returning.toCell.row + 0.5f) - (returning.fromCell.row + 0.5f)) * t -
+                    sin(t * PI.toFloat()) * 0.7f
+                val returnSize = cell * (0.62f + sin(t * PI.toFloat()) * 0.10f)
+                Box(
+                    Modifier
+                        .offset(
+                            x = cell * centreCol - returnSize * 0.5f,
+                            y = cell * centreRow - returnSize * 0.5f,
+                        )
+                        .size(returnSize)
+                        .semantics {
+                            contentDescription = "${returning.playerColor.name.lowercase()} gotti returning home"
+                        },
+                ) {
+                    PieceToken(
+                        token = BoardToken(
+                            cell = returning.toCell,
+                            owner = returning.playerColor,
+                            primary = returning.key,
+                            keys = setOf(returning.key),
+                            count = 1,
+                            frozen = false,
+                            actionable = false,
+                            isBase = false,
+                            inHomeLane = false,
+                            isGhost = true,
+                        ),
+                        active = true,
+                        onClick = {},
+                    )
+                }
+            }
+
+            threeSixesNotice?.let { notice ->
+                val noticeOrigin = BoardTopology.baseOrigin(notice.playerColor)
+                Box(
+                    Modifier
+                        .offset(x = cell * (noticeOrigin.col + 1), y = cell * (noticeOrigin.row + 1))
+                        .size(cell * 4)
+                        .background(Color(0xFF7F1D1D).copy(alpha = 0.88f), RoundedCornerShape(10.dp))
+                        .border(2.dp, Color(0xFFF87171), RoundedCornerShape(10.dp))
+                        .semantics { contentDescription = "Three sixes. Turn forfeited." },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.foundation.layout.Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            "6  6  6  ✕",
+                            color = Color.White,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 20.sp,
+                        )
+                        Text(
+                            "Three sixes — turn lost",
+                            color = Color.White.copy(alpha = 0.9f),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                        )
+                    }
+                }
+            }
+
             val activeColor = state.activePlayer.color
             val origin = BoardTopology.baseOrigin(activeColor)
             baseConsole(
@@ -187,12 +293,14 @@ fun LudoBoard(
                 Modifier
                     .offset(x = cell * (origin.col + 1), y = cell * (origin.row + 1))
                     .size(cell * 4),
-            ) { tokenId, point ->
-                val target = resolveDrop(point)
-                if (target != null) {
-                    onValueDropped(tokenId, target)
-                }
-            }
+                { tokenId, point ->
+                    val target = resolveDrop(point)
+                    if (target != null) {
+                        onValueDropped(tokenId, target)
+                    }
+                },
+                { tokenId -> draggingTokenId = tokenId },
+            )
         }
     }
 }

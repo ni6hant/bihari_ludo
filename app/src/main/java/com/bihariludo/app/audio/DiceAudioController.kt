@@ -40,10 +40,16 @@ class DiceAudioController(context: Context) {
     private var knifeLoaded = false
     @Volatile
     private var homeLoaded = false
+    @Volatile
+    private var returnLoaded = false
+    @Volatile
+    private var failLoaded = false
     private var soundId = 0
     private var tapSoundId = 0
     private var knifeSoundId = 0
     private var homeSoundId = 0
+    private var returnSoundId = 0
+    private var failSoundId = 0
     private var streamId = 0
     private var volume = 0.7f
     private var focusHeld = false
@@ -53,12 +59,16 @@ class DiceAudioController(context: Context) {
         tapSoundId = soundPool.load(context, R.raw.move_tap, 1)
         knifeSoundId = soundPool.load(context, R.raw.knife_cut, 1)
         homeSoundId = soundPool.load(context, R.raw.home_chime, 1)
+        returnSoundId = soundPool.load(context, R.raw.return_slide, 1)
+        failSoundId = soundPool.load(context, R.raw.three_sixes_fail, 1)
         soundPool.setOnLoadCompleteListener { pool, id, status ->
             when (id) {
                 soundId -> rattleLoaded = status == 0
                 tapSoundId -> tapLoaded = status == 0
                 knifeSoundId -> knifeLoaded = status == 0
                 homeSoundId -> homeLoaded = status == 0
+                returnSoundId -> returnLoaded = status == 0
+                failSoundId -> failLoaded = status == 0
             }
         }
     }
@@ -111,6 +121,20 @@ class DiceAudioController(context: Context) {
         if (!homeLoaded) return
         if (!focusHeld) requestFocus()
         soundPool.play(homeSoundId, volume, volume, 1, 0, 1f)
+    }
+
+    /** Funny descending slide while an eliminated gotti flies back to its base. */
+    fun playReturn() {
+        if (!returnLoaded) return
+        if (!focusHeld) requestFocus()
+        soundPool.play(returnSoundId, volume, volume, 1, 0, 1f)
+    }
+
+    /** Distinct fail buzz when three consecutive sixes void a sequence. */
+    fun playFail() {
+        if (!failLoaded) return
+        if (!focusHeld) requestFocus()
+        soundPool.play(failSoundId, volume, volume, 1, 0, 1f)
     }
 
     fun release() {

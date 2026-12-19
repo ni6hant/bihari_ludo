@@ -132,7 +132,8 @@ class GameEngine(
                     else "No six. Opening attempts exhausted.",
                 )
                 if (attemptsLeft > 0) return Transition.Applied(current)
-                current = turnManager.consumeOpeningPrivilege(current)
+                // Attempts exhausted but no gotti has ever left the yard, so
+                // the opening phase is not consumed; it returns next turn.
                 return Transition.Applied(turnManager.passTurn(current))
             }
             current = turnManager.consumeOpeningPrivilege(current)
@@ -323,8 +324,9 @@ class GameEngine(
                 current = result.state
                 if (result.capturedCount > 0) {
                     if (current.settings.cutBonusEnabled) {
-                        val runs = if (movedKeys.size >= 2 && result.capturedAStack) 2 else 1
-                        repeat(runs) { current = queueBonus(current, BonusType.CUT_TEE) }
+                        // Exactly one Cut-tee bonus run per elimination, even
+                        // when a stack stamp-eliminates another stack.
+                        current = queueBonus(current, BonusType.CUT_TEE)
                     }
                     if (current.settings.freezeKiller) {
                         current = current.copy(

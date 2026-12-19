@@ -16,12 +16,10 @@ internal class TurnManager(
 
     fun passTurn(state: GameState): GameState {
         if (state.phase == GamePhase.GAME_OVER) return state
+        // Failing the three opening rolls does not consume the opening phase:
+        // it lasts until a gotti first leaves the yard (opening six), which
+        // is the only path that calls consumeOpeningPrivilege.
         var players = state.players
-        if (state.turn.openingAttemptActive) {
-            players = players.map {
-                if (it.id == state.turn.playerId) it.copy(openingPrivilegeConsumed = true) else it
-            }
-        }
         val currentIndex = players.indexOfFirst { it.id == state.turn.playerId }
         val next = players[(currentIndex + 1) % players.size]
         val opening = openingPolicy.isEligible(next)

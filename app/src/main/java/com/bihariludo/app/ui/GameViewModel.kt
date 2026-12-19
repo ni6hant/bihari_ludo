@@ -68,8 +68,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var moveAnimationJob: Job? = null
     private var celebrationJob: Job? = null
     private var blockedJob: Job? = null
+    private var returnJob: Job? = null
+    private var threeSixesJob: Job? = null
     private var nextCelebrationId = 1L
     private var nextBlockedId = 1L
+    private var nextReturnId = 1L
+    private var nextNoticeId = 1L
 
     init {
         preferences = preferenceStore.load()
@@ -209,6 +213,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             is Transition.Rejected -> setHint(transition.reason)
             is Transition.Applied -> {
                 showDestroyed(DestroyedValueDetector.detect(state, transition.state))
+                if (transition.state.events.drop(state.events.size)
+                        .any { it.type == GameEventType.THREE_SIXES }
+                ) {
+                    showThreeSixes(state)
+                }
                 updateGame(transition.state)
             }
         }
@@ -333,6 +342,61 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Eliminated gottis fly back to their own base square over ~0.5s. */
+    private fun showReturning(before: GameState, after: GameState) {
+        val captured = before.players.flatMap { player ->
+            player.pieces.filter { piece ->
+                piece.status == PieceStatus.TRACK &&
+                    after.player(piece.ownerId).pieces.first { it.index == piece.index }
+                        .status == PieceStatus.BASE
+            }.map { piece -> player.color to piece }
+        }
+        if (captured.isEmpty()) return
+        returnJob?.cancel()
+        val returning = captured.map { (color, piece) ->
+            ReturningGotti(
+                id = nextReturnId++,
+                key = piece.key,
+                playerColor = color,
+                fromCell = BoardTopology.cellFor(color, piece),
+                toCell = BoardTopology.baseSlots(color)[piece.index],
+                fraction = 0f,
+            )
+        }
+        _uiState.update { it.copy(returningGottis = returning) }
+        returnJob = viewModelScope.launch {
+            repeat(12) { step ->
+                delay(45)
+                val fraction = (step + 1) / 12f
+                _uiState.update { current ->
+                    current.copy(
+                        returningGottis = current.returningGottis.map { it.copy(fraction = fraction) },
+                    )
+                }
+            }
+            delay(60)
+            _uiState.update { it.copy(returningGottis = emptyList()) }
+            returnJob = null
+        }
+    }
+
+    /** One-second notice in the offending player's base square, with fail sound. */
+    private fun showThreeSixes(before: GameState) {
+        threeSixesJob?.cancel()
+        val notice = ThreeSixesNotice(
+            id = nextNoticeId++,
+            playerId = before.turn.playerId,
+            playerColor = before.activePlayer.color,
+        )
+        _uiState.update { it.copy(threeSixesNotice = notice) }
+        threeSixesJob = viewModelScope.launch {
+            delay(1_400)
+            if (_uiState.value.threeSixesNotice?.id == notice.id) {
+                _uiState.update { it.copy(threeSixesNotice = null) }
+            }
+        }
+    }
+
     fun showRules(show: Boolean) {
         _uiState.update { it.copy(showRules = show) }
     }
@@ -450,7 +514,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )) {
             is Transition.Rejected ->
                 _uiState.update { it.copy(debug = it.debug.copy(active = true, message = transition.reason)) }
-            is Transition.Applied -> applyDebugState(transition.state, "Debug rolled $actual.")
+            is Transition.Applied -> {
+                if (transition.state.events.drop(state.events.size)
+                        .any { it.type == GameEventType.THREE_SIXES }
+                ) {
+                    showThreeSixes(state)
+                }
+                applyDebugState(transition.state, "Debug rolled $actual.")
+            }
         }
     }
 
@@ -552,6 +623,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 moveTrail = null,
                 celebration = null,
                 blockedPath = null,
+                returningGottis = emptyList(),
                 debug = it.debug.copy(
                     active = true,
                     message = message,
@@ -584,6 +656,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         destroyedJob?.cancel()
         moveAnimationJob?.cancel()
         moveAnimationJob = null
+        returnJob?.cancel()
+        returnJob = null
+        threeSixesJob?.cancel()
+        threeSixesJob = null
         val projection = projector.project(state)
         _uiState.update {
             it.copy(
@@ -605,6 +681,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 moveTrail = null,
                 celebration = null,
                 blockedPath = null,
+                returningGottis = emptyList(),
+                threeSixesNotice = null,
             )
         }
         if (state.phase == GamePhase.PLAYING) maybeAutoApply(state, projection.legalActions)
@@ -614,6 +692,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         currentGame = state
         persist(state)
         val projection = projector.project(state)
+        // Surface a just-started bonus run so its extra roll is never missed
+        // (e.g. Home-ee queued behind a six-continue roll).
+        val bonusHint = state.turn.message.takeIf {
+            state.turn.tokens.isEmpty() && state.turn.extraRollsAvailable > 0 && it.contains("bonus run")
+        }
         _uiState.update {
             it.copy(
                 screen = if (state.phase == GamePhase.GAME_OVER) AppScreen.SUMMARY else AppScreen.GAME,
@@ -626,7 +709,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 canRoll = projection.canRoll,
                 autoApplyPending = false,
                 summary = projection.summary,
-                diceHint = null,
+                diceHint = bonusHint,
                 blockedPath = null,
             )
         }
@@ -681,6 +764,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             is Transition.Applied -> {
                 showDestroyed(DestroyedValueDetector.detect(state, transition.state, action.tokenId))
                 showCelebration(state, transition.state)
+                showReturning(state, transition.state)
                 updateGame(transition.state)
             }
         }
@@ -751,6 +835,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         moveAnimationJob?.cancel()
         celebrationJob?.cancel()
         blockedJob?.cancel()
+        returnJob?.cancel()
+        threeSixesJob?.cancel()
         saveQueue.close()
         super.onCleared()
     }

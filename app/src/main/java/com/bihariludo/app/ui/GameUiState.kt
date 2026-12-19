@@ -66,6 +66,26 @@ data class BoardCelebration(
     val playerColor: PlayerColor,
 )
 
+/**
+ * An eliminated gotti flying back to its own base square. [fraction] runs
+ * 0 (capture square) to 1 (base slot) over about half a second.
+ */
+data class ReturningGotti(
+    val id: Long,
+    val key: PieceKey,
+    val playerColor: PlayerColor,
+    val fromCell: BoardCell,
+    val toCell: BoardCell,
+    val fraction: Float,
+)
+
+/** Loud notice shown in a player's base square when three sixes void the turn. */
+data class ThreeSixesNotice(
+    val id: Long,
+    val playerId: Int,
+    val playerColor: PlayerColor,
+)
+
 /** Red line/cross drawn over a path that cannot be taken, with the reason. */
 data class BlockedPath(
     val id: Long,
@@ -117,6 +137,8 @@ data class GameUiState(
     val moveTrail: MoveTrail? = null,
     val celebration: BoardCelebration? = null,
     val blockedPath: BlockedPath? = null,
+    val returningGottis: List<ReturningGotti> = emptyList(),
+    val threeSixesNotice: ThreeSixesNotice? = null,
 )
 
 val DiceProfile.shortLabel: String

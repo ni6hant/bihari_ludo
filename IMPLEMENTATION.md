@@ -125,6 +125,7 @@ Maintain a table or machine-readable checklist mapping FR/NFR/SEC IDs to impleme
 | 8 Integration/device/hardening | Complete | API 36 install/run, process-death resume, Compose UI tests including drag-to-gotti |
 | 9 Final verification/checkpoint | Current | Documentation and local Git checkpoint; no critical defect known |
 | 10 Play Store correction round + signed release | Complete | Divided stack movement, star/final-five stack breaking, optional-6 and Yellow 6-6-4 regressions, signed APK/AAB at versionCode 3 / 1.2.0 |
+| 11 Second correction round + signed release | Complete | Number-only previews, wider die/drop targets, assignment highlighting, home-gotti clustering, return-slide + three-sixes notices, opening-only-at-start, exact home entry, Home-ee behind six-continue, single Cut-tee, screen-clamped die flight; signed APK/AAB at versionCode 4 / 1.3.0 |
 
 Latest verification commands:
 
@@ -134,4 +135,4 @@ Latest verification commands:
 .\gradlew.bat --offline :app:assembleRelease :app:bundleRelease
 ```
 
-Latest recorded result: **102 tests, 0 failures** (53 engine, 39 app JVM, 10 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).
+Latest recorded result: **116 tests, 0 failures** (60 engine, 44 app JVM, 12 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).

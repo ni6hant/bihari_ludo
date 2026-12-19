@@ -122,6 +122,8 @@ class GameScreenTest {
         val tokenId = state.turn.tokens.first().id
         val chip = compose.onNodeWithTag("dice_value_$tokenId")
         chip.assertExists()
+        // Preview slot shows the number only, as a single text node.
+        compose.onAllNodesWithText("6").assertCountEquals(1)
         val chipBounds = chip.fetchSemanticsNode().boundsInWindow
         val pieceBounds = compose.onNodeWithTag("piece_token_0_0")
             .fetchSemanticsNode().boundsInWindow
@@ -155,6 +157,40 @@ class GameScreenTest {
     }
 
     @Test
+    fun threeSixesNoticeShowsInPlayerSquare() {
+        showGame(
+            state = initialState(),
+            canRoll = false,
+            threeSixesNotice = com.bihariludo.app.ui.ThreeSixesNotice(
+                id = 1,
+                playerId = 0,
+                playerColor = PlayerColor.RED,
+            ),
+        )
+        compose.onNodeWithContentDescription("Three sixes. Turn forfeited.").assertExists()
+        compose.onNodeWithText("6  6  6  ✕").assertExists()
+    }
+
+    @Test
+    fun returningGottiShowsOnItsWayHome() {
+        showGame(
+            state = initialState(),
+            canRoll = false,
+            returningGottis = listOf(
+                com.bihariludo.app.ui.ReturningGotti(
+                    id = 1,
+                    key = PieceKey(1, 0),
+                    playerColor = PlayerColor.YELLOW,
+                    fromCell = com.bihariludo.engine.BoardTopology.ring[10],
+                    toCell = com.bihariludo.engine.BoardTopology.baseSlots(PlayerColor.YELLOW)[0],
+                    fraction = 0.5f,
+                ),
+            ),
+        )
+        compose.onNodeWithContentDescription("yellow gotti returning home").assertExists()
+    }
+
+    @Test
     fun tappingAnUnambiguousPieceStillDispatchesIt() {
         val state = stateWithSix()
         var tappedPiece: PieceKey? = null
@@ -172,6 +208,8 @@ class GameScreenTest {
         canRoll: Boolean,
         selectedTokenId: Int? = null,
         celebration: com.bihariludo.app.ui.BoardCelebration? = null,
+        returningGottis: List<com.bihariludo.app.ui.ReturningGotti> = emptyList(),
+        threeSixesNotice: com.bihariludo.app.ui.ThreeSixesNotice? = null,
         onRoll: (GestureFeatures) -> Unit = {},
         onValueDropped: (Int, PieceKey) -> Unit = { _, _ -> },
         onPieceTapped: (PieceKey) -> Unit = {},
@@ -186,6 +224,8 @@ class GameScreenTest {
                         legalActions = engine.legalActions(state),
                         selectedTokenId = selectedTokenId,
                         celebration = celebration,
+                        returningGottis = returningGottis,
+                        threeSixesNotice = threeSixesNotice,
                         canRoll = canRoll,
                         soundEnabled = false,
                         hapticsEnabled = false,

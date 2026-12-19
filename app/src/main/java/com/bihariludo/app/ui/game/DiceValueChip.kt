@@ -56,6 +56,7 @@ internal fun DiceValueChip(
     onDragEnd: (tokenId: Int, rootPoint: Offset) -> Unit,
     contentRotation: Float,
     size: Dp = 42.dp,
+    onDraggingChanged: (Int?) -> Unit = {},
 ) {
     val hasAction = state.legalActions.any { it.tokenId == token.id }
     val needsDecision = hasAction && state.legalActions.size > 1
@@ -101,17 +102,20 @@ internal fun DiceValueChip(
                     onDragStart = {
                         dragging = true
                         dragOffset = Offset.Zero
+                        onDraggingChanged(token.id)
                     },
                     onDragEnd = {
                         dragging = false
                         val center = rootTopLeft + Offset(size.toPx() / 2f, size.toPx() / 2f) + dragOffset
                         val endPoint = center
                         dragOffset = Offset.Zero
+                        onDraggingChanged(null)
                         onDragEnd(token.id, endPoint)
                     },
                     onDragCancel = {
                         dragging = false
                         dragOffset = Offset.Zero
+                        onDraggingChanged(null)
                     },
                     onDrag = { change, dragAmount ->
                         change.consume()
@@ -127,16 +131,10 @@ internal fun DiceValueChip(
                 .graphicsLayer { rotationZ = contentRotation },
             contentAlignment = Alignment.Center,
         ) {
-            DieFace(
-                face = token.face,
-                highlightFace = null,
-                modifier = Modifier.fillMaxSize(),
-                background = Color.White,
-                pipColor = Color(0xFF241C1A),
-            )
+            // Preview slots show the number only — no dice dots.
             Text(
                 token.face.toString(),
-                fontSize = 15.sp,
+                fontSize = 21.sp,
                 fontWeight = FontWeight.Black,
                 color = Color(0xFF241C1A),
             )

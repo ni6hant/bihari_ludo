@@ -12,7 +12,7 @@ The project started from the specification package in this repository. The Andro
 - Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
 - Versioned local game persistence with engine validation and corrupt-snapshot preservation.
 - Verified on the connected Xiaomi M2101K6P (Android API 36) during development.
-- Latest verification: **53 engine tests, 39 app JVM tests, 10 connected UI tests - 102 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
+- Latest verification: **60 engine tests, 44 app JVM tests, 12 connected UI tests - 116 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
 
 ## Features
 
@@ -28,9 +28,11 @@ The project started from the specification package in this repository. The Andro
 - Hard base-entry rule: only a 6 brings a gotti out; that 6 is consumed and does not also move the piece six.
 - Four dice profiles: Balanced (default), Red Six, Red One and Hidden Advantage.
 - Shake/drag only from the active player's base die square; the released die tumbles out over the board and settles, with motion-linked rattle audio and optional haptics.
-- Turn controls sit in the active player's base yard, oriented toward their seat, with earned values in the same square; the settled die face is held longer so the last roll stays readable.
+- Turn controls sit in the active player's base yard, oriented toward their seat, with earned values in the same square; the settled die face is held longer so the last roll stays readable, and the flying die is clamped inside the screen.
+- Value previews show only the number; the die pickup area is larger than the visible die; while assigning, every active-player piece is highlighted, and dragging a value strengthens exactly its legal targets. Drop zones are padded, largest for home-lane gottis, and home gottis cluster inside a smaller rectangle in their centre triangle.
 - Accepted moves step gotti-by-gotti around the board with a slight tap sound per square; non-active colours fade, the active home yard gets a white highlight, and unusable values are shown in red.
-- A blocked attempt draws a red line and cross on the blocking square with the reason; eliminations and home arrivals play a centre-board animation with a knife swoosh / home chime. Eliminated gottis return to their own base square.
+- A blocked attempt draws a red line and cross on the blocking square with the reason; eliminations slide the gotti back to its base with a funny descending sound plus a centre slash animation and knife swoosh; home arrivals play a centre ring/check with a chime. Three sixes show a loud notice in the player's square with a distinct fail sound. Eliminated gottis return to their own base square.
+- Opening three-roll tries occur only until the first gotti ever leaves the yard; a player later eliminated back to base gets a single roll. Home-ee earned with a 6 is kept behind the six-continue roll and is never lost. A capture always earns exactly one Cut-tee bonus run.
 - Home gottis render individually in the centre home triangles; player badges do not show a numeric home counter.
 - Vector pictograms accompany rule toggles, player-count choices, sound/haptics options and the start action.
 - Sound/haptics toggles and volume, respecting device capabilities.
@@ -42,15 +44,16 @@ The project started from the specification package in this repository. The Andro
 The build identity is stored in `gradle.properties`:
 
 ```properties
-bihari.versionCode=3
-bihari.versionName=1.2.0
+bihari.versionCode=4
+bihari.versionName=1.3.0
 ```
 
 | Build | versionCode | versionName | Notes |
 |---|---:|---|---|
 | Local development | 1 | 1.0 | Pre-release debug builds |
 | Signed release | 2 | 1.1.0 | Signed APK + AAB for Play Store |
-| Current signed release | 3 | 1.2.0 | Signed APK + AAB for Play Store (stack/drag/blocked-path correction round) |
+| Signed release | 3 | 1.2.0 | Stack/drag/blocked-path correction round |
+| Current signed release | 4 | 1.3.0 | Home/dice/opening/bonus corrections and animations |
 
 **Every Play Store upload must increase `versionCode`.** Update `bihari.versionCode` and `bihari.versionName` in `gradle.properties`, add the new row to this table, then rebuild. Play rejects a bundle whose `versionCode` is not higher than every previously uploaded build.
 
