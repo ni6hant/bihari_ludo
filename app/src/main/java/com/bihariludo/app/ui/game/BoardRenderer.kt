@@ -120,24 +120,44 @@ internal fun DrawScope.drawBoard(
                 color = activeStartOwner?.ludoColor(dark) ?: onSurfaceVariant.copy(alpha = 0.55f),
             )
         }
-        val next = BoardTopology.ring[(index + 1) % BoardTopology.RING_SIZE]
-        val nextCenter = Offset((next.col + 0.5f) * cell, (next.row + 0.5f) * cell)
-        val dx = nextCenter.x - center.x
-        val dy = nextCenter.y - center.y
+    }
+
+    // Four home-entry arrows only: one large arrow on each colour's tip
+    // square (progress 50), pointing into that colour's home lane. There are
+    // deliberately no direction chevrons on ordinary ring squares.
+    PlayerColor.entries.forEach { color ->
+        val entry = BoardTopology.homeEntryCell(color)
+        val firstLane = BoardTopology.homeLane(color).first()
+        val center = Offset((entry.col + 0.5f) * cell, (entry.row + 0.5f) * cell)
+        val target = Offset((firstLane.col + 0.5f) * cell, (firstLane.row + 0.5f) * cell)
+        val dx = target.x - center.x
+        val dy = target.y - center.y
         val length = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
         val ux = dx / length
         val uy = dy / length
         val px = -uy
         val py = ux
-        val tip = Offset(center.x + ux * cell * 0.20f, center.y + uy * cell * 0.20f)
-        val base = Offset(center.x + ux * cell * 0.03f, center.y + uy * cell * 0.03f)
-        val chevron = Path().apply {
+        val alpha = when {
+            color == activeColor -> 0.95f
+            color in activeColors -> 0.65f
+            else -> 0.30f
+        }
+        val arrowColor = color.ludoColor(dark).copy(alpha = alpha)
+        val tip = Offset(center.x + ux * cell * 0.40f, center.y + uy * cell * 0.40f)
+        val wingL = Offset(center.x - ux * cell * 0.08f + px * cell * 0.32f, center.y - uy * cell * 0.08f + py * cell * 0.32f)
+        val wingR = Offset(center.x - ux * cell * 0.08f - px * cell * 0.32f, center.y - uy * cell * 0.08f - py * cell * 0.32f)
+        val shaftBack = Offset(center.x - ux * cell * 0.34f, center.y - uy * cell * 0.34f)
+        val shaftL = Offset(shaftBack.x + px * cell * 0.11f, shaftBack.y + py * cell * 0.11f)
+        val shaftR = Offset(shaftBack.x - px * cell * 0.11f, shaftBack.y - py * cell * 0.11f)
+        val arrow = Path().apply {
             moveTo(tip.x, tip.y)
-            lineTo(base.x + px * cell * 0.09f, base.y + py * cell * 0.09f)
-            lineTo(base.x - px * cell * 0.09f, base.y - py * cell * 0.09f)
+            lineTo(wingL.x, wingL.y)
+            lineTo(shaftL.x, shaftL.y)
+            lineTo(shaftR.x, shaftR.y)
+            lineTo(wingR.x, wingR.y)
             close()
         }
-        drawPath(chevron, onSurfaceVariant.copy(alpha = 0.28f))
+        drawPath(arrow, arrowColor)
     }
 
     PlayerColor.entries.forEach { color ->
@@ -152,8 +172,15 @@ internal fun DrawScope.drawBoard(
                 inGame -> 0.12f
                 else -> 0.08f
             }
+            // Index 0 is the white home-entry square (where stacks may still
+            // exist); indices 1..5 are the final five coloured squares.
+            val laneFill = when {
+                index == 0 -> surfaceVariant.copy(alpha = 0.55f)
+                inGame -> ludo.copy(alpha = laneAlpha)
+                else -> outline.copy(alpha = laneAlpha)
+            }
             drawRoundRect(
-                color = if (inGame) ludo.copy(alpha = laneAlpha) else outline.copy(alpha = laneAlpha),
+                color = laneFill,
                 topLeft = topLeft + Offset(inset, inset),
                 size = Size(cell - inset * 2, cell - inset * 2),
                 cornerRadius = CornerRadius(cell * 0.16f),

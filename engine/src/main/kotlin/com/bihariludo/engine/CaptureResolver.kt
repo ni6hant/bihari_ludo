@@ -42,12 +42,10 @@ internal class CaptureResolver(
                 },
             )
         }
-        var current = state.copy(
-            players = players,
-            stacks = state.stacks.filterNot { stack ->
-                stack.cell == cell && stack.ownerId != attacker.id
-            },
-        )
+        // Stacks are rebuilt from positions by StackNormalizer after the
+        // move, so a defeated stack disappears and a surviving higher stack
+        // that an attacker merely landed on (co-existence) is kept intact.
+        var current = state.copy(players = players)
         val message = "${attacker.name} captured ${captured.size} piece(s)."
         current = GameEvents.append(
             current,

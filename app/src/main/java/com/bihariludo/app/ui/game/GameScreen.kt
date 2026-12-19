@@ -58,7 +58,7 @@ fun GameScreen(
     state: GameUiState,
     onRoll: (GestureFeatures) -> Unit,
     onInvalidGesture: (String) -> Unit,
-    onTokenSelected: (Int) -> Unit,
+    onValueDropped: (Int, PieceKey) -> Unit,
     onPieceTapped: (PieceKey) -> Unit,
     onShowRules: () -> Unit,
     onLeave: () -> Unit,
@@ -76,6 +76,20 @@ fun GameScreen(
 
     LaunchedEffect(state.volume) { audio.setVolume(state.volume) }
     LaunchedEffect(state.soundEnabled) { if (!state.soundEnabled) audio.stopRattle() }
+    // One slight tap per animated gotti step.
+    LaunchedEffect(state.moveTrail?.visibleSteps, state.moveTrail?.pieceKeys) {
+        val trail = state.moveTrail
+        if (state.soundEnabled && trail != null && trail.visibleSteps > 0) audio.playTap()
+    }
+    // Centre celebration sounds: knife on elimination, chime on home arrival.
+    LaunchedEffect(state.celebration?.id) {
+        val event = state.celebration ?: return@LaunchedEffect
+        if (!state.soundEnabled) return@LaunchedEffect
+        when (event.type) {
+            com.bihariludo.app.ui.CelebrationType.CAPTURE -> audio.playKnife()
+            com.bihariludo.app.ui.CelebrationType.HOME -> audio.playHome()
+        }
+    }
     DisposableEffect(lifecycleOwner, audio) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) audio.stopRattle()
@@ -144,7 +158,10 @@ fun GameScreen(
                 onPieceTapped = onPieceTapped,
                 modifier = Modifier.fillMaxSize(),
                 moveTrail = state.moveTrail,
-                baseConsole = { color, consoleModifier ->
+                blockedPath = state.blockedPath,
+                celebration = state.celebration,
+                onValueDropped = onValueDropped,
+                baseConsole = { color, consoleModifier, onValueDragEnd ->
                     BaseDiceConsole(
                         state = state,
                         game = game,
@@ -153,7 +170,7 @@ fun GameScreen(
                         seat = color.side(),
                         onRoll = onRoll,
                         onInvalid = onInvalidGesture,
-                        onTokenSelected = onTokenSelected,
+                        onValueDragEnd = onValueDragEnd,
                         modifier = consoleModifier,
                     )
                 },

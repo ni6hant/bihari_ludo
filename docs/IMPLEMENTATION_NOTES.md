@@ -6,7 +6,7 @@ This file records the concrete interpretations shipped in the Android implementa
 
 - `GameEngine` is the public rules facade. `MoveRules`, `CaptureResolver`, `TurnManager`, `StackNormalizer`, `GameStateValidator` and `GameEvents` own separate concerns.
 - `GameViewModel` coordinates the session. `GameUiProjector` produces the player-safe UI state and legal actions, `GameSaveQueue` serializes disk writes, `DebugGameSession` owns debug-state mutations, `SetupEditor` owns pre-game setup changes and `GameSummaryFactory` owns end-game disclosure.
-- Compose files are grouped by feature: setup screen/sections, board renderer/tokens, player dock/indicators and debug menu shell/sections.
+- Compose files are grouped by feature: setup screen/sections, board renderer/tokens, base dice console/value chips, blocked-path detector and board overlays, and debug menu shell/sections.
 
 ## Board convention (A-002, OD-011)
 
@@ -24,21 +24,20 @@ This file records the concrete interpretations shipped in the Android implementa
 ## Players and visual identity (FR-001, FR-002, FR-014)
 
 - No name entry is shown. Colour is the player identity and the engine display name is derived from the colour.
-- Two players default to Red + Yellow; three players can choose **RBY**, **RBG** or **RYG**; four players use all colours.
+- Player 1 is always Red. Two players are Red + Yellow; three players are only **RBY**; four players use all colours. There is no colour picker.
 - Seating is sorted into Red → Blue → Yellow → Green before a game starts, regardless of the order used while choosing colours.
 - Rule options, player-count choices, audio/haptic controls and the start action use custom Compose vector pictograms. Dice profiles use rendered dice faces with the relevant six or one marked in red.
 - Home gottis are rendered individually inside the centre home triangles. Player badges intentionally omit a numeric home counter, so the remaining gottis are counted from the board.
 
 ## Pieces, stacks and capture (FR-003–FR-005, A-005, OD-001, OD-008)
 
-- Pieces begin in the base. A six is required to enter at progress 0. That six is consumed for entry and does not also move the gotti six places.
-- Stacks exist only on the ring. A same-owner group on one ring cell is a stack of 2–4, subject to the independently enabled stack-size settings.
-- A stack moves as one formation and advances every member by the full dice value. The value must be divisible by the stack rank. A stack may not move into the home lane.
-- A higher opposing stack blocks a lower formation or single when **Allow lower stacks to pass** is OFF. Equal/higher rank may pass. Exact landing is checked separately and is not “passing”.
-- Landing exactly is legal on a safe cell even against a higher stack (both coexist, no capture). On a non-safe cell a formation cannot land on a higher opposing formation.
+- Pieces begin in the base. A six is required to enter at progress 0. That six is consumed for entry and does not also move the gotti six places. A rolled 6 may instead move a gotti that is already out; both choices are offered while the turn stays in allocation.
+- A same-owner group is a stack of 2–4 only on a non-star ring square or on progress 51 (the white home-entry square), subject to the enabled stack-size settings. Stacks never form on star/rest squares (home-spawn or Pakki) or on the final five coloured home squares (52–56); entering either breaks the formation into singles (`StackNormalizer` enforces this after every move).
+- A stack moves as one formation by the dice value divided by its rank (double: half, triple: third, quadruple: quarter). The value must still be divisible by the rank. `LegalAction.toProgress` encodes the divided distance and the engine advances pieces by `toProgress - fromProgress`, never by the raw face.
+- A higher opposing stack blocks a lower formation or single from passing over it when **Allow lower stacks to pass** is OFF; the attempted move is illegal and the UI draws its path in red with a cross. Equal/higher rank may pass, and same-colour gottis pass over their own stack freely. An exact landing on the stack is allowed (not passing): on a safe cell everything coexists with no capture; off a star it captures/stamps by rank, or — when the lander is lower-ranked — coexists on the square with the defender stack intact. When the defender stack later moves away, blocking resumes behind it. An exact same-colour landing raises the rank (2-stack + 1 = triple).
 - Capture eligibility is rank-based: the mover's rank must be at least the defender's rank. A safe cell never captures.
 - The provisional stamp policy (isolated behind `StampPolicy`) captures the whole opposing stack as a unit when an eligible landing occurs. This removes all stack movement/blocking state. No residual stack is left.
-- A capture queues Cut-tee bonus runs. A normal capture earns one. A stacked formation that cuts an opposing stack earns **two** runs (the requested 2-stack-vs-2-stack double); the exact bias is provisional and isolated in the bonus queueing code. Captured pieces return to base, and one killer-freeze applies regardless of run count.
+- A capture queues Cut-tee bonus runs. A normal capture earns one. A stacked formation that cuts an opposing stack earns **two** runs (the requested 2-stack-vs-2-stack double); the exact bias is provisional and isolated in the bonus queueing code. Every eliminated gotti returns to its own base square (progress −1, its own base slot), and one killer-freeze applies regardless of run count.
 
 ## Turn sequence and dice allocation (FR-008–FR-013)
 
@@ -52,10 +51,11 @@ This file records the concrete interpretations shipped in the Android implementa
 
 ## Dice and gesture pipeline (FR-006, FR-007, OD-003, OD-004, OD-010)
 
-- A roll requires a quick shake/drag **anywhere over the board**. The gesture must meet minimum path, speed and duration-sanity thresholds. Taps and tiny jitter never roll.
-- There is no permanent dice box. The active die sits in the empty centre of that player's base; only that die square accepts the shake/drag. On release the die is taken out over the board, tumbles with decelerating face changes and settles on the engine result. It is always neutral ivory, never tinted by player colour.
-- Earned values appear as boxes in the same base square. They blink when more than one legal decision exists, are selected manually and assigned to highlighted pieces; the game auto-applies only when exactly one legal action exists.
-- Accepted moves step around the board one square at a time with a ghost gotti before the engine commits the action. Non-active colours fade, the active home yard gets a white highlight, and values lost to three-sixes or no legal move appear in red.
+- A roll requires a quick shake/drag **on the active base die square only**. The gesture must meet minimum path, speed and duration-sanity thresholds. Taps and tiny jitter never roll.
+- There is no permanent dice box. The active die sits in the empty centre of that player's base; only that die square accepts the shake/drag. On release the die is taken out over the board, tumbles with decelerating face changes and settles on the engine result, where the settled face is held for about two seconds so the last roll stays readable (including between the three opening rolls). It is always neutral ivory, never tinted by player colour.
+- Earned values appear large (up to three across) in the same base square and are spent by dragging the exact value chip onto a gotti, in any order. There is no select-then-tap mode: tapping a gotti applies a move only when exactly one token can move it, and otherwise asks for a drag. (Pre-selecting the first matching token was the root cause of the reported Yellow 6-6-4 incident; a regression test now spends the 4 first.)
+- Accepted moves step around the board one square at a time with a ghost gotti before the engine commits the action, with a slight tap sound per square. Non-active colours fade, the active home yard gets a white highlight, and values lost to three-sixes or no legal move appear in red. Ordinary squares carry no chevrons; only the four home-entry tip squares carry a coloured arrow into their home lane, and the first home-lane square is the neutral entry square.
+- A value dropped on a gotti it cannot move draws a red line along the attempted path with a red cross on the blocking square and a text reason (`BlockedPathDetector`). Captures and home arrivals trigger a centre-board celebration (knife slash / gold ring and check) plus sound, driven by the engine events appended by that move.
 - Gesture normalization is pure Kotlin and records path length, displacement, duration, peak/average speed, direction changes and a bounded intensity.
 - The outcome provider mixes quantized gesture features into a `SecureRandom` draw using a documented FNV-style mix, then samples weighted faces. It is not a distance-to-face mapping and is not claimed to be physical-dice randomness.
 - Same entropy seed + same motion + same profile is deterministic for tests.
@@ -73,7 +73,7 @@ This file records the concrete interpretations shipped in the Android implementa
 
 ## Audio, haptics and lifecycle (FR-017, NFR-002, NFR-010)
 
-- A generated short WAV rattle is preloaded with `SoundPool`; it loops only while a gesture is moving and stops on release, cancellation, pause/stop, rules dialog teardown and container disposal.
+- Generated short WAVs are preloaded with `SoundPool`: the dice rattle loops only while a gesture is moving and stops on release, cancellation, pause/stop, rules dialog teardown and container disposal. One-shot step taps, a knife swoosh (elimination) and a home chime play through the same controller and respect the sound/volume settings.
 - Audio focus is transient/ducking and abandoned when playback stops. Failure to load audio is non-fatal.
 - Haptics use the Compose platform feedback API, respect the in-app toggle and the system's own haptic settings. No `VIBRATE` permission is needed for view haptic feedback.
 - Sound and haptics never gate gameplay.

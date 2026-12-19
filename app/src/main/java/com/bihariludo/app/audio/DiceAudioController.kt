@@ -8,9 +8,10 @@ import android.media.SoundPool
 import com.bihariludo.app.R
 
 /**
- * Low-latency, looping dice rattle. The sample is preloaded once and only played
- * while the container is moving. Audio failure is non-fatal, and focus is
- * abandoned when the gesture, screen or app lifecycle stops.
+ * Low-latency preloaded sounds: looping dice rattle plus short one-shots for
+ * a gotti step tap, a capture (knife swoosh) and a home arrival (chime).
+ * Audio failure is non-fatal, and focus is abandoned when the gesture,
+ * screen or app lifecycle stops.
  */
 class DiceAudioController(context: Context) {
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -19,7 +20,7 @@ class DiceAudioController(context: Context) {
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
     private val soundPool = SoundPool.Builder()
-        .setMaxStreams(2)
+        .setMaxStreams(6)
         .setAudioAttributes(attributes)
         .build()
     private val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
@@ -32,16 +33,33 @@ class DiceAudioController(context: Context) {
         .build()
 
     @Volatile
-    private var loaded = false
+    private var rattleLoaded = false
+    @Volatile
+    private var tapLoaded = false
+    @Volatile
+    private var knifeLoaded = false
+    @Volatile
+    private var homeLoaded = false
     private var soundId = 0
+    private var tapSoundId = 0
+    private var knifeSoundId = 0
+    private var homeSoundId = 0
     private var streamId = 0
     private var volume = 0.7f
     private var focusHeld = false
 
     init {
         soundId = soundPool.load(context, R.raw.dice_rattle, 1)
-        soundPool.setOnLoadCompleteListener { _, _, status ->
-            loaded = status == 0
+        tapSoundId = soundPool.load(context, R.raw.move_tap, 1)
+        knifeSoundId = soundPool.load(context, R.raw.knife_cut, 1)
+        homeSoundId = soundPool.load(context, R.raw.home_chime, 1)
+        soundPool.setOnLoadCompleteListener { pool, id, status ->
+            when (id) {
+                soundId -> rattleLoaded = status == 0
+                tapSoundId -> tapLoaded = status == 0
+                knifeSoundId -> knifeLoaded = status == 0
+                homeSoundId -> homeLoaded = status == 0
+            }
         }
     }
 
@@ -53,7 +71,7 @@ class DiceAudioController(context: Context) {
     }
 
     fun startOrUpdateRattle(intensity: Float) {
-        if (!loaded) return
+        if (!rattleLoaded) return
         if (streamId == 0) {
             if (!requestFocus()) return
             val rate = (0.85f + intensity.coerceIn(0f, 1f) * 0.45f).coerceIn(0.5f, 2f)
@@ -73,6 +91,26 @@ class DiceAudioController(context: Context) {
             audioManager.abandonAudioFocusRequest(focusRequest)
             focusHeld = false
         }
+    }
+
+    /** Slight tap for one gotti step during a move animation. */
+    fun playTap() {
+        if (!tapLoaded) return
+        soundPool.play(tapSoundId, volume * 0.55f, volume * 0.55f, 1, 0, 1f)
+    }
+
+    /** Knife swoosh when a gotti is eliminated (cut). */
+    fun playKnife() {
+        if (!knifeLoaded) return
+        if (!focusHeld) requestFocus()
+        soundPool.play(knifeSoundId, volume, volume, 1, 0, 1f)
+    }
+
+    /** Chime when a gotti reaches home. */
+    fun playHome() {
+        if (!homeLoaded) return
+        if (!focusHeld) requestFocus()
+        soundPool.play(homeSoundId, volume, volume, 1, 0, 1f)
     }
 
     fun release() {

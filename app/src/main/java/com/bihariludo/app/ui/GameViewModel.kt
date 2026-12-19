@@ -9,7 +9,9 @@ import com.bihariludo.app.data.GameSaveQueue
 import com.bihariludo.app.data.SnapshotDecodeResult
 import com.bihariludo.app.data.UserPreferences
 import com.bihariludo.app.debug.DebugGameSession
+import com.bihariludo.app.ui.game.BlockedPathDetector
 import com.bihariludo.app.ui.game.MovePath
+import com.bihariludo.engine.GameEventType
 import com.bihariludo.app.ui.theme.displayName
 import com.bihariludo.app.dice.DefaultDiceOutcomeProvider
 import com.bihariludo.app.dice.DiceRollRequest
@@ -64,6 +66,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var autoJob: Job? = null
     private var destroyedJob: Job? = null
     private var moveAnimationJob: Job? = null
+    private var celebrationJob: Job? = null
+    private var blockedJob: Job? = null
+    private var nextCelebrationId = 1L
+    private var nextBlockedId = 1L
 
     init {
         preferences = preferenceStore.load()
@@ -212,16 +218,35 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         setHint(message)
     }
 
-    fun selectToken(tokenId: Int) {
+    /**
+     * Values are spent by dragging the exact value chip onto a gotti. This is
+     * deliberately token-explicit: with values such as 6-6-4 the player may
+     * spend the 4 on an ahead gotti before either 6, and the engine receives
+     * precisely the token that was dropped.
+     */
+    fun onValueDropped(tokenId: Int, pieceKey: PieceKey) {
         val state = currentGame ?: return
         if (_uiState.value.moveTrail != null) return
-        if (state.turn.tokens.none { it.id == tokenId }) return
+        val piece = state.players.flatMap { it.pieces }.firstOrNull { it.key == pieceKey } ?: return
+        val action = _uiState.value.legalActions.firstOrNull {
+            it.tokenId == tokenId && it.matches(piece)
+        }
+        if (action == null) {
+            val face = state.turn.tokens.firstOrNull { it.id == tokenId }?.face
+            if (face != null) showBlocked(state, face, pieceKey)
+            else setHint("That value is no longer available.")
+            return
+        }
         cancelAutoApply()
-        _uiState.update {
-            it.copy(
-                selectedTokenId = if (it.selectedTokenId == tokenId) null else tokenId,
-                diceHint = null,
-            )
+        clearBlocked()
+        applyActionInternal(action)
+    }
+
+    fun selectToken(tokenId: Int) {
+        // Legacy entry point (tests/accessibility): there is no selected-value
+        // mode any more, so tapping a value only explains the drag gesture.
+        if (currentGame?.turn?.tokens?.any { it.id == tokenId } == true) {
+            setHint("Drag a value onto a gotti to use it.")
         }
     }
 
@@ -229,33 +254,82 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val state = currentGame ?: return
         if (_uiState.value.moveTrail != null) return
         val piece = state.players.flatMap { it.pieces }.firstOrNull { it.key == pieceKey } ?: return
-        val actions = _uiState.value.legalActions
-        val selected = _uiState.value.selectedTokenId
-        if (selected != null) {
-            val action = actions.firstOrNull { it.tokenId == selected && it.matches(piece) }
-            if (action == null) {
-                setHint("That piece cannot use the selected value.")
-            } else {
-                cancelAutoApply()
-                applyActionInternal(action)
-            }
-            return
-        }
-        val matching = actions.filter { it.matches(piece) }
+        val matching = _uiState.value.legalActions.filter { it.matches(piece) }
         when {
             matching.size == 1 -> {
                 cancelAutoApply()
+                clearBlocked()
                 applyActionInternal(matching.single())
             }
             matching.size > 1 -> {
-                _uiState.update {
-                    it.copy(
-                        selectedTokenId = matching.first().tokenId,
-                        diceHint = "Value ${matching.first().face} selected. Tap a highlighted piece.",
-                    )
-                }
+                // Never guess which token the player means. Picking the first
+                // matching token here was the root cause of the reported
+                // Yellow 6-6-4 incident: intending the 4, the code silently
+                // pre-selected a 6 and applied it on the next tap, sending
+                // the gotti six squares instead of four.
+                setHint("Drag the exact value onto this gotti.")
             }
-            else -> setHint("No legal move for that piece with the current values.")
+            else -> {
+                val face = state.turn.tokens.firstOrNull()?.face
+                if (face != null) showBlocked(state, face, pieceKey)
+                else setHint("No legal move for that gotti with the current values.")
+            }
+        }
+    }
+
+    private fun showBlocked(state: GameState, face: Int, pieceKey: PieceKey) {
+        val detected = BlockedPathDetector.detect(state, face, pieceKey, nextBlockedId++)
+        if (detected == null) {
+            setHint("No legal move for that gotti with the current values.")
+            return
+        }
+        blockedJob?.cancel()
+        _uiState.update {
+            it.copy(
+                blockedPath = BlockedPath(
+                    id = detected.id,
+                    cells = detected.cells,
+                    blockerCell = detected.blockerCell,
+                    reason = detected.reason,
+                ),
+                diceHint = detected.reason,
+            )
+        }
+        blockedJob = viewModelScope.launch {
+            delay(2_600)
+            clearBlocked()
+        }
+    }
+
+    private fun clearBlocked() {
+        blockedJob?.cancel()
+        blockedJob = null
+        if (_uiState.value.blockedPath != null) {
+            _uiState.update { it.copy(blockedPath = null) }
+        }
+    }
+
+    private fun showCelebration(before: GameState, after: GameState) {
+        val newEvents = after.events.drop(before.events.size)
+        val type = when {
+            newEvents.any {
+                it.type == GameEventType.CAPTURE || it.type == GameEventType.STACK_STAMPED
+            } -> CelebrationType.CAPTURE
+            newEvents.any { it.type == GameEventType.HOME } -> CelebrationType.HOME
+            else -> return
+        }
+        celebrationJob?.cancel()
+        val event = BoardCelebration(
+            id = nextCelebrationId++,
+            type = type,
+            playerColor = before.activePlayer.color,
+        )
+        _uiState.update { it.copy(celebration = event) }
+        celebrationJob = viewModelScope.launch {
+            delay(1_700)
+            if (_uiState.value.celebration?.id == event.id) {
+                _uiState.update { it.copy(celebration = null) }
+            }
         }
     }
 
@@ -476,6 +550,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 summary = summary,
                 diceHint = null,
                 moveTrail = null,
+                celebration = null,
+                blockedPath = null,
                 debug = it.debug.copy(
                     active = true,
                     message = message,
@@ -527,6 +603,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 summary = projection.summary,
                 debug = DebugUiState(),
                 moveTrail = null,
+                celebration = null,
+                blockedPath = null,
             )
         }
         if (state.phase == GamePhase.PLAYING) maybeAutoApply(state, projection.legalActions)
@@ -549,6 +627,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 autoApplyPending = false,
                 summary = projection.summary,
                 diceHint = null,
+                blockedPath = null,
             )
         }
         if (state.phase == GamePhase.PLAYING) maybeAutoApply(state, projection.legalActions)
@@ -601,6 +680,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             is Transition.Rejected -> setHint(transition.reason)
             is Transition.Applied -> {
                 showDestroyed(DestroyedValueDetector.detect(state, transition.state, action.tokenId))
+                showCelebration(state, transition.state)
                 updateGame(transition.state)
             }
         }
@@ -669,6 +749,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         autoJob?.cancel()
         destroyedJob?.cancel()
         moveAnimationJob?.cancel()
+        celebrationJob?.cancel()
+        blockedJob?.cancel()
         saveQueue.close()
         super.onCleared()
     }

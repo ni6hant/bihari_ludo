@@ -4,8 +4,8 @@
 - Phase: Milestones 0–8 complete plus post-review UX/rule refinements; Milestone 9 documentation refresh and local checkpoint.
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
-- Latest signed release: versionCode 2, versionName 1.1.0; APK and AAB produced and signature-verified.
-- Latest tests: engine 42/42, app JVM 35/35, connected Android UI 8/8. Total 85 tests, 0 failures.
+- Latest signed release: versionCode 3, versionName 1.2.0; APK and AAB produced and signature-verified.
+- Latest tests: engine 53/53, app JVM 39/39, connected Android UI 10/10. Total 102 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
@@ -39,6 +39,7 @@
   - Modularization pass: engine collaborators (`MoveRules`, `CaptureResolver`, `TurnManager`, `StackNormalizer`, `GameStateValidator`, `GameEvents`), app services (`GameUiProjector`, `GameSaveQueue`, `DebugGameSession`, `SetupEditor`) and split Compose files for setup, board rendering/tokens, player dock/indicators and debug shell/sections. Added JVM tests for setup editing and the save queue.
   - README, SRS, ARCHITECTURE, IMPLEMENTATION, AGENT_PROMPT, implementation notes and traceability refreshed with the current behaviour and evidence.
   - Release signing configured from local `keystore.properties`; signed APK and AAB generated for versionCode 2 / versionName 1.1.0. Version identity is centralised in `gradle.properties` and documented in README.
+  - 2026 Play Store correction round (versionCode 3 / 1.2.0): slight tap sound per gotti step; per-square chevrons removed, four coloured home-entry arrows at the arm tips only; settled die face held ~2s; earned values shown large (up to three across) and spent by dragging the exact chip onto a gotti in any order (select-then-tap removed — its first-matching-token preselection caused the reported Yellow 6-6-4 backward move; regression test spends the 4 first); stacks move face ÷ rank with divisibility preserved, never form on spawn/Pakki stars, break automatically on stars and in the final five coloured home squares (progress 51 may hold a stack, `StackState.cell = -1`); opposing higher stacks block passing with exact-landing coexistence/capture and resuming block after they move, same-colour pass-over and rank-raising merges; a 6 optionally enters base or moves an out gotti (turn never silently leaves allocation — regression tests cover a gotti in the home lane); cut-tee eliminations return to the eliminated gotti's own base square and show a centre slash animation + knife sound, home arrivals a centre ring/check + chime; blocked attempts draw a red path line + cross with the reason (`BlockedPathDetector`).
 
 ## Current task
 - No active feature task; the app is feature-complete and the local checkpoint is current.
@@ -51,7 +52,7 @@
 ## Important decisions
 - Board: 15×15 cross; turn order Red → Blue → Yellow → Green; 52-cell ring moves clockwise; spawn/start indices 39/26/13/0; Pakki safe stars are eight cells ahead at 47/34/21/8; progress 0..50 ring, 51..56 home lane, 57 home.
 - Home lane uses the middle row/column inside the arm. It does not share cells with the ring, so a gotti can never be confused between ring and home-lane occupancy.
-- Stacks exist only on the ring. A stack moves every member by the full divisible value. Provisional stamp policy captures the whole opposing formation as a unit.
+- Stacks exist only on non-star ring squares or progress 51 (home-entry). A stack moves every member by face ÷ rank and needs a divisible value. Stacks break on stars and at progress 52–56. Provisional stamp policy captures the whole opposing formation as a unit when the lander’s rank is at least the defender’s; a lower-ranked exact landing coexists.
 - While every gotti is in base, the player gets three individual rolls each turn. A six brings a gotti out and consumes that six for entry only.
 - Three-sixes rollback preserves the consumed opening privilege but restores pieces, stacks, tokens, extras and queued bonuses from before the first six.
 - Home-ee queues one bonus per home event. Cut-tee queues one normally, or two for stacked-vs-stacked capture.
@@ -71,8 +72,8 @@
 - Commands:
   - `.\gradlew.bat --offline :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest`
   - `.\gradlew.bat --offline :app:connectedDebugAndroidTest`
-- Results: BUILD SUCCESSFUL; engine 42, app JVM 35, connected UI 8; all passed.
-- Device: installed/launched on API 36; base-console die and value flow inspected; six entry placed the gotti on spawn without advancing six; clockwise chevrons and rotated home triangles inspected; rules dialog; save/resume across force-stop; no fatal/SoundPool errors.
+- Results: BUILD SUCCESSFUL; engine 53, app JVM 39, connected UI 10; all passed.
+- Device: installed/launched on API 36; base-console die and value flow inspected; six entry placed the gotti on spawn without advancing six; four home-entry arrows (no per-square chevrons), held last-roll face during opening rolls and rotated home triangles inspected; rules dialog; save/resume across force-stop; no fatal/SoundPool errors.
 - Privacy: aapt2 shows no network permission.
 - Release signing: `apksigner verify` reports a valid APK Signature Scheme v2 signature; `jarsigner -verify` reports the AAB jar verified. Keystore material and passwords remain local and git-ignored.
 - State version: 3 (`BIHARI_LUDO_STATE_V3`); older snapshots are refused and preserved for diagnosis.

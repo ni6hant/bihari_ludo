@@ -107,31 +107,73 @@ class GameScreenTest {
     }
 
     @Test
-    fun diceTokenAndPieceTapsDispatchDomainSelections() {
+    fun draggingAValueOntoAPieceDispatchesThatTokenAndPiece() {
         val state = stateWithSix()
-        var selectedToken: Int? = null
+        var droppedToken: Int? = null
+        var droppedPiece: PieceKey? = null
+        showGame(
+            state = state,
+            canRoll = true,
+            onValueDropped = { tokenId, pieceKey ->
+                droppedToken = tokenId
+                droppedPiece = pieceKey
+            },
+        )
+        val tokenId = state.turn.tokens.first().id
+        val chip = compose.onNodeWithTag("dice_value_$tokenId")
+        chip.assertExists()
+        val chipBounds = chip.fetchSemanticsNode().boundsInWindow
+        val pieceBounds = compose.onNodeWithTag("piece_token_0_0")
+            .fetchSemanticsNode().boundsInWindow
+        val start = androidx.compose.ui.geometry.Offset(chipBounds.width / 2f, chipBounds.height / 2f)
+        val end = androidx.compose.ui.geometry.Offset(
+            pieceBounds.center.x - chipBounds.left,
+            pieceBounds.center.y - chipBounds.top,
+        )
+        chip.performTouchInput {
+            swipe(start = start, end = end, durationMillis = 450)
+        }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            assertEquals(tokenId, droppedToken)
+            assertEquals(PieceKey(0, 0), droppedPiece)
+        }
+    }
+
+    @Test
+    fun captureCelebrationShowsInCentreSquares() {
+        showGame(
+            state = initialState(),
+            canRoll = false,
+            celebration = com.bihariludo.app.ui.BoardCelebration(
+                id = 1,
+                type = com.bihariludo.app.ui.CelebrationType.CAPTURE,
+                playerColor = PlayerColor.RED,
+            ),
+        )
+        compose.onNodeWithContentDescription("Gotti eliminated").assertExists()
+    }
+
+    @Test
+    fun tappingAnUnambiguousPieceStillDispatchesIt() {
+        val state = stateWithSix()
         var tappedPiece: PieceKey? = null
         showGame(
             state = state,
             canRoll = true,
-            selectedTokenId = state.turn.tokens.first().id,
-            onTokenSelected = { selectedToken = it },
             onPieceTapped = { tappedPiece = it },
         )
-        compose.onNodeWithContentDescription("Dice value 6").performClick()
         compose.onNodeWithTag("piece_token_0_0").performClick()
-        compose.runOnIdle {
-            assertEquals(state.turn.tokens.first().id, selectedToken)
-            assertEquals(PieceKey(0, 0), tappedPiece)
-        }
+        compose.runOnIdle { assertEquals(PieceKey(0, 0), tappedPiece) }
     }
 
     private fun showGame(
         state: GameState,
         canRoll: Boolean,
         selectedTokenId: Int? = null,
+        celebration: com.bihariludo.app.ui.BoardCelebration? = null,
         onRoll: (GestureFeatures) -> Unit = {},
-        onTokenSelected: (Int) -> Unit = {},
+        onValueDropped: (Int, PieceKey) -> Unit = { _, _ -> },
         onPieceTapped: (PieceKey) -> Unit = {},
         onDebug: () -> Unit = {},
     ) {
@@ -143,13 +185,14 @@ class GameScreenTest {
                         game = state.copy(hiddenAssignment = null),
                         legalActions = engine.legalActions(state),
                         selectedTokenId = selectedTokenId,
+                        celebration = celebration,
                         canRoll = canRoll,
                         soundEnabled = false,
                         hapticsEnabled = false,
                     ),
                     onRoll = onRoll,
                     onInvalidGesture = {},
-                    onTokenSelected = onTokenSelected,
+                    onValueDropped = onValueDropped,
                     onPieceTapped = onPieceTapped,
                     onShowRules = {},
                     onLeave = {},

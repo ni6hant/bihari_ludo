@@ -81,7 +81,7 @@ fun BaseDiceConsole(
     seat: PlayerSide,
     onRoll: (GestureFeatures) -> Unit,
     onInvalid: (String) -> Unit,
-    onTokenSelected: (Int) -> Unit,
+    onValueDragEnd: (Int, Offset) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val accent = color.ludoColor(isSystemInDarkTheme())
@@ -116,9 +116,10 @@ fun BaseDiceConsole(
                 face = if (step < 11) ((finalFace + step * 2) % 6) + 1 else finalFace,
                 rotation = (1f - eased) * 540f,
             )
-            delay(28)
+            delay(40)
         }
-        delay(220)
+        // Hold the settled face so the last rolled value stays readable.
+        delay(1_800)
         if (flight?.id == current.id) flight = null
     }
 
@@ -203,7 +204,7 @@ fun BaseDiceConsole(
                 }
             }
             Spacer(Modifier.height(3.dp))
-            ValueGrid(state, game, accent, rotation, onTokenSelected)
+            ValueGrid(state, game, accent, rotation, onValueDragEnd)
             Spacer(Modifier.height(2.dp))
             val hint = state.diceHint
             if (hint != null) {
@@ -255,28 +256,36 @@ private fun ValueGrid(
     game: GameState,
     accent: Color,
     rotation: Float,
-    onTokenSelected: (Int) -> Unit,
+    onValueDragEnd: (Int, Offset) -> Unit,
 ) {
+    // Earned values are shown large — up to three across — so the player can
+    // read each one and drag it onto a gotti in any order.
+    val chipSize = when (game.turn.tokens.size) {
+        0, 1 -> 36.dp
+        2 -> 32.dp
+        3 -> 29.dp
+        else -> 25.dp
+    }
     Column(
-        modifier = Modifier
-            .heightIn(max = 42.dp)
-            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        game.turn.tokens.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        game.turn.tokens.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { token ->
                     DiceValueChip(
                         state = state,
                         token = token,
                         accent = accent,
-                        onTokenSelected = onTokenSelected,
+                        onDragEnd = onValueDragEnd,
                         contentRotation = rotation,
-                        size = 20.dp,
+                        size = chipSize,
                     )
                 }
             }
+        }
+        if (game.turn.tokens.isEmpty()) {
+            Spacer(Modifier.size(2.dp))
         }
     }
 }

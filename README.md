@@ -12,23 +12,25 @@ The project started from the specification package in this repository. The Andro
 - Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
 - Versioned local game persistence with engine validation and corrupt-snapshot preservation.
 - Verified on the connected Xiaomi M2101K6P (Android API 36) during development.
-- Latest verification: **42 engine tests, 35 app JVM tests, 8 connected UI tests - 85 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
+- Latest verification: **53 engine tests, 39 app JVM tests, 10 connected UI tests - 102 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
 
 ## Features
 
 - 2-4 local players with distinct board colours; colour names are the player identities. Player 1 is Red, 2 players are Red+Yellow, 3 players are RBY only, and 4 players use all colours.
 - Fixed board turn order: **Red → Blue → Yellow → Green**.
-- Double/triple/quadruple stacks, divisible-value movement, rank blocking, exact landing, stamp capture and configurable lower-rank passing.
+- Double/triple/quadruple stacks that move by face ÷ rank (a double showing 4 moves 2 squares) and still require a divisible value. Stacks never form on star/rest squares, break automatically there and in the final five coloured home squares, and an opposing higher stack blocks passing (exact landing is allowed and coexists or captures by rank).
+- Four large home-entry arrows (one per colour, at its arm tip) and no per-square direction chevrons.
 - Three consecutive sixes with transactional rollback of moves, captures, home arrivals and queued bonuses.
-- Chained dice values with manual allocation; the ViewModel auto-applies only when exactly one legal action exists.
+- Chained dice values shown large in the active base and spent by dragging the exact value onto a gotti, in any order (a later value may be used before a 6, and a 6 may move an existing gotti instead of bringing one out). The ViewModel auto-applies only when exactly one legal action exists, and never guesses between tokens.
 - Home-ee and Cut-tee bonus queues, retaining sequence values when earned with a six. A stacked formation cutting another stack earns a double Cut-tee.
 - Optional killer freeze for the remainder of the turn and bonus runs.
 - Three opening rolls each turn while every gotti is still in the yard.
 - Hard base-entry rule: only a 6 brings a gotti out; that 6 is consumed and does not also move the piece six.
 - Four dice profiles: Balanced (default), Red Six, Red One and Hidden Advantage.
 - Shake/drag only from the active player's base die square; the released die tumbles out over the board and settles, with motion-linked rattle audio and optional haptics.
-- Turn controls sit in the active player's base yard, oriented toward their seat, with earned values in the same square.
-- Accepted moves step gotti-by-gotti around the board; non-active colours fade, the active home yard gets a white highlight, and unusable values are shown in red.
+- Turn controls sit in the active player's base yard, oriented toward their seat, with earned values in the same square; the settled die face is held longer so the last roll stays readable.
+- Accepted moves step gotti-by-gotti around the board with a slight tap sound per square; non-active colours fade, the active home yard gets a white highlight, and unusable values are shown in red.
+- A blocked attempt draws a red line and cross on the blocking square with the reason; eliminations and home arrivals play a centre-board animation with a knife swoosh / home chime. Eliminated gottis return to their own base square.
 - Home gottis render individually in the centre home triangles; player badges do not show a numeric home counter.
 - Vector pictograms accompany rule toggles, player-count choices, sound/haptics options and the start action.
 - Sound/haptics toggles and volume, respecting device capabilities.
@@ -40,14 +42,15 @@ The project started from the specification package in this repository. The Andro
 The build identity is stored in `gradle.properties`:
 
 ```properties
-bihari.versionCode=2
-bihari.versionName=1.1.0
+bihari.versionCode=3
+bihari.versionName=1.2.0
 ```
 
 | Build | versionCode | versionName | Notes |
 |---|---:|---|---|
 | Local development | 1 | 1.0 | Pre-release debug builds |
-| Current signed release | 2 | 1.1.0 | Signed APK + AAB for Play Store |
+| Signed release | 2 | 1.1.0 | Signed APK + AAB for Play Store |
+| Current signed release | 3 | 1.2.0 | Signed APK + AAB for Play Store (stack/drag/blocked-path correction round) |
 
 **Every Play Store upload must increase `versionCode`.** Update `bihari.versionCode` and `bihari.versionName` in `gradle.properties`, add the new row to this table, then rebuild. Play rejects a bundle whose `versionCode` is not higher than every previously uploaded build.
 
@@ -113,7 +116,7 @@ gradle/                 Wrapper and version configuration
 
 - `:engine` exposes a small `GameEngine` facade backed by focused collaborators: `MoveRules`, `CaptureResolver`, `TurnManager`, `StackNormalizer`, `GameStateValidator` and `GameEvents`.
 - `:app` keeps Android concerns in the ViewModel and Compose layer. `GameUiProjector` owns the player-safe UI projection, `GameSaveQueue` serializes persistence off the main thread, `DebugGameSession` owns debug mutations, `SetupEditor` owns setup state changes and `GameSummaryFactory` owns post-game disclosure.
-- Compose screens are split by responsibility (setup sections, board rendering/tokens, player dock/indicators, debug shell/sections) rather than one monolithic file.
+- Compose screens are split by responsibility (setup sections, board rendering/tokens, base dice console, blocked-path/celebration overlays, debug shell/sections) rather than one monolithic file.
 
 ## Documentation
 

@@ -105,16 +105,42 @@ class GameSnapshotCodecTest {
             ),
         ) as Transition.Applied).state
 
-        state = (engine.roll(state, 6) as Transition.Applied).state
-        state = (engine.applyAction(
-            state,
-            engine.legalActions(state).first { it.kind == LegalActionKind.ENTER_BASE },
-        ) as Transition.Applied).state
-        state = (engine.roll(state, 6) as Transition.Applied).state
-        state = (engine.applyAction(
-            state,
-            engine.legalActions(state).first { it.kind == LegalActionKind.ENTER_BASE },
-        ) as Transition.Applied).state
+        // Two gottis sharing the spawn star are singles, never a stack, so
+        // build the double on a plain square at progress 9, let turns pass
+        // through Green's opening attempts, then end inside a six streak so
+        // a rollback baseline is present alongside the stack.
+        state = rollApplied(state, 6)
+        state = applyFirst(state) { it.kind == LegalActionKind.ENTER_BASE }
+        state = rollApplied(state, 6)
+        state = applyFirst(state) {
+            it.kind == LegalActionKind.MOVE && it.targetPieceKeys.any { key -> key.pieceIndex == 0 }
+        }
+        state = rollApplied(state, 3)
+        state = applyFirst(state) { it.kind == LegalActionKind.MOVE }
+        repeat(3) { state = rollApplied(state, 1) }
+        state = rollApplied(state, 6)
+        state = applyFirst(state) { it.kind == LegalActionKind.ENTER_BASE }
+        state = rollApplied(state, 6)
+        state = applyFirst(state) {
+            it.kind == LegalActionKind.MOVE && it.targetPieceKeys.any { key -> key.pieceIndex == 1 }
+        }
+        state = rollApplied(state, 3)
+        state = applyFirst(state) {
+            it.kind == LegalActionKind.MOVE && it.targetPieceKeys.any { key -> key.pieceIndex == 1 }
+        }
+        repeat(3) { state = rollApplied(state, 1) }
+        state = rollApplied(state, 6)
         return state
     }
+
+    private fun rollApplied(state: GameState, face: Int): GameState =
+        (engine.roll(state, face) as Transition.Applied).state
+
+    private fun applyFirst(
+        state: GameState,
+        predicate: (com.bihariludo.engine.LegalAction) -> Boolean,
+    ): GameState = (engine.applyAction(
+        state,
+        engine.legalActions(state).first(predicate),
+    ) as Transition.Applied).state
 }

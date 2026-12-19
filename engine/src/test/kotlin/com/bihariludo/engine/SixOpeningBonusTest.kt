@@ -183,17 +183,17 @@ class SixOpeningBonusTest {
 
     @Test
     fun capturingAStackWithAStackEarnsDoubleCutTee() {
-        val captureProgress = progressAtCell(
-            PlayerColor.GREEN,
-            (BoardTopology.startIndex(PlayerColor.RED) + 2) % BoardTopology.RING_SIZE,
-        )
+        // Attacker double at progress 20; victim double 2 squares ahead.
+        // Rolling 4 moves the double by 2 onto the victim stack.
+        val captureCell = (BoardTopology.startIndex(PlayerColor.RED) + 22) % BoardTopology.RING_SIZE
+        val captureProgress = progressAtCell(PlayerColor.GREEN, captureCell)
         var state = newTestState(RuleSettings(freezeKiller = false)).startTurn(0).withPieces(
-            Placement(0, 0, 0),
-            Placement(0, 1, 0),
+            Placement(0, 0, 20),
+            Placement(0, 1, 20),
             Placement(1, 0, captureProgress),
             Placement(1, 1, captureProgress),
         )
-        state = state.roll(2)
+        state = state.roll(4)
         state = state.apply(state.actions().single { it.kind == LegalActionKind.MOVE })
         assertTrue(state.player(1).pieces.all { it.status == PieceStatus.BASE })
         // One run starts immediately, the second remains queued after it.

@@ -136,7 +136,10 @@ internal fun boardTokens(
         if (stack.pieceKeys.all { it in hiddenKeys }) continue
         val player = state.player(stack.ownerId)
         tokens += BoardToken(
-            cell = BoardTopology.ring[stack.cell],
+            // Ring stacks carry their ring cell; a stack on the home-entry
+            // square carries cell -1 and sits on the first home-lane square.
+            cell = if (stack.cell >= 0) BoardTopology.ring[stack.cell]
+            else BoardTopology.homeLane(player.color).first(),
             owner = player.color,
             primary = stack.pieceKeys.minWith(compareBy({ it.playerId }, { it.pieceIndex })),
             keys = stack.pieceKeys.toSet(),

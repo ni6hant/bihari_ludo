@@ -113,56 +113,60 @@ class MovementAndStackTest {
     }
 
     @Test
-    fun sameOwnerPiecesFormStackAndMoveAsOne() {
+    fun sameOwnerPiecesFormStackAndMoveAsOneByHalfTheValue() {
         var state = newTestState().startTurn(0).withPieces(
-            Placement(0, 0, 0),
-            Placement(0, 1, 0),
+            Placement(0, 0, 10),
+            Placement(0, 1, 10),
         )
         val start = BoardTopology.startIndex(PlayerColor.RED)
-        assertEquals(2, state.stackAt(0, start)!!.rank)
+        assertEquals(2, state.stackAt(0, (start + 10) % BoardTopology.RING_SIZE)!!.rank)
         state = state.roll(4)
         val move = state.actions().single { it.kind == LegalActionKind.MOVE }
         assertEquals(2, move.targetPieceKeys.size)
+        assertEquals(12, move.toProgress)
         state = state.apply(move)
-        assertEquals(4, state.playerPiece(0, 0).progress)
-        assertEquals(4, state.playerPiece(0, 1).progress)
-        assertEquals(2, state.stackAt(0, (start + 4) % BoardTopology.RING_SIZE)!!.rank)
+        // A double divides the roll: 4 moves the formation 2 squares.
+        assertEquals(12, state.playerPiece(0, 0).progress)
+        assertEquals(12, state.playerPiece(0, 1).progress)
+        assertEquals(2, state.stackAt(0, (start + 12) % BoardTopology.RING_SIZE)!!.rank)
     }
 
     @Test
     fun stackRequiresDivisibleValue() {
         var state = newTestState().startTurn(0).withPieces(
-            Placement(0, 0, 0),
-            Placement(0, 1, 0),
+            Placement(0, 0, 10),
+            Placement(0, 1, 10),
         )
         state = state.roll(3)
         assertTrue(state.actions().isEmpty())
-        assertEquals(0, state.playerPiece(0, 0).progress)
+        assertEquals(10, state.playerPiece(0, 0).progress)
         assertEquals(1, state.activePlayerId)
     }
 
     @Test
-    fun tripleAndQuadStacksObeyTheirDivisors() {
+    fun tripleAndQuadStacksMoveByFaceDividedByRank() {
         var triple = newTestState().startTurn(0).withPieces(
-            Placement(0, 0, 0),
-            Placement(0, 1, 0),
-            Placement(0, 2, 0),
+            Placement(0, 0, 10),
+            Placement(0, 1, 10),
+            Placement(0, 2, 10),
         )
-        assertEquals(3, triple.stackAt(0, BoardTopology.startIndex(PlayerColor.RED))!!.rank)
+        assertEquals(3, triple.stackAt(0, (BoardTopology.startIndex(PlayerColor.RED) + 10) % BoardTopology.RING_SIZE)!!.rank)
         triple = triple.roll(3)
         triple = triple.apply(triple.actions().single())
-        assertTrue(triple.player(0).pieces.take(3).all { it.progress == 3 })
+        // Triple moves 3 / 3 = 1 square.
+        assertTrue(triple.player(0).pieces.take(3).all { it.progress == 11 })
 
         var quad = newTestState().startTurn(0).withPieces(
-            Placement(0, 0, 0),
-            Placement(0, 1, 0),
-            Placement(0, 2, 0),
-            Placement(0, 3, 0),
+            Placement(0, 0, 10),
+            Placement(0, 1, 10),
+            Placement(0, 2, 10),
+            Placement(0, 3, 10),
         )
-        assertEquals(4, quad.stackAt(0, BoardTopology.startIndex(PlayerColor.RED))!!.rank)
+        assertEquals(4, quad.stackAt(0, (BoardTopology.startIndex(PlayerColor.RED) + 10) % BoardTopology.RING_SIZE)!!.rank)
         quad = quad.roll(4)
         quad = quad.apply(quad.actions().single())
-        assertTrue(quad.player(0).pieces.all { it.progress == 4 })
+        // Quadruple moves 4 / 4 = 1 square.
+        assertTrue(quad.player(0).pieces.all { it.progress == 11 })
     }
 
     @Test
@@ -196,23 +200,25 @@ class MovementAndStackTest {
     }
 
     @Test
-    fun exactLandingOnSafeBlockerIsAllowedWithoutCapture() {
+    fun exactLandingOnSafeBlockerIsAllowedWithoutCaptureOrStack() {
         val (safeCell, redProgress, greenProgress) = safeScenario()
         var state = newTestState().startTurn(0).withPieces(
             Placement(0, 0, redProgress),
             Placement(1, 0, greenProgress),
             Placement(1, 1, greenProgress),
         )
+        // Stars never form stacks, so the two green gottis there are singles.
+        assertNull(state.stackAt(1, safeCell))
         state = state.roll(2)
         val move = state.actions().single { it.kind == LegalActionKind.MOVE }
         state = state.apply(move)
         assertEquals(redProgress + 2, state.playerPiece(0, 0).progress)
         assertEquals(greenProgress, state.playerPiece(1, 0).progress)
-        assertNotNull(state.stackAt(1, safeCell))
+        assertNull(state.stackAt(1, safeCell))
     }
 
     @Test
-    fun exactLandingOnHigherNonSafeStackIsNotALegalCapture() {
+    fun exactLandingOnHigherNonSafeStackCoexistsWithoutCapture() {
         val blockerCell = (BoardTopology.startIndex(PlayerColor.RED) + 2) % BoardTopology.RING_SIZE
         val greenProgress = progressAtCell(PlayerColor.GREEN, blockerCell)
         var state = newTestState().startTurn(0).withPieces(
@@ -221,21 +227,31 @@ class MovementAndStackTest {
             Placement(1, 1, greenProgress),
         )
         state = state.roll(2)
-        assertTrue(state.actions().none { it.kind == LegalActionKind.MOVE })
+        val move = state.actions().single { it.kind == LegalActionKind.MOVE }
+        state = state.apply(move)
+        // A lone gotti landing exactly on a higher stack stays on that square
+        // alongside it; nothing is captured and the stack keeps its rank.
+        assertEquals(2, state.playerPiece(0, 0).progress)
+        assertEquals(greenProgress, state.playerPiece(1, 0).progress)
+        assertEquals(PieceStatus.TRACK, state.playerPiece(1, 0).status)
+        assertEquals(2, state.stackAt(1, blockerCell)!!.rank)
     }
 
     @Test
     fun stampCapturesWholeStackAndRemovesItsBlockingStatus() {
-        val blockerCell = (BoardTopology.startIndex(PlayerColor.RED) + 2) % BoardTopology.RING_SIZE
+        // Attacker double at progress 20 (cell 7); defender double two
+        // squares ahead at cell 9. Rolling 4 moves the double by 2 and stamps it.
+        val attackerCell = (BoardTopology.startIndex(PlayerColor.RED) + 20) % BoardTopology.RING_SIZE
+        val blockerCell = (attackerCell + 2) % BoardTopology.RING_SIZE
         val greenProgress = progressAtCell(PlayerColor.GREEN, blockerCell)
         var state = newTestState().startTurn(0).withPieces(
-            Placement(0, 0, 0),
-            Placement(0, 1, 0),
+            Placement(0, 0, 20),
+            Placement(0, 1, 20),
             Placement(1, 0, greenProgress),
             Placement(1, 1, greenProgress),
         )
         assertEquals(2, state.stackAt(1, blockerCell)!!.rank)
-        state = state.roll(2)
+        state = state.roll(4)
         state = state.apply(state.actions().single { it.kind == LegalActionKind.MOVE })
         assertNull(state.stackAt(1, blockerCell))
         assertTrue(state.player(1).pieces.all { it.status == PieceStatus.BASE })

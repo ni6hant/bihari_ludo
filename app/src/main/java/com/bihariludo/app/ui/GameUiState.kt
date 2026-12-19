@@ -57,6 +57,23 @@ data class MoveTrail(
     val face: Int,
 )
 
+enum class CelebrationType { CAPTURE, HOME }
+
+/** Brief centre-board animation + sound cue for an elimination or a home arrival. */
+data class BoardCelebration(
+    val id: Long,
+    val type: CelebrationType,
+    val playerColor: PlayerColor,
+)
+
+/** Red line/cross drawn over a path that cannot be taken, with the reason. */
+data class BlockedPath(
+    val id: Long,
+    val cells: List<BoardCell>,
+    val blockerCell: BoardCell,
+    val reason: String,
+)
+
 data class DebugUiState(
     val menuOpen: Boolean = false,
     val active: Boolean = false,
@@ -98,6 +115,8 @@ data class GameUiState(
     val destroyedValues: List<Int> = emptyList(),
     val destroyedForPlayerId: Int? = null,
     val moveTrail: MoveTrail? = null,
+    val celebration: BoardCelebration? = null,
+    val blockedPath: BlockedPath? = null,
 )
 
 val DiceProfile.shortLabel: String

@@ -119,17 +119,19 @@ Maintain a table or machine-readable checklist mapping FR/NFR/SEC IDs to impleme
 | 2 Domain model/standard board rules | Complete | Engine models, topology, validation and JUnit suite |
 | 3 Bihari rules engine | Complete | Stack/block/stamp, six rollback, allocation, bonuses, freeze, opening tests |
 | 4 Dice profiles/gesture pipeline | Complete | Four profiles, hidden assignment, seeded outcome and gesture tests |
-| 5 Audio/haptics/dice UX | Complete | SoundPool rattle, lifecycle stop/release, base-die gesture, board die overlay |
-| 6 Game UI/manual allocation | Complete | Setup, seat-oriented dock, board, token tray, auto-apply, rules dialog |
-| 7 Persistence/lifecycle/summary | Complete | V2 snapshot, corruption handling, resume/discard, hidden summary |
-| 8 Integration/device/hardening | Complete | API 36 install/run, process-death resume, Compose UI tests |
+| 5 Audio/haptics/dice UX | Complete | SoundPool rattle/tap/knife/home sounds, lifecycle stop/release, base-die gesture, held settled face, board die overlay |
+| 6 Game UI/manual allocation | Complete | Setup, seat-oriented base console, board with four home-entry arrows, large draggable value chips (any order), blocked-path overlay, centre celebrations, auto-apply only when unambiguous, rules dialog |
+| 7 Persistence/lifecycle/summary | Complete | V3 snapshot, corruption handling, resume/discard, hidden summary |
+| 8 Integration/device/hardening | Complete | API 36 install/run, process-death resume, Compose UI tests including drag-to-gotti |
 | 9 Final verification/checkpoint | Current | Documentation and local Git checkpoint; no critical defect known |
+| 10 Play Store correction round + signed release | Complete | Divided stack movement, star/final-five stack breaking, optional-6 and Yellow 6-6-4 regressions, signed APK/AAB at versionCode 3 / 1.2.0 |
 
 Latest verification commands:
 
 ```text
 .\gradlew.bat --offline :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
 .\gradlew.bat --offline :app:connectedDebugAndroidTest
+.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease
 ```
 
-Latest recorded result: **85 tests, 0 failures** (42 engine, 35 app JVM, 8 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).
+Latest recorded result: **102 tests, 0 failures** (53 engine, 39 app JVM, 10 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).

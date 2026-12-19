@@ -7,98 +7,139 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.Box as LayoutBox
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
 import com.bihariludo.app.ui.GameUiState
 import com.bihariludo.engine.DiceToken
 
 /**
- * One earned dice value. When several allocations are possible the value blinks
- * slowly so the player knows a decision is required.
+ * One earned dice value, shown large in the active base. The player drags
+ * this value directly onto a gotti to spend it there — values may be used in
+ * any order, so a 6 need not be spent before a later 4. Dropping reports the
+ * drop point in root coordinates; the board resolves which gotti it landed on.
  */
 @Composable
 internal fun DiceValueChip(
     state: GameUiState,
     token: DiceToken,
     accent: Color,
-    onTokenSelected: (Int) -> Unit,
+    onDragEnd: (tokenId: Int, rootPoint: Offset) -> Unit,
     contentRotation: Float,
     size: Dp = 42.dp,
 ) {
-    val selected = state.selectedTokenId == token.id
     val hasAction = state.legalActions.any { it.tokenId == token.id }
     val needsDecision = hasAction && state.legalActions.size > 1
     val blink = rememberInfiniteTransition(label = "value-blink").animateFloat(
-        initialValue = 0.35f,
+        initialValue = 0.45f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1_100),
+            animation = tween(durationMillis = 900),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "value-blink-alpha",
     )
-    val shape = RoundedCornerShape(12.dp)
+    var dragOffset by remember(token.id) { mutableStateOf(Offset.Zero) }
+    var dragging by remember(token.id) { mutableStateOf(false) }
+    var rootTopLeft by remember(token.id) { mutableStateOf(Offset.Zero) }
+    val shape = RoundedCornerShape(10.dp)
     Box(
         modifier = Modifier
             .size(size)
+            .testTag("dice_value_${token.id}")
+            .onGloballyPositioned { rootTopLeft = it.positionInRoot() }
+            .graphicsLayer {
+                translationX = dragOffset.x
+                translationY = dragOffset.y
+                shadowElevation = if (dragging) 12f else 0f
+            }
             .alpha(if (needsDecision) blink.value else if (hasAction) 1f else 0.55f)
+            .shadow(if (dragging) 8.dp else 1.dp, shape)
             .clip(shape)
-            .background(if (selected) accent.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surface)
+            .background(if (hasAction) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant)
             .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                width = 2.dp,
+                color = if (hasAction) accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
                 shape = shape,
             )
-            .clickable { onTokenSelected(token.id) }
             .semantics {
                 contentDescription = "Dice value ${token.face}" +
-                    if (hasAction) "" else ", no legal move"
-                this.selected = selected
+                    if (hasAction) ", drag onto a gotti to use it" else ", no legal move"
             }
-            .padding(4.dp),
+            .pointerInput(token.id, hasAction) {
+                if (!hasAction) return@pointerInput
+                detectDragGestures(
+                    onDragStart = {
+                        dragging = true
+                        dragOffset = Offset.Zero
+                    },
+                    onDragEnd = {
+                        dragging = false
+                        val center = rootTopLeft + Offset(size.toPx() / 2f, size.toPx() / 2f) + dragOffset
+                        val endPoint = center
+                        dragOffset = Offset.Zero
+                        onDragEnd(token.id, endPoint)
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        dragOffset = Offset.Zero
+                    },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        dragOffset += dragAmount
+                    },
+                )
+            }
+            .padding(3.dp),
     ) {
-        Box(
+        LayoutBox(
             Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .graphicsLayer { rotationZ = contentRotation },
+            contentAlignment = Alignment.Center,
         ) {
             DieFace(
                 face = token.face,
                 highlightFace = null,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxSize(),
                 background = Color.White,
                 pipColor = Color(0xFF241C1A),
             )
-            if (size >= 24.dp) {
-                Text(
-                    token.face.toString(),
-                    fontSize = 8.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.BottomEnd),
-                )
-            }
+            Text(
+                token.face.toString(),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Black,
+                color = Color(0xFF241C1A),
+            )
         }
     }
 }

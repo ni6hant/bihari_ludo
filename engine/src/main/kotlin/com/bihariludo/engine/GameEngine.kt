@@ -290,7 +290,10 @@ class GameEngine(
     }
 
     private fun applyMove(state: GameState, action: LegalAction, player: PlayerState): GameState {
-        val face = action.face
+        // Actual squares travelled. For a stack this is face / rank, which is
+        // already encoded in toProgress; using the face here would teleport
+        // the formation past its destination.
+        val distance = action.toProgress - action.fromProgress
         val to = action.toProgress
         val movedKeys = action.targetPieceKeys
         var current = state.copy(
@@ -299,7 +302,7 @@ class GameEngine(
                     pieces = owner.pieces.map { piece ->
                         if (piece.key !in movedKeys) piece
                         else {
-                            val progress = piece.progress + face
+                            val progress = piece.progress + distance
                             val status = when {
                                 progress == BoardTopology.HOME_PROGRESS -> PieceStatus.HOME
                                 progress >= BoardTopology.HOME_PATH_START -> PieceStatus.HOME_PATH
@@ -342,7 +345,7 @@ class GameEngine(
                 current,
                 GameEventType.MOVE,
                 player.id,
-                "${player.name} moved ${movedKeys.size} piece(s) by $face.",
+                "${player.name} moved ${movedKeys.size} piece(s) by $distance.",
             )
         }
         return current
