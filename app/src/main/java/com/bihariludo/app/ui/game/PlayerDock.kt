@@ -251,4 +251,3 @@ private fun DockHeader(game: GameState, color: Color, flipped: Boolean) {
         )
     }
 }
-

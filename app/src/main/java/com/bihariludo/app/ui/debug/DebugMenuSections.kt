@@ -318,4 +318,3 @@ internal fun StateSection(game: GameState, debug: DebugUiState, viewModel: GameV
         }
     }
 }
-

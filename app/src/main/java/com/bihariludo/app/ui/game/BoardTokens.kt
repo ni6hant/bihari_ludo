@@ -200,4 +200,3 @@ internal fun boardTokens(state: GameState, actions: List<LegalAction>): List<Boa
     }
     return tokens
 }
-

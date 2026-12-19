@@ -182,4 +182,3 @@ private val THREE_PLAYER_PALETTES = listOf(
     listOf(PlayerColor.RED, PlayerColor.BLUE, PlayerColor.GREEN),
     listOf(PlayerColor.RED, PlayerColor.YELLOW, PlayerColor.GREEN),
 )
-

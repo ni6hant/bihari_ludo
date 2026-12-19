@@ -613,4 +613,3 @@ fun HiddenRole.label(): String = when (this) {
     HiddenRole.DISADVANTAGED -> "Disadvantaged (lower six chance)"
     HiddenRole.NEUTRAL -> "Neutral"
 }
-
