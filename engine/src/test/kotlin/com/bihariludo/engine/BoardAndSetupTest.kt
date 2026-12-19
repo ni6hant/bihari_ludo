@@ -16,13 +16,18 @@ class BoardAndSetupTest {
             BoardTopology.turnOrder,
         )
         val starts = BoardTopology.turnOrder.map(BoardTopology::startIndex)
-        assertEquals(listOf(4, 17, 30, 43), starts)
+        assertEquals(listOf(12, 25, 38, 51), starts)
         starts.zipWithNext().forEach { (a, b) -> assertEquals(13, (b - a + 52) % 52) }
+        assertEquals(
+            listOf(4, 17, 30, 43),
+            BoardTopology.turnOrder.map(BoardTopology::pakkiIndex),
+        )
         assertEquals(8, BoardTopology.safeRingIndices.size)
         assertEquals(8, BoardTopology.safeRingIndices.distinct().size)
         PlayerColor.entries.forEach { color ->
             assertEquals(6, BoardTopology.homeLane(color).size)
             assertEquals(4, BoardTopology.baseSlots(color).size)
+            assertTrue(BoardTopology.homeLane(color).none { it in BoardTopology.ring })
         }
     }
 

@@ -60,6 +60,6 @@ Status values: **Implemented and verified**, **Implemented but not yet verified*
 - Board piece touch targets are constrained by the dense 15×15 board; semantics and the dice-value tray provide alternate information, but this is an accessibility limitation.
 - Hidden Advantage disclosure is verified by summary/factory/unit tests, not by completing a full hidden-profile game manually on the device.
 - Only one physical device (Android 16 / API 36) was available. API 26–35 and landscape/tablet behaviour are unverified.
-- The tip-middle home-lane start is also a shared-ring coordinate for other colours. Engine occupancy is independent, but visual coincidence is possible; this is the documented state-version-2 board convention.
+- Board direction is now shown with small one-way chevrons; the home lane is kept off the shared ring to avoid ambiguous token overlap.
 - Team/cross-board mode is deferred and not implemented.
 - The shell environment prints an unrelated `cmd_aliases.cmd` warning; Gradle itself reports `BUILD SUCCESSFUL` for the commands listed in `.agent/STATE.md`.

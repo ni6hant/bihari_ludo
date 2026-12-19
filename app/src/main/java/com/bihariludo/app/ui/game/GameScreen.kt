@@ -95,13 +95,39 @@ fun GameScreen(
 
     LaunchedEffect(state.volume) { audio.setVolume(state.volume) }
     LaunchedEffect(state.soundEnabled) { if (!state.soundEnabled) audio.stopRattle() }
+    LaunchedEffect(game.activePlayerId) {
+        if (floatingDie != null && floatingDie?.playerId != game.activePlayerId) {
+            floatingDie = null
+        }
+    }
     LaunchedEffect(game.rollHistory.size) {
         val die = floatingDie
-        if (die?.settling == true && game.rollHistory.isNotEmpty()) {
-            floatingDie = die.copy(face = game.rollHistory.last().face)
-            delay(850)
-            if (floatingDie?.settling == true) floatingDie = null
+        if (die?.settling != true || game.rollHistory.isEmpty()) return@LaunchedEffect
+        val finalFace = game.rollHistory.last().face
+        val distance = die.velocity.getDistance()
+        val direction = if (distance > 0.1f) {
+            Offset(die.velocity.x / distance, die.velocity.y / distance)
+        } else {
+            Offset(0f, 1f)
         }
+        val travel = direction * with(density) { 26.dp.toPx() }
+        val start = die.offset
+        repeat(12) { step ->
+            if (floatingDie?.settling != true) return@LaunchedEffect
+            val t = (step + 1) / 12f
+            val eased = 1f - (1f - t) * (1f - t)
+            floatingDie = floatingDie?.copy(
+                offset = Offset(
+                    (start.x + travel.x * eased).coerceIn(-maxHover, maxHover),
+                    (start.y + travel.y * eased).coerceIn(-maxHover, maxHover),
+                ),
+                face = if (step < 11) ((finalFace + step * 2) % 6) + 1 else finalFace,
+                spin = (1f - eased) * 720f,
+            )
+            delay((26 + step * 4).toLong())
+        }
+        delay(260)
+        if (floatingDie?.settling == true) floatingDie = null
     }
     DisposableEffect(lifecycleOwner, audio) {
         val observer = LifecycleEventObserver { _, event ->
@@ -179,6 +205,10 @@ fun GameScreen(
                                 offset = boardHover,
                                 face = (((abs(boardHover.x) + abs(boardHover.y)) / 22f).toInt() % 6) + 1,
                                 settling = false,
+                                playerId = game.activePlayerId,
+                                color = activeColor,
+                                spin = (boardHover.x + boardHover.y) / 3f,
+                                velocity = delta,
                             )
                         },
                         onGestureEnd = {},
@@ -213,20 +243,20 @@ fun GameScreen(
                             .offset {
                                 IntOffset(die.offset.x.roundToInt(), die.offset.y.roundToInt())
                             }
-                            .size(52.dp)
+                            .size(36.dp)
                             .alpha(0.92f)
                             .graphicsLayer {
                                 scaleX = settleScale
                                 scaleY = settleScale
-                                rotationZ = if (die.settling) 0f else die.offset.x / 12f
+                                rotationZ = if (die.settling) die.spin else (die.offset.x + die.offset.y) / 6f
                             },
                     ) {
                         DieFace(
                             face = die.face,
                             highlightFace = null,
                             modifier = Modifier.fillMaxSize(),
-                            background = activeColor,
-                            pipColor = if (activeColor.luminance() > 0.45f) Color(0xFF2A2100) else Color.White,
+                            background = die.color,
+                            pipColor = if (die.color.luminance() > 0.45f) Color(0xFF2A2100) else Color.White,
                         )
                     }
                 }
@@ -272,6 +302,10 @@ private data class FloatingDie(
     val offset: Offset,
     val face: Int?,
     val settling: Boolean,
+    val playerId: Int,
+    val color: Color,
+    val spin: Float,
+    val velocity: Offset,
 )
 
 @Composable

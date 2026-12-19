@@ -55,14 +55,18 @@ object BoardTopology {
      * lane and the four starts are 13 apart in Red -> Blue -> Yellow -> Green order.
      */
     private val startIndices: Map<PlayerColor, Int> = mapOf(
-        PlayerColor.RED to 4,
-        PlayerColor.BLUE to 17,
-        PlayerColor.YELLOW to 30,
-        PlayerColor.GREEN to 43,
+        PlayerColor.RED to 12,
+        PlayerColor.BLUE to 25,
+        PlayerColor.YELLOW to 38,
+        PlayerColor.GREEN to 51,
     )
 
-    val safeRingIndices: Set<Int> = startIndices.values
-        .flatMap { start -> listOf(start, (start + 8) % RING_SIZE) }
+    /** The rest/Pakki star sits eight cells behind the home-spawn star. */
+    fun pakkiIndex(color: PlayerColor): Int =
+        (startIndex(color) - 8 + RING_SIZE) % RING_SIZE
+
+    val safeRingIndices: Set<Int> = turnOrder
+        .flatMap { color -> listOf(startIndex(color), pakkiIndex(color)) }
         .toSet()
 
     fun startIndex(color: PlayerColor): Int = startIndices.getValue(color)
@@ -80,15 +84,15 @@ object BoardTopology {
     }
 
     /**
-     * Six cells leading from the outer tip to the centre for a colour. The
-     * tip-middle cell starts the home lane; it is skipped by that player's ring
-     * progress (the ring still traverses it for other players).
+     * Six cells leading from just inside the arm tip to the centre. The
+     * tip-middle cell remains part of the shared ring, avoiding a ring/home
+     * overlap.
      */
     fun homeLane(color: PlayerColor): List<BoardCell> = when (color) {
-        PlayerColor.RED -> (0..5).map { BoardCell(7, it) }
-        PlayerColor.GREEN -> (0..5).map { BoardCell(it, 7) }
-        PlayerColor.YELLOW -> (14 downTo 9).map { BoardCell(7, it) }
-        PlayerColor.BLUE -> (14 downTo 9).map { BoardCell(it, 7) }
+        PlayerColor.RED -> (1..6).map { BoardCell(7, it) }
+        PlayerColor.GREEN -> (1..6).map { BoardCell(it, 7) }
+        PlayerColor.YELLOW -> (13 downTo 8).map { BoardCell(7, it) }
+        PlayerColor.BLUE -> (13 downTo 8).map { BoardCell(it, 7) }
     }
 
     /** Four yard slots used to show pieces that are still in the base. */

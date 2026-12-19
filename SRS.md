@@ -215,7 +215,7 @@ The Android implementation was completed and then refined from product-owner rev
 
 - **Identity and setup:** Player names are not requested. Colour is the player identity (Red, Blue, Yellow, Green), and colour names are used as display names. Three-player setup offers **RBY**, **RBG** and **RYG** palettes.
 - **Board order and seating:** Play order is **Red → Blue → Yellow → Green**. Around a shared phone, seats are Red left, Blue bottom, Yellow right, Green top. The active control dock moves to that side and is oriented toward the seat.
-- **Spawn and Pakki:** Home-spawn ring indices are Red 4, Blue 17, Yellow 30, Green 43. Each player's Pakki (safe/rest) square is eight steps ahead at ring 12/25/38/51. The home lane starts at the outer tip-middle cell.
+- **Spawn and Pakki:** Home-spawn ring indices are Red 12, Blue 25, Yellow 38, Green 51. Each player's Pakki (safe/rest) star is eight cells behind at ring 4/17/30/43. Both stars are safe. The home lane sits inside the arm so it does not overlap the shared ring.
 - **Base entry:** Only a 6 brings a gotti out. The 6 is consumed for entry and does not also advance the gotti six places. A later 6 may bring out another gotti instead of moving an existing one.
 - **Cut-tee:** A normal capture earns one bonus run. A stacked formation cutting an opposing stack earns a **double** Cut-tee.
 - **Home display:** Home gottis are shown individually in the centre home triangles. Player badges do not show a numeric home counter; remaining gottis are counted from the board.

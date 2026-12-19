@@ -8,11 +8,11 @@ This file records the concrete interpretations shipped in the Android implementa
 - Colour positions and turn order are **Red (bottom-left) → Blue (bottom-right) → Yellow (top-right) → Green (top-left)**. Seating is sorted into this order when a game starts.
 - Around a shared phone, seats are mapped **Red left, Blue bottom, Yellow right, Green top**, matching each colour's corner. The active-player control dock is placed on that side and oriented toward the seat (top 180°, right −90°, left 90°). Left/right use a vertical dock so interactive dice and value targets stay inside real layout bounds. Dock placement uses a pinwheel offset so it does not cover the active player's own base pieces.
 - The 52-cell ring runs in that play direction.
-- Start indices on the ring are Red 4, Blue 17, Yellow 30, Green 43. Starts are 13 cells apart. Each player's Pakki (safe/rest) cell is eight steps ahead: ring indices 12, 25, 38 and 51 respectively.
+- Home-spawn indices on the ring are Red 12, Blue 25, Yellow 38, Green 51. Starts are 13 cells apart. Each player's Pakki (safe/rest) star is eight cells behind at ring 4, 17, 30 and 43 respectively. Both stars are safe.
 - Safe ring cells are every start and the cell eight steps after it (eight safe cells total). Safe cells use a star shape as well as colour.
 - A piece walks 51 ring cells (`progress` 0..50), six home-lane cells (51..56), then home (57). Exact value is required to finish; overshooting is illegal.
 - Ring direction and home-lane entries are aligned so a piece's 51st ring cell is adjacent to its own home lane.
-- The home lane starts at the outer tip-middle cell of each arm (one place before the previous convention) and has six cells. That player's ring progress skips their own tip cell. The shared ring still contains the tip for other players; ring and home-lane occupancy are independent in the engine, and the board renders both if they coincide.
+- The home lane has six cells in the middle row/column just inside the arm tip. It does not overlap the shared ring, so ring and home-lane tokens cannot occupy the same board square by accident.
 - Base yards, home lanes and the centre use the same Red/Blue/Yellow/Green positions. Inactive player colours are muted.
 
 ## Players and visual identity (FR-001, FR-002, FR-014)
@@ -47,7 +47,7 @@ This file records the concrete interpretations shipped in the Android implementa
 ## Dice and gesture pipeline (FR-006, FR-007, OD-003, OD-004, OD-010)
 
 - A roll requires a quick shake/drag **anywhere over the board**. The gesture must meet minimum path, speed and duration-sanity thresholds. Taps and tiny jitter never roll.
-- There is no permanent dice box on screen. A die overlay is taken out during the gesture, tumbles with the motion, then settles with the rolled face before fading. The active player's dock holds the earned value tokens and status indicators.
+- There is no permanent dice box on screen. A small die overlay is taken out during the gesture, keeps tumbling after release with decelerating face changes and spin, then settles on the engine result before fading. Its colour stays with the player who rolled it and is cleared when the active player changes, so the next player's colour never shows the previous roll. The active player's dock holds the earned value tokens and status indicators.
 - The dock is on the active player's side of the phone and oriented toward that seat. Values are selected manually and assigned to highlighted pieces; the game auto-applies only when exactly one legal action exists.
 - Gesture normalization is pure Kotlin and records path length, displacement, duration, peak/average speed, direction changes and a bounded intensity.
 - The outcome provider mixes quantized gesture features into a `SecureRandom` draw using a documented FNV-style mix, then samples weighted faces. It is not a distance-to-face mapping and is not claimed to be physical-dice randomness.

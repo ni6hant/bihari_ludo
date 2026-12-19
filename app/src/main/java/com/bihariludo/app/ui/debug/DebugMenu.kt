@@ -56,6 +56,7 @@ import com.bihariludo.app.ui.GameViewModel
 import com.bihariludo.app.ui.label
 import com.bihariludo.app.ui.game.DieFace
 import com.bihariludo.app.ui.theme.ludoColor
+import com.bihariludo.engine.BoardTopology
 import com.bihariludo.engine.BonusType
 import com.bihariludo.engine.DiceProfile
 import com.bihariludo.engine.GameState
@@ -291,17 +292,22 @@ private fun PieceSection(
             valueRange = 0f..57f,
             steps = 56,
         )
+        val pakkiProgress = (
+            BoardTopology.pakkiIndex(player.color) -
+                BoardTopology.startIndex(player.color) +
+                BoardTopology.RING_SIZE
+            ) % BoardTopology.RING_SIZE
         DebugButtonRow {
             OutlinedButton(onClick = { viewModel.debugSetPieceProgress(player.id, piece.index, -1) }) { Text("Base") }
             OutlinedButton(onClick = { viewModel.debugSetPieceProgress(player.id, piece.index, 0) }) { Text("Spawn") }
-            OutlinedButton(onClick = { viewModel.debugSetPieceProgress(player.id, piece.index, 8) }) { Text("Pakki") }
+            OutlinedButton(onClick = { viewModel.debugSetPieceProgress(player.id, piece.index, pakkiProgress) }) { Text("Pakki") }
             OutlinedButton(onClick = { viewModel.debugSetPieceProgress(player.id, piece.index, 51) }) { Text("Home lane") }
             OutlinedButton(onClick = { viewModel.debugSetPieceProgress(player.id, piece.index, 57) }) { Text("Home") }
             OutlinedButton(onClick = { viewModel.debugStepPiece(player.id, piece.index, -1) }) { Text("−1") }
             OutlinedButton(onClick = { viewModel.debugStepPiece(player.id, piece.index, 1) }) { Text("+1") }
         }
         Text(
-            "Pakki here means eight steps after this colour's spawn. Base pieces are not on the board.",
+            "Pakki is the safe/rest star eight cells behind spawn ($pakkiProgress steps ahead on the ring). Base pieces are not on the board.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -25,27 +25,27 @@
   - Board colours/turn order Red → Blue → Yellow → Green; seats Red left, Blue bottom, Yellow right, Green top.
   - Active dock follows the player's seat and is oriented to that side; pinwheel placement avoids covering the active base.
   - No permanent dice box: shaking anywhere on the board takes out a floating die that tumbles and settles with the result.
-  - Home lane starts at the outer tip, one place before the previous convention; state version bumped to 2.
+  - Home lane sits inside its arm and no longer overlaps the shared ring; the floating die is smaller and tumbles after release before settling, keeping the roller's colour.
   - Base entry requires a 6, consumes it, and does not also advance the gotti six places.
   - A stacked formation cutting a stack earns a double Cut-tee; normal capture remains one run.
   - Player badges no longer show a numeric home counter; home gottis render individually inside the centre home triangles so remaining pieces can be counted from the board.
-  - Home Spawn and Pakki cells were moved to the checked positions: spawns at ring 4/17/30/43 and safe/rest cells eight ahead at 12/25/38/51.
+  - Home Spawn and Pakki stars use the checked positions: spawns at ring 12/25/38/51 and safe/rest stars eight cells behind at 4/17/30/43. Both stars are safe.
   - Debug-build sandbox added: force/roll dice values, edit any piece, switch turns, add values/extra rolls/bonuses, change all rule settings and profiles mid-game, and declare a winner. Debug sessions are memory-only and never overwrite the saved snapshot; hidden roles are visible only inside the explicit debug menu.
   - Player name entry removed; colours (Red/Blue/Yellow/Green) are the identities, with turn seating still fixed by colour. Three-player setup offers RBY, RBG and RYG palettes.
   - Vector pictograms added alongside rule toggles, player-count choices, sound/haptic options and the start action; the rules dialog and summary reuse the same rule icons.
   - README, SRS, ARCHITECTURE, IMPLEMENTATION, AGENT_PROMPT, implementation notes and traceability refreshed with the current behaviour and evidence.
 
 ## Current task
-- Final documentation checkpoint: all project Markdown files have been refreshed to the shipped behaviour.
+- No active feature task; the app is feature-complete and the local checkpoint is current.
 - Requirement evidence is in `docs/TRACEABILITY.md`.
 
 ## Next steps
-1. Commit the documentation refresh.
-2. Await any further product-owner corrections; no code blocker exists.
+1. Await further product-owner corrections; no code blocker exists.
+2. Re-run the documented verification commands after any change.
 
 ## Important decisions
-- Board: 15×15 cross; play order Red → Blue → Yellow → Green; 52-cell ring in play direction; spawn/start indices 4/17/30/43; Pakki safe cells are +8 (12/25/38/51); progress 0..50 ring, 51..56 home lane, 57 home.
-- Home lane begins at the outer tip-middle cell. The owner's ring progress skips that cell, while the shared ring still traverses it for other players; ring and home-lane occupancy are independent and both may render.
+- Board: 15×15 cross; play order Red → Blue → Yellow → Green; 52-cell ring in play direction; spawn/start indices 12/25/38/51; Pakki safe stars are eight cells behind at 4/17/30/43; progress 0..50 ring, 51..56 home lane, 57 home.
+- Home lane uses the middle row/column inside the arm. It does not share cells with the ring, so a gotti can never be confused between ring and home-lane occupancy.
 - Stacks exist only on the ring. A stack moves every member by the full divisible value. Provisional stamp policy captures the whole opposing formation as a unit.
 - Opening privilege is three individual rolls, consumed permanently on a six or after three failures.
 - Three-sixes rollback preserves the consumed opening privilege but restores pieces, stacks, tokens, extras and queued bonuses from before the first six.

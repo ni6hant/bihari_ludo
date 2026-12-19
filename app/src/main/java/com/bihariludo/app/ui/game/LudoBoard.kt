@@ -361,14 +361,33 @@ private fun DrawScope.drawBoard(
             cornerRadius = CornerRadius(cell * 0.16f),
             style = Stroke(width = cell * 0.035f),
         )
+        val center = Offset((ringCell.col + 0.5f) * cell, (ringCell.row + 0.5f) * cell)
         if (index in BoardTopology.safeRingIndices) {
             drawStar(
-                center = Offset((ringCell.col + 0.5f) * cell, (ringCell.row + 0.5f) * cell),
+                center = center,
                 outer = cell * 0.20f,
                 inner = cell * 0.085f,
                 color = activeStartOwner?.ludoColor(dark) ?: onSurfaceVariant,
             )
         }
+        val next = BoardTopology.ring[(index + 1) % BoardTopology.RING_SIZE]
+        val nextCenter = Offset((next.col + 0.5f) * cell, (next.row + 0.5f) * cell)
+        val dx = nextCenter.x - center.x
+        val dy = nextCenter.y - center.y
+        val length = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+        val ux = dx / length
+        val uy = dy / length
+        val px = -uy
+        val py = ux
+        val tip = Offset(center.x + ux * cell * 0.20f, center.y + uy * cell * 0.20f)
+        val base = Offset(center.x + ux * cell * 0.03f, center.y + uy * cell * 0.03f)
+        val chevron = Path().apply {
+            moveTo(tip.x, tip.y)
+            lineTo(base.x + px * cell * 0.09f, base.y + py * cell * 0.09f)
+            lineTo(base.x - px * cell * 0.09f, base.y - py * cell * 0.09f)
+            close()
+        }
+        drawPath(chevron, onSurfaceVariant.copy(alpha = 0.28f))
     }
 
     PlayerColor.entries.forEach { color ->
