@@ -35,6 +35,37 @@ The project started from the specification package in this repository. The Andro
 - Resume/discard flow for an in-progress game; post-game hidden-assignment disclosure.
 - Debug-build sandbox: force dice values, move any gotti, switch turns, add values/bonuses, and change rule settings mid-game. Debug changes are in-memory only and never overwrite the saved game.
 
+## Versioning and Play Store builds
+
+The build identity is stored in `gradle.properties`:
+
+```properties
+bihari.versionCode=2
+bihari.versionName=1.1.0
+```
+
+| Build | versionCode | versionName | Notes |
+|---|---:|---|---|
+| Local development | 1 | 1.0 | Pre-release debug builds |
+| Current signed release | 2 | 1.1.0 | Signed APK + AAB for Play Store |
+
+**Every Play Store upload must increase `versionCode`.** Update `bihari.versionCode` and `bihari.versionName` in `gradle.properties`, add the new row to this table, then rebuild. Play rejects a bundle whose `versionCode` is not higher than every previously uploaded build.
+
+Release signing reads `keystore.properties` from the project root. The keystore, `keystore.properties` and signing passwords are local-only and git-ignored; never commit them.
+
+Build the signed artifacts:
+
+```powershell
+.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease
+```
+
+Outputs:
+
+- Signed APK: `app/build/outputs/apk/release/app-release.apk`
+- Play Store AAB: `app/build/outputs/bundle/release/app-release.aab`
+
+The APK is verified with APK Signature Scheme v2. Upload the AAB to Play Store; use the APK for direct device installation/testing.
+
 ## Technology
 
 - Kotlin 2.0.21, Jetpack Compose, Material 3

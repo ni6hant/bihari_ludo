@@ -3,7 +3,8 @@
 ## Project status
 - Phase: Milestones 0–8 complete plus post-review UX/rule refinements; Milestone 9 documentation refresh and local checkpoint.
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
-- Latest build: `.\gradlew.bat --offline :app:assembleDebug` successful.
+- Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
+- Latest signed release: versionCode 2, versionName 1.1.0; APK and AAB produced and signature-verified.
 - Latest tests: engine 42/42, app JVM 35/35, connected Android UI 8/8. Total 85 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
@@ -37,6 +38,7 @@
   - Accepted moves now animate one board square at a time with a ghost gotti; non-active colours fade and the active home yard gets a white highlight. Invalid/lost values show in red.
   - Modularization pass: engine collaborators (`MoveRules`, `CaptureResolver`, `TurnManager`, `StackNormalizer`, `GameStateValidator`, `GameEvents`), app services (`GameUiProjector`, `GameSaveQueue`, `DebugGameSession`, `SetupEditor`) and split Compose files for setup, board rendering/tokens, player dock/indicators and debug shell/sections. Added JVM tests for setup editing and the save queue.
   - README, SRS, ARCHITECTURE, IMPLEMENTATION, AGENT_PROMPT, implementation notes and traceability refreshed with the current behaviour and evidence.
+  - Release signing configured from local `keystore.properties`; signed APK and AAB generated for versionCode 2 / versionName 1.1.0. Version identity is centralised in `gradle.properties` and documented in README.
 
 ## Current task
 - No active feature task; the app is feature-complete and the local checkpoint is current.
@@ -72,4 +74,5 @@
 - Results: BUILD SUCCESSFUL; engine 42, app JVM 35, connected UI 8; all passed.
 - Device: installed/launched on API 36; base-console die and value flow inspected; six entry placed the gotti on spawn without advancing six; clockwise chevrons and rotated home triangles inspected; rules dialog; save/resume across force-stop; no fatal/SoundPool errors.
 - Privacy: aapt2 shows no network permission.
+- Release signing: `apksigner verify` reports a valid APK Signature Scheme v2 signature; `jarsigner -verify` reports the AAB jar verified. Keystore material and passwords remain local and git-ignored.
 - State version: 3 (`BIHARI_LUDO_STATE_V3`); older snapshots are refused and preserved for diagnosis.
