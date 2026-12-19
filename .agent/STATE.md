@@ -4,7 +4,7 @@
 - Phase: Milestones 0–8 complete plus post-review UX/rule refinements; Milestone 9 documentation refresh and local checkpoint.
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleDebug` successful.
-- Latest tests: engine 42/42, app JVM 26/26, connected Android UI 8/8. Total 76 tests, 0 failures.
+- Latest tests: engine 42/42, app JVM 31/31, connected Android UI 8/8. Total 81 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
@@ -33,6 +33,7 @@
   - Debug-build sandbox added: force/roll dice values, edit any piece, switch turns, add values/extra rolls/bonuses, change all rule settings and profiles mid-game, and declare a winner. Debug sessions are memory-only and never overwrite the saved snapshot; hidden roles are visible only inside the explicit debug menu.
   - Player name entry removed; colours (Red/Blue/Yellow/Green) are the identities, with turn seating still fixed by colour. Three-player setup offers RBY, RBG and RYG palettes.
   - Vector pictograms added alongside rule toggles, player-count choices, sound/haptic options and the start action; the rules dialog and summary reuse the same rule icons.
+  - Modularization pass: engine collaborators (`MoveRules`, `CaptureResolver`, `TurnManager`, `StackNormalizer`, `GameStateValidator`, `GameEvents`), app services (`GameUiProjector`, `GameSaveQueue`, `DebugGameSession`, `SetupEditor`) and split Compose files for setup, board rendering/tokens, player dock/indicators and debug shell/sections. Added JVM tests for setup editing and the save queue.
   - README, SRS, ARCHITECTURE, IMPLEMENTATION, AGENT_PROMPT, implementation notes and traceability refreshed with the current behaviour and evidence.
 
 ## Current task
@@ -66,7 +67,7 @@
 - Commands:
   - `.\gradlew.bat --offline :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest`
   - `.\gradlew.bat --offline :app:connectedDebugAndroidTest`
-- Results: BUILD SUCCESSFUL; engine 42, app JVM 26, connected UI 8; all passed.
+- Results: BUILD SUCCESSFUL; engine 42, app JVM 31, connected UI 8; all passed.
 - Device: installed/launched on API 36; seat-oriented dock inspected for Red (left) and Blue (bottom); board-wide shake with floating die; rules dialog; save/resume across force-stop; no fatal/SoundPool errors.
 - Privacy: aapt2 shows no network permission.
 - State version: 2 (`BIHARI_LUDO_STATE_V2`); V1 snapshots are refused and preserved for diagnosis.

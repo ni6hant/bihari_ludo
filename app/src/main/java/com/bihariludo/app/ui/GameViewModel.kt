@@ -5,9 +5,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.bihariludo.app.data.AppPreferences
 import com.bihariludo.app.data.GameRepository
+import com.bihariludo.app.data.GameSaveQueue
 import com.bihariludo.app.data.SnapshotDecodeResult
 import com.bihariludo.app.data.UserPreferences
-import com.bihariludo.app.debug.DebugGameOps
+import com.bihariludo.app.debug.DebugGameSession
 import com.bihariludo.app.ui.theme.displayName
 import com.bihariludo.app.dice.DefaultDiceOutcomeProvider
 import com.bihariludo.app.dice.DiceRollRequest
@@ -17,8 +18,6 @@ import com.bihariludo.app.dice.HiddenAssignmentFactory
 import com.bihariludo.app.dice.SecureEntropySource
 import com.bihariludo.engine.BoardTopology
 import com.bihariludo.engine.BonusType
-import com.bihariludo.engine.DiceProfile
-import com.bihariludo.engine.DiceToken
 import com.bihariludo.engine.GameEngine
 import com.bihariludo.engine.GamePhase
 import com.bihariludo.engine.GameState
@@ -26,19 +25,15 @@ import com.bihariludo.engine.HiddenRole
 import com.bihariludo.engine.LegalAction
 import com.bihariludo.engine.LegalActionKind
 import com.bihariludo.engine.NewGameConfig
-import com.bihariludo.engine.PendingBonus
 import com.bihariludo.engine.PieceKey
 import com.bihariludo.engine.PieceStatus
 import com.bihariludo.engine.PlayerConfig
 import com.bihariludo.engine.RollMetadata
 import com.bihariludo.engine.RuleSettings
 import com.bihariludo.engine.Transition
-import com.bihariludo.engine.TurnPhase
-import com.bihariludo.engine.TurnState
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,10 +47,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val preferenceStore = AppPreferences(application)
     private val entropy: EntropySource = SecureEntropySource()
     private val diceOutcomeProvider = DefaultDiceOutcomeProvider(entropy)
-    private val saveChannel = Channel<GameState?>(Channel.CONFLATED)
+    private val debugSession = DebugGameSession(entropy)
+    private val setupEditor = SetupEditor()
+    private val projector = GameUiProjector(engine)
 
     private val _uiState = MutableStateFlow(GameUiState())
     val uiState = _uiState.asStateFlow()
+    private val saveQueue = GameSaveQueue(repository, viewModelScope) { message ->
+        _uiState.update { it.copy(diceHint = message) }
+    }
 
     private var preferences = UserPreferences()
     private var currentGame: GameState? = null
@@ -70,17 +70,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 hapticsEnabled = preferences.hapticsEnabled,
                 volume = preferences.volume,
             )
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            for (state in saveChannel) {
-                try {
-                    if (state == null) repository.deleteSavedGame() else repository.save(state)
-                } catch (_: Exception) {
-                    _uiState.update {
-                        it.copy(diceHint = "Could not save the game locally. Gameplay continues.")
-                    }
-                }
-            }
         }
         viewModelScope.launch {
             val loaded = withContext(Dispatchers.IO) { repository.load() }
@@ -114,42 +103,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setPlayerCount(count: Int) {
-        if (count !in 2..4) return
-        val colors = defaultColors(count)
-        val players = colors.map { PlayerSetup(it) }
-        _uiState.update { it.copy(setup = it.setup.copy(playerCount = count, players = players)) }
+        _uiState.update { it.copy(setup = setupEditor.setPlayerCount(it.setup, count)) }
     }
 
     fun setColorPreset(colors: List<com.bihariludo.engine.PlayerColor>) {
-        if (colors.size !in 2..4 || colors.distinct().size != colors.size) return
-        _uiState.update {
-            it.copy(
-                setup = it.setup.copy(
-                    playerCount = colors.size,
-                    players = colors.map { color -> PlayerSetup(color) },
-                ),
-            )
-        }
+        _uiState.update { it.copy(setup = setupEditor.setColorPreset(it.setup, colors)) }
     }
 
     fun setPlayerColor(index: Int, color: com.bihariludo.engine.PlayerColor) {
-        _uiState.update { state ->
-            if (index !in state.setup.players.indices) return@update state
-            if (state.setup.players.any { it.color == color && it != state.setup.players[index] }) return@update state
-            state.copy(
-                setup = state.setup.copy(
-                    players = state.setup.players.mapIndexed { i, player ->
-                        if (i == index) player.copy(color = color) else player
-                    },
-                ),
-            )
-        }
+        _uiState.update { it.copy(setup = setupEditor.setPlayerColor(it.setup, index, color)) }
     }
 
     fun updateSettings(transform: (RuleSettings) -> RuleSettings) {
-        _uiState.update {
-            it.copy(setup = it.setup.copy(settings = transform(it.setup.settings)))
-        }
+        _uiState.update { it.copy(setup = setupEditor.updateSettings(it.setup, transform)) }
     }
 
     fun setSoundEnabled(enabled: Boolean) {
@@ -207,14 +173,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun discardSavedGame() {
         savedGame = null
-        saveChannel.trySend(null)
+        saveQueue.delete()
         _uiState.update { it.copy(resumePrompt = null) }
     }
 
     fun rollDice(features: GestureFeatures) {
         val state = currentGame ?: return
         cancelAutoApply()
-        if (!canRoll(state)) {
+        if (!projector.canRoll(state)) {
             setHint("Wait for the current value to be used.")
             return
         }
@@ -380,7 +346,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun debugRollNow() {
         val state = currentGame ?: return
-        if (!canRoll(state)) {
+        if (!projector.canRoll(state)) {
             _uiState.update {
                 it.copy(debug = it.debug.copy(active = true, message = "Cannot roll in the current phase."))
             }
@@ -413,171 +379,77 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun debugSetActivePlayer(playerId: Int) {
         val state = currentGame ?: return
-        val player = state.players.firstOrNull { it.id == playerId } ?: return
-        mutateDebug("Active player: ${player.name}") { current ->
-            val opening = !player.openingPrivilegeConsumed && player.pieces.all { it.status == PieceStatus.BASE }
-            current.copy(
-                activePlayerId = playerId,
-                turn = TurnState(
-                    playerId = playerId,
-                    phase = TurnPhase.AWAITING_ROLL,
-                    openingAttemptActive = opening,
-                    openingAttemptsRemaining = if (opening) 3 else 0,
-                    message = "${player.name}'s turn",
-                ),
-            )
-        }
+        if (state.players.none { it.id == playerId }) return
+        applyDebugMutation(debugSession.setActivePlayer(state, playerId))
     }
 
     fun debugNextPlayer() {
         val state = currentGame ?: return
-        val index = state.players.indexOfFirst { it.id == state.activePlayerId }
-        val next = state.players[(index + 1) % state.players.size]
-        debugSetActivePlayer(next.id)
+        applyDebugMutation(debugSession.nextPlayer(state))
     }
 
     fun debugSetPieceProgress(playerId: Int, pieceIndex: Int, progress: Int) {
         val state = currentGame ?: return
         if (state.players.none { it.id == playerId && it.pieces.any { piece -> piece.index == pieceIndex } }) return
-        mutateDebug("Piece $pieceIndex of player $playerId set to ${progressLabel(progress)}") {
-            DebugGameOps.setPieceProgress(it, playerId, pieceIndex, progress.coerceIn(-1, 57))
-        }
+        applyDebugMutation(debugSession.setPieceProgress(state, playerId, pieceIndex, progress))
     }
 
     fun debugStepPiece(playerId: Int, pieceIndex: Int, delta: Int) {
         val state = currentGame ?: return
-        val piece = state.player(playerId).pieces.firstOrNull { it.index == pieceIndex } ?: return
-        val next = when {
-            piece.progress < 0 && delta > 0 -> 0
-            piece.progress < 0 -> -1
-            else -> (piece.progress + delta).coerceIn(-1, 57)
-        }
-        debugSetPieceProgress(playerId, pieceIndex, next)
+        if (state.players.none { it.id == playerId && it.pieces.any { piece -> piece.index == pieceIndex } }) return
+        applyDebugMutation(debugSession.stepPiece(state, playerId, pieceIndex, delta))
     }
 
     fun debugUpdateSettings(transform: (RuleSettings) -> RuleSettings) {
-        mutateDebug("Rule settings changed in debug mode.") { state ->
-            val settings = transform(state.settings)
-            val assignment = when {
-                settings.diceProfile != DiceProfile.HIDDEN_ADVANTAGE -> null
-                state.hiddenAssignment != null -> state.hiddenAssignment
-                else -> HiddenAssignmentFactory.create(
-                    state.players.map { it.id },
-                    DiceProfile.HIDDEN_ADVANTAGE,
-                    entropy,
-                )
-            }
-            DebugGameOps.rebuildStacks(
-                state.copy(
-                    settings = settings,
-                    hiddenAssignment = assignment,
-                    turn = state.turn.copy(baseline = null, consecutiveSixes = 0),
-                ),
-            )
-        }
+        val state = currentGame ?: return
+        applyDebugMutation(debugSession.updateSettings(state, transform))
     }
 
     fun debugAddToken(face: Int) {
         if (face !in 1..6) return
-        mutateDebug("Added dice value $face.") { state ->
-            state.copy(
-                turn = state.turn.copy(
-                    tokens = state.turn.tokens + DiceToken(state.turn.nextTokenId, face),
-                    nextTokenId = state.turn.nextTokenId + 1,
-                    phase = TurnPhase.AWAITING_ALLOCATION,
-                ),
-            )
-        }
+        val state = currentGame ?: return
+        applyDebugMutation(debugSession.addToken(state, face))
     }
 
     fun debugClearTokens() {
-        mutateDebug("Cleared dice values.") {
-            it.copy(turn = it.turn.copy(tokens = emptyList()))
-        }
+        val state = currentGame ?: return
+        applyDebugMutation(debugSession.clearTokens(state))
     }
 
     fun debugGrantExtraRoll() {
-        mutateDebug("Granted an extra roll.") {
-            it.copy(turn = it.turn.copy(extraRollsAvailable = it.turn.extraRollsAvailable + 1))
-        }
+        val state = currentGame ?: return
+        applyDebugMutation(debugSession.grantExtraRoll(state))
     }
 
     fun debugQueueBonus(type: BonusType) {
-        mutateDebug("Queued a ${if (type == BonusType.HOME_EE) "Home-ee" else "Cut-tee"} bonus.") { state ->
-            state.copy(
-                turn = state.turn.copy(
-                    pendingBonuses = state.turn.pendingBonuses + PendingBonus(
-                        state.turn.nextBonusId,
-                        type,
-                        state.activePlayerId,
-                    ),
-                    nextBonusId = state.turn.nextBonusId + 1,
-                ),
-            )
-        }
+        val state = currentGame ?: return
+        applyDebugMutation(debugSession.queueBonus(state, type))
     }
 
     fun debugClearFrozen() {
-        mutateDebug("Cleared frozen pieces.") {
-            it.copy(turn = it.turn.copy(frozenPieceKeys = emptySet()))
-        }
+        val state = currentGame ?: return
+        applyDebugMutation(debugSession.clearFrozen(state))
     }
 
     fun debugSetOpeningAttempts(active: Boolean, attempts: Int) {
-        mutateDebug("Opening attempts: ${if (active) attempts else 0}.") { state ->
-            state.copy(
-                players = state.players.map {
-                    if (it.id == state.activePlayerId) {
-                        it.copy(openingPrivilegeConsumed = !active)
-                    } else it
-                },
-                turn = state.turn.copy(
-                    openingAttemptActive = active,
-                    openingAttemptsRemaining = attempts.coerceIn(0, 3),
-                    phase = TurnPhase.AWAITING_ROLL,
-                ),
-            )
-        }
+        val state = currentGame ?: return
+        applyDebugMutation(debugSession.setOpeningAttempts(state, active, attempts))
     }
 
     fun debugResetTurnPhase() {
-        mutateDebug("Turn phase reset to roll.") {
-            it.copy(
-                turn = it.turn.copy(
-                    phase = TurnPhase.AWAITING_ROLL,
-                    baseline = null,
-                    consecutiveSixes = 0,
-                ),
-            )
-        }
+        val state = currentGame ?: return
+        applyDebugMutation(debugSession.resetTurnPhase(state))
     }
 
     fun debugDeclareWinner(playerId: Int) {
         val state = currentGame ?: return
-        val winner = state.players.firstOrNull { it.id == playerId } ?: return
-        mutateDebug("Debug winner: ${winner.name}.") { current ->
-            DebugGameOps.rebuildStacks(
-                current.copy(
-                    players = current.players.map { player ->
-                        if (player.id != playerId) player
-                        else player.copy(
-                            pieces = player.pieces.map {
-                                it.copy(status = PieceStatus.HOME, progress = 57, stackId = null)
-                            },
-                        )
-                    },
-                    phase = GamePhase.GAME_OVER,
-                    winnerPlayerId = playerId,
-                    turn = current.turn.copy(phase = TurnPhase.GAME_OVER, message = "${winner.name} wins!"),
-                ),
-            )
-        }
+        if (state.players.none { it.id == playerId }) return
+        applyDebugMutation(debugSession.declareWinner(state, playerId))
     }
 
-    private fun mutateDebug(message: String, transform: (GameState) -> GameState) {
-        val state = currentGame ?: return
+    private fun applyDebugMutation(mutation: DebugGameSession.Mutation) {
         cancelAutoApply()
-        applyDebugState(transform(state), message)
+        applyDebugState(mutation.state, mutation.message)
     }
 
     private fun applyDebugState(state: GameState, message: String) {
@@ -594,7 +466,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 selectedTokenId = it.selectedTokenId?.takeIf { tokenId ->
                     state.turn.tokens.any { token -> token.id == tokenId }
                 },
-                canRoll = canRoll(state),
+                canRoll = projector.canRoll(state),
                 autoApplyPending = false,
                 summary = summary,
                 diceHint = null,
@@ -614,13 +486,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             HiddenDisclosure(player.id, player.name, player.color, entry.role)
         } ?: emptyList()
 
-    private fun progressLabel(progress: Int): String = when {
-        progress < 0 -> "base"
-        progress <= BoardTopology.LAST_RING_PROGRESS -> "track $progress"
-        progress < BoardTopology.HOME_PROGRESS -> "home lane ${progress - BoardTopology.HOME_PATH_START + 1}"
-        else -> "home"
-    }
-
     private fun updatePreferences(value: UserPreferences) {
         preferences = value
         preferenceStore.save(value)
@@ -634,45 +499,43 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun openGame(state: GameState) {
-        val actions = engine.legalActions(state)
-        val summary = if (state.phase == GamePhase.GAME_OVER) GameSummaryFactory.build(state) else null
+        val projection = projector.project(state)
         _uiState.update {
             it.copy(
                 screen = if (state.phase == GamePhase.GAME_OVER) AppScreen.SUMMARY else AppScreen.GAME,
-                game = state.copy(hiddenAssignment = null),
-                legalActions = actions,
+                game = projection.playerSafeState,
+                legalActions = projection.legalActions,
                 selectedTokenId = null,
-                canRoll = canRoll(state),
+                canRoll = projection.canRoll,
                 autoApplyPending = false,
                 diceHint = null,
-                summary = summary,
+                summary = projection.summary,
                 debug = DebugUiState(),
             )
         }
-        if (state.phase == GamePhase.PLAYING) maybeAutoApply(state, actions)
+        if (state.phase == GamePhase.PLAYING) maybeAutoApply(state, projection.legalActions)
     }
 
     private fun updateGame(state: GameState) {
         currentGame = state
         persist(state)
-        val actions = engine.legalActions(state)
-        val summary = if (state.phase == GamePhase.GAME_OVER) GameSummaryFactory.build(state) else null
+        val projection = projector.project(state)
         _uiState.update {
             it.copy(
                 screen = if (state.phase == GamePhase.GAME_OVER) AppScreen.SUMMARY else AppScreen.GAME,
-                game = state.copy(hiddenAssignment = null),
-                legalActions = actions,
+                game = projection.playerSafeState,
+                legalActions = projection.legalActions,
                 selectedTokenId = it.selectedTokenId?.takeIf { tokenId ->
                     state.turn.tokens.any { token -> token.id == tokenId } &&
-                        actions.any { action -> action.tokenId == tokenId }
+                        projection.legalActions.any { action -> action.tokenId == tokenId }
                 },
-                canRoll = canRoll(state),
+                canRoll = projection.canRoll,
                 autoApplyPending = false,
-                summary = summary,
+                summary = projection.summary,
                 diceHint = null,
             )
         }
-        if (state.phase == GamePhase.PLAYING) maybeAutoApply(state, actions)
+        if (state.phase == GamePhase.PLAYING) maybeAutoApply(state, projection.legalActions)
     }
 
     private fun applyActionInternal(action: LegalAction) {
@@ -709,14 +572,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun canRoll(state: GameState): Boolean =
-        state.phase == GamePhase.PLAYING &&
-            (state.turn.phase == TurnPhase.AWAITING_ROLL ||
-                (state.turn.phase == TurnPhase.AWAITING_ALLOCATION && state.turn.extraRollsAvailable > 0))
-
     private fun persist(state: GameState) {
         if (_uiState.value.debug.active) return
-        saveChannel.trySend(state)
+        saveQueue.save(state)
     }
 
     private fun setHint(message: String) {
@@ -733,7 +591,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         autoJob?.cancel()
-        saveChannel.close()
+        saveQueue.close()
         super.onCleared()
     }
 
@@ -755,3 +613,4 @@ fun HiddenRole.label(): String = when (this) {
     HiddenRole.DISADVANTAGED -> "Disadvantaged (lower six chance)"
     HiddenRole.NEUTRAL -> "Neutral"
 }
+

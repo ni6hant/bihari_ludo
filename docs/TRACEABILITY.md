@@ -1,6 +1,6 @@
 # Requirement Traceability
 
-Status values: **Implemented and verified**, **Implemented but not yet verified**, **Not implemented**, **Blocked**, **Deferred**. Evidence was produced on Windows 10 with JDK 21, Gradle 8.11.1 and a Xiaomi M2101K6P on Android API 36. Latest recorded run: **42 engine tests, 26 app JVM tests, 8 connected UI tests; 76 total, 0 failures**.
+Status values: **Implemented and verified**, **Implemented but not yet verified**, **Not implemented**, **Blocked**, **Deferred**. Evidence was produced on Windows 10 with JDK 21, Gradle 8.11.1 and a Xiaomi M2101K6P on Android API 36. Latest recorded run: **42 engine tests, 31 app JVM tests, 8 connected UI tests; 81 total, 0 failures**.
 
 ## Functional requirements
 
@@ -34,7 +34,7 @@ Status values: **Implemented and verified**, **Implemented but not yet verified*
 | NFR-003 Determinism | `ManualAllocationAndDeterminismTest`, deterministic full-game simulation | Implemented and verified |
 | NFR-004 Reliability | Immutable transitions, validation, transactional three-sixes rollback tests | Implemented and verified |
 | NFR-005 Compatibility | minSdk 26, compile/target 36; installed and exercised on API 36 device. Other API levels not tested | Implemented and verified |
-| NFR-006 Maintainability | `:engine` is pure Kotlin with no Android imports; UI/domain boundaries reviewed | Implemented and verified |
+| NFR-006 Maintainability | `:engine` is pure Kotlin with no Android imports; engine collaborators, app services and Compose sections are separated by responsibility | Implemented and verified |
 | NFR-007 Testability | Engine, gesture, profile, gesture-normalizer and snapshot tests run without UI | Implemented and verified |
 | NFR-008 Usability | Each configurable rule has a description and visible default; rules sheet available in-game | Implemented and verified |
 | NFR-009 Privacy | `aapt2 dump permissions`: no network permission; no analytics/backend code | Implemented and verified |

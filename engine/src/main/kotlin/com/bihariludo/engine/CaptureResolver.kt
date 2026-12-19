@@ -1,0 +1,60 @@
+package com.bihariludo.engine
+
+internal data class CaptureResult(
+    val state: GameState,
+    val capturedCount: Int,
+    val capturedAStack: Boolean,
+)
+
+/** Resolves capture/stamp effects using the configured stamp policy. */
+internal class CaptureResolver(
+    private val stampPolicy: StampPolicy,
+) {
+    fun captureAt(
+        state: GameState,
+        attacker: PlayerState,
+        cell: Int,
+        attackerRank: Int,
+    ): CaptureResult {
+        val captured = mutableSetOf<PieceKey>()
+        var stamped = false
+        for (stack in state.stacks.filter { it.cell == cell && it.ownerId != attacker.id }) {
+            val stampedKeys = stampPolicy.stampedPieceKeys(stack, attackerRank, isSafeCell = false)
+            if (stampedKeys.isNotEmpty()) stamped = true
+            captured += stampedKeys
+        }
+        for (owner in state.players.filter { it.id != attacker.id }) {
+            for (piece in owner.pieces) {
+                if (piece.status == PieceStatus.TRACK && piece.stackId == null &&
+                    BoardTopology.ringIndexFor(owner.color, piece.progress) == cell
+                ) {
+                    captured += piece.key
+                }
+            }
+        }
+        if (captured.isEmpty()) return CaptureResult(state, 0, false)
+        val players = state.players.map { owner ->
+            owner.copy(
+                pieces = owner.pieces.map { piece ->
+                    if (piece.key in captured) {
+                        piece.copy(status = PieceStatus.BASE, progress = -1, stackId = null)
+                    } else piece
+                },
+            )
+        }
+        var current = state.copy(
+            players = players,
+            stacks = state.stacks.filterNot { stack ->
+                stack.cell == cell && stack.ownerId != attacker.id
+            },
+        )
+        val message = "${attacker.name} captured ${captured.size} piece(s)."
+        current = GameEvents.append(
+            current,
+            if (stamped) GameEventType.STACK_STAMPED else GameEventType.CAPTURE,
+            attacker.id,
+            message,
+        )
+        return CaptureResult(current, captured.size, stamped)
+    }
+}

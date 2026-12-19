@@ -1,0 +1,176 @@
+package com.bihariludo.app.ui.game
+
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.bihariludo.app.ui.theme.ludoColor
+import com.bihariludo.engine.BoardTopology
+import com.bihariludo.engine.PlayerColor
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+internal fun DrawScope.drawBoard(
+    activeColors: Set<PlayerColor>,
+    dark: Boolean,
+    surface: Color,
+    surfaceVariant: Color,
+    outline: Color,
+    onSurfaceVariant: Color,
+) {
+    val cell = size.width / BoardTopology.GRID_SIZE
+    drawRoundRect(
+        color = surface,
+        cornerRadius = CornerRadius(cell * 0.6f),
+    )
+    drawRoundRect(
+        color = outline.copy(alpha = 0.35f),
+        cornerRadius = CornerRadius(cell * 0.6f),
+        style = Stroke(width = cell * 0.05f),
+    )
+
+    PlayerColor.entries.forEach { color ->
+        val active = color in activeColors
+        val origin = BoardTopology.baseOrigin(color)
+        val ludo = color.ludoColor(dark)
+        val topLeft = Offset(origin.col * cell, origin.row * cell)
+        drawRoundRect(
+            color = if (active) ludo.copy(alpha = 0.22f) else outline.copy(alpha = 0.08f),
+            topLeft = topLeft,
+            size = Size(cell * 6, cell * 6),
+            cornerRadius = CornerRadius(cell * 0.7f),
+        )
+        drawRoundRect(
+            color = if (active) ludo.copy(alpha = 0.30f) else outline.copy(alpha = 0.08f),
+            topLeft = topLeft + Offset(cell, cell),
+            size = Size(cell * 4, cell * 4),
+            cornerRadius = CornerRadius(cell * 0.5f),
+        )
+        BoardTopology.baseSlots(color).forEach { slot ->
+            val center = Offset((slot.col + 0.5f) * cell, (slot.row + 0.5f) * cell)
+            drawCircle(Color.White.copy(alpha = 0.85f), radius = cell * 0.34f, center = center)
+            drawCircle(
+                color = if (active) ludo else outline.copy(alpha = 0.4f),
+                radius = cell * 0.25f,
+                center = center,
+            )
+        }
+    }
+
+    BoardTopology.ring.forEachIndexed { index, ringCell ->
+        val topLeft = Offset(ringCell.col * cell, ringCell.row * cell)
+        val inset = cell * 0.055f
+        val startOwner = PlayerColor.entries.firstOrNull { BoardTopology.startIndex(it) == index }
+        val activeStartOwner = startOwner?.takeIf { it in activeColors }
+        val fill = when {
+            activeStartOwner != null -> activeStartOwner.ludoColor(dark).copy(alpha = 0.28f)
+            else -> surfaceVariant.copy(alpha = 0.55f)
+        }
+        drawRoundRect(
+            color = fill,
+            topLeft = topLeft + Offset(inset, inset),
+            size = Size(cell - inset * 2, cell - inset * 2),
+            cornerRadius = CornerRadius(cell * 0.16f),
+        )
+        drawRoundRect(
+            color = outline.copy(alpha = 0.30f),
+            topLeft = topLeft + Offset(inset, inset),
+            size = Size(cell - inset * 2, cell - inset * 2),
+            cornerRadius = CornerRadius(cell * 0.16f),
+            style = Stroke(width = cell * 0.035f),
+        )
+        val center = Offset((ringCell.col + 0.5f) * cell, (ringCell.row + 0.5f) * cell)
+        if (index in BoardTopology.safeRingIndices) {
+            drawStar(
+                center = center,
+                outer = cell * 0.20f,
+                inner = cell * 0.085f,
+                color = activeStartOwner?.ludoColor(dark) ?: onSurfaceVariant,
+            )
+        }
+        val next = BoardTopology.ring[(index + 1) % BoardTopology.RING_SIZE]
+        val nextCenter = Offset((next.col + 0.5f) * cell, (next.row + 0.5f) * cell)
+        val dx = nextCenter.x - center.x
+        val dy = nextCenter.y - center.y
+        val length = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+        val ux = dx / length
+        val uy = dy / length
+        val px = -uy
+        val py = ux
+        val tip = Offset(center.x + ux * cell * 0.20f, center.y + uy * cell * 0.20f)
+        val base = Offset(center.x + ux * cell * 0.03f, center.y + uy * cell * 0.03f)
+        val chevron = Path().apply {
+            moveTo(tip.x, tip.y)
+            lineTo(base.x + px * cell * 0.09f, base.y + py * cell * 0.09f)
+            lineTo(base.x - px * cell * 0.09f, base.y - py * cell * 0.09f)
+            close()
+        }
+        drawPath(chevron, onSurfaceVariant.copy(alpha = 0.28f))
+    }
+
+    PlayerColor.entries.forEach { color ->
+        val active = color in activeColors
+        val ludo = color.ludoColor(dark)
+        BoardTopology.homeLane(color).forEachIndexed { index, laneCell ->
+            val topLeft = Offset(laneCell.col * cell, laneCell.row * cell)
+            val inset = cell * 0.055f
+            drawRoundRect(
+                color = if (active) ludo.copy(alpha = 0.24f + index * 0.045f) else outline.copy(alpha = 0.07f),
+                topLeft = topLeft + Offset(inset, inset),
+                size = Size(cell - inset * 2, cell - inset * 2),
+                cornerRadius = CornerRadius(cell * 0.16f),
+            )
+            drawRoundRect(
+                color = outline.copy(alpha = 0.24f),
+                topLeft = topLeft + Offset(inset, inset),
+                size = Size(cell - inset * 2, cell - inset * 2),
+                cornerRadius = CornerRadius(cell * 0.16f),
+                style = Stroke(width = cell * 0.03f),
+            )
+        }
+    }
+
+    val center = Offset(7.5f * cell, 7.5f * cell)
+    val topLeft = Offset(6f * cell, 6f * cell)
+    val topRight = Offset(9f * cell, 6f * cell)
+    val bottomRight = Offset(9f * cell, 9f * cell)
+    val bottomLeft = Offset(6f * cell, 9f * cell)
+    fun homeColor(color: PlayerColor): Color =
+        if (color in activeColors) color.ludoColor(dark).copy(alpha = 0.85f) else outline.copy(alpha = 0.12f)
+    drawTriangle(topLeft, topRight, center, homeColor(PlayerColor.GREEN))
+    drawTriangle(topRight, bottomRight, center, homeColor(PlayerColor.YELLOW))
+    drawTriangle(bottomRight, bottomLeft, center, homeColor(PlayerColor.BLUE))
+    drawTriangle(bottomLeft, topLeft, center, homeColor(PlayerColor.RED))
+    drawRect(
+        color = outline.copy(alpha = 0.4f),
+        topLeft = topLeft,
+        size = Size(cell * 3, cell * 3),
+        style = Stroke(width = cell * 0.05f),
+    )
+}
+
+private fun DrawScope.drawTriangle(a: Offset, b: Offset, c: Offset, color: Color) {
+    val path = Path().apply {
+        moveTo(a.x, a.y)
+        lineTo(b.x, b.y)
+        lineTo(c.x, c.y)
+        close()
+    }
+    drawPath(path, color)
+}
+
+private fun DrawScope.drawStar(center: Offset, outer: Float, inner: Float, color: Color) {
+    val path = Path()
+    for (point in 0 until 10) {
+        val radius = if (point % 2 == 0) outer else inner
+        val angle = -PI / 2 + point * PI / 5
+        val x = center.x + (cos(angle) * radius).toFloat()
+        val y = center.y + (sin(angle) * radius).toFloat()
+        if (point == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    path.close()
+    drawPath(path, color)
+}

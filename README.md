@@ -77,6 +77,12 @@ gradle/                 Wrapper and version configuration
 .agent/STATE.md         Persistent implementation checkpoint
 ```
 
+## Internal organization
+
+- `:engine` exposes a small `GameEngine` facade backed by focused collaborators: `MoveRules`, `CaptureResolver`, `TurnManager`, `StackNormalizer`, `GameStateValidator` and `GameEvents`.
+- `:app` keeps Android concerns in the ViewModel and Compose layer. `GameUiProjector` owns the player-safe UI projection, `GameSaveQueue` serializes persistence off the main thread, `DebugGameSession` owns debug mutations, `SetupEditor` owns setup state changes and `GameSummaryFactory` owns post-game disclosure.
+- Compose screens are split by responsibility (setup sections, board rendering/tokens, player dock/indicators, debug shell/sections) rather than one monolithic file.
+
 ## Documentation
 
 | File | Purpose |

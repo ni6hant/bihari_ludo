@@ -1,0 +1,203 @@
+package com.bihariludo.app.ui.game
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.bihariludo.app.ui.theme.displayName
+import com.bihariludo.app.ui.theme.ludoColor
+import com.bihariludo.engine.BoardCell
+import com.bihariludo.engine.BoardTopology
+import com.bihariludo.engine.GameState
+import com.bihariludo.engine.LegalAction
+import com.bihariludo.engine.LegalActionKind
+import com.bihariludo.engine.PieceKey
+import com.bihariludo.engine.PieceStatus
+import com.bihariludo.engine.PlayerColor
+internal data class BoardToken(
+    val cell: BoardCell,
+    val owner: PlayerColor,
+    val primary: PieceKey,
+    val keys: Set<PieceKey>,
+    val count: Int,
+    val frozen: Boolean,
+    val actionable: Boolean,
+    val isBase: Boolean,
+    val inHomeLane: Boolean,
+    val isHome: Boolean = false,
+)
+
+/**
+ * Renders the authoritative domain state. The board only highlights actions
+ * supplied by the engine and never computes move legality itself.
+ */
+@Composable
+internal fun PieceToken(token: BoardToken, onClick: () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val color = token.owner.ludoColor(dark)
+    val textColor = if (token.owner == PlayerColor.YELLOW) Color(0xFF2A2100) else Color.White
+    val borderColor = if (token.actionable) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        Color.White.copy(alpha = 0.8f)
+    }
+    val label = when {
+        token.count > 1 -> "${token.owner.name.first()}${token.count}"
+        else -> token.owner.name.first().toString()
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .shadow(if (token.actionable) 6.dp else 1.dp, CircleShape)
+            .clip(CircleShape)
+            .background(color)
+            .border(if (token.actionable) 2.dp else 1.dp, borderColor, CircleShape)
+            .testTag("piece_token_${token.primary.playerId}_${token.primary.pieceIndex}")
+            .clickable(enabled = token.actionable, onClick = onClick)
+            .semantics {
+                contentDescription = buildString {
+                    append(token.owner.displayName())
+                    append(" ")
+                    append(
+                        when {
+                            token.isHome -> "gotti home"
+                            token.isBase -> "piece in base"
+                            token.count > 1 -> "stack of ${token.count}"
+                            token.inHomeLane -> "piece in home lane"
+                            else -> "piece on track"
+                        },
+                    )
+                    if (token.frozen) append(", frozen")
+                    if (token.actionable) append(", movable")
+                }
+                if (token.actionable) role = Role.Button
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = textColor,
+            fontWeight = FontWeight.Bold,
+            fontSize = if (token.count > 1) 8.sp else 9.sp,
+            maxLines = 1,
+        )
+        if (token.frozen) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(9.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.onSurface, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("F", fontSize = 6.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+}
+
+internal fun boardTokens(state: GameState, actions: List<LegalAction>): List<BoardToken> {
+    val tokens = mutableListOf<BoardToken>()
+    val stacked = state.stacks.flatMap { it.pieceKeys }.toSet()
+    val frozen = state.turn.frozenPieceKeys
+    for (stack in state.stacks) {
+        val player = state.player(stack.ownerId)
+        tokens += BoardToken(
+            cell = BoardTopology.ring[stack.cell],
+            owner = player.color,
+            primary = stack.pieceKeys.minWith(compareBy({ it.playerId }, { it.pieceIndex })),
+            keys = stack.pieceKeys.toSet(),
+            count = stack.rank,
+            frozen = stack.pieceKeys.any { it in frozen },
+            actionable = actions.any { it.kind == LegalActionKind.MOVE && it.targetPieceKeys.any { key -> key in stack.pieceKeys } },
+            isBase = false,
+            inHomeLane = false,
+        )
+    }
+    for (player in state.players) {
+        for (piece in player.pieces) {
+            if (piece.key in stacked) continue
+            when (piece.status) {
+                PieceStatus.HOME -> {
+                    tokens += BoardToken(
+                        cell = BoardTopology.homeMarkerCell(player.color),
+                        owner = player.color,
+                        primary = piece.key,
+                        keys = setOf(piece.key),
+                        count = 1,
+                        frozen = false,
+                        actionable = false,
+                        isBase = false,
+                        inHomeLane = false,
+                        isHome = true,
+                    )
+                }
+                PieceStatus.BASE -> {
+                    tokens += BoardToken(
+                        cell = BoardTopology.baseSlots(player.color)[piece.index],
+                        owner = player.color,
+                        primary = piece.key,
+                        keys = setOf(piece.key),
+                        count = 1,
+                        frozen = false,
+                        actionable = actions.any { action ->
+                            action.kind == LegalActionKind.ENTER_BASE &&
+                                action.primaryPieceKey.playerId == player.id
+                        },
+                        isBase = true,
+                        inHomeLane = false,
+                    )
+                }
+                PieceStatus.TRACK -> {
+                    tokens += BoardToken(
+                        cell = BoardTopology.ring[BoardTopology.ringIndexFor(player.color, piece.progress)!!],
+                        owner = player.color,
+                        primary = piece.key,
+                        keys = setOf(piece.key),
+                        count = 1,
+                        frozen = piece.key in frozen,
+                        actionable = actions.any { it.kind == LegalActionKind.MOVE && piece.key in it.targetPieceKeys },
+                        isBase = false,
+                        inHomeLane = false,
+                    )
+                }
+                PieceStatus.HOME_PATH -> {
+                    tokens += BoardToken(
+                        cell = BoardTopology.homeLane(player.color)[piece.progress - BoardTopology.HOME_PATH_START],
+                        owner = player.color,
+                        primary = piece.key,
+                        keys = setOf(piece.key),
+                        count = 1,
+                        frozen = piece.key in frozen,
+                        actionable = actions.any { it.kind == LegalActionKind.MOVE && piece.key in it.targetPieceKeys },
+                        isBase = false,
+                        inHomeLane = true,
+                    )
+                }
+            }
+        }
+    }
+    return tokens
+}
+

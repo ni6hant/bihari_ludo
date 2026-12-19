@@ -2,6 +2,12 @@
 
 This file records the concrete interpretations shipped in the Android implementation. The SRS remains authoritative; entries marked provisional follow its open-decision register until a product decision replaces them.
 
+## Code organization
+
+- `GameEngine` is the public rules facade. `MoveRules`, `CaptureResolver`, `TurnManager`, `StackNormalizer`, `GameStateValidator` and `GameEvents` own separate concerns.
+- `GameViewModel` coordinates the session. `GameUiProjector` produces the player-safe UI state and legal actions, `GameSaveQueue` serializes disk writes, `DebugGameSession` owns debug-state mutations, `SetupEditor` owns pre-game setup changes and `GameSummaryFactory` owns end-game disclosure.
+- Compose files are grouped by feature: setup screen/sections, board renderer/tokens, player dock/indicators and debug menu shell/sections.
+
 ## Board convention (A-002, OD-011)
 
 - Board is a 15 × 15 cross-shaped grid.

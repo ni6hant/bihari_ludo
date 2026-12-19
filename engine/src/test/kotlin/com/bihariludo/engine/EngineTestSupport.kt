@@ -42,7 +42,7 @@ internal fun GameState.withPieces(vararg placements: Placement): GameState {
             )
         }
     }
-    return testEngine.normalizeStacks(copy(players = players, stacks = emptyList()))
+    return StackNormalizer.normalize(copy(players = players, stacks = emptyList()))
 }
 
 internal fun progressAtCell(color: PlayerColor, cell: Int): Int {

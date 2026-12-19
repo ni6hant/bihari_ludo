@@ -1,13 +1,18 @@
 package com.bihariludo.engine
 
 /**
- * Deterministic Ludo rules engine. It has no Android dependencies and is the
- * single authority for legality and state transitions.
+ * Deterministic Ludo rules engine facade. Board legality, capture/stamp,
+ * turn sequencing, stack derivation and validation live in focused
+ * collaborators; this class owns the public transition API and roll rollback.
  */
 class GameEngine(
-    private val stampPolicy: StampPolicy = CaptureWholeStackStampPolicy,
-    private val openingPolicy: OpeningAttemptPolicy = ThreeIndividualOpeningAttempts,
+    stampPolicy: StampPolicy = CaptureWholeStackStampPolicy,
+    openingPolicy: OpeningAttemptPolicy = ThreeIndividualOpeningAttempts,
 ) {
+    private val captureResolver = CaptureResolver(stampPolicy)
+    private val turnManager = TurnManager(openingPolicy)
+    private val openingPolicy = openingPolicy
+
     fun newGame(config: NewGameConfig): Transition {
         if (config.players.size !in 2..4) {
             return Transition.Rejected("A game needs 2 to 4 players")
@@ -37,7 +42,9 @@ class GameEngine(
         val players = config.players.mapIndexed { index, playerConfig ->
             PlayerState(
                 id = index,
-                name = playerConfig.name.trim().ifBlank { "${playerConfig.color.name.lowercase().replaceFirstChar { it.uppercase() }} Player" },
+                name = playerConfig.name.trim().ifBlank {
+                    playerConfig.color.name.lowercase().replaceFirstChar { it.uppercase() }
+                },
                 color = playerConfig.color,
                 pieces = (0 until BoardTopology.PIECES_PER_PLAYER).map { pieceIndex ->
                     PieceState(ownerId = index, index = pieceIndex)
@@ -77,10 +84,10 @@ class GameEngine(
         val actions = mutableListOf<LegalAction>()
         for (token in state.turn.tokens) {
             if (token.face == 6) {
-                enterBaseAction(state, player, token)?.let(actions::add)
+                MoveRules.enterBaseAction(state, player, token)?.let(actions::add)
             }
-            for (formation in formations(state).filter { it.ownerId == player.id }) {
-                moveAction(state, player, formation, token)?.let(actions::add)
+            for (formation in MoveRules.formations(state).filter { it.ownerId == player.id }) {
+                MoveRules.moveAction(state, player, formation, token)?.let(actions::add)
             }
         }
         return actions
@@ -125,10 +132,10 @@ class GameEngine(
                     else "No six. Opening attempts exhausted.",
                 )
                 if (attemptsLeft > 0) return Transition.Applied(current)
-                current = consumeOpeningPrivilege(current)
-                return Transition.Applied(passTurn(current))
+                current = turnManager.consumeOpeningPrivilege(current)
+                return Transition.Applied(turnManager.passTurn(current))
             }
-            current = consumeOpeningPrivilege(current)
+            current = turnManager.consumeOpeningPrivilege(current)
             current = appendEvent(current, GameEventType.OPENING, playerId, "Opening six! Move a piece out.")
         }
 
@@ -144,7 +151,7 @@ class GameEngine(
                     playerId,
                     "Three consecutive sixes. The whole sequence is void.",
                 )
-                return Transition.Applied(passTurn(current))
+                return Transition.Applied(turnManager.passTurn(current))
             }
             current = current.copy(
                 turn = current.turn.copy(
@@ -167,7 +174,7 @@ class GameEngine(
             current = appendEvent(current, GameEventType.ROLL, playerId, "$playerName rolled $face.")
         }
 
-        return Transition.Applied(settleSequence(current))
+        return Transition.Applied(turnManager.settleSequence(current, ::legalActions))
     }
 
     fun applyAction(state: GameState, action: LegalAction): Transition {
@@ -188,7 +195,7 @@ class GameEngine(
         current = current.copy(
             turn = current.turn.copy(tokens = current.turn.tokens.filterNot { it.id == token.id }),
         )
-        current = normalizeStacks(current)
+        current = StackNormalizer.normalize(current)
 
         val finished = current.player(player.id)
         if (finished.pieces.all { it.status == PieceStatus.HOME }) {
@@ -199,101 +206,10 @@ class GameEngine(
             )
             return Transition.Applied(appendEvent(won, GameEventType.GAME_OVER, finished.id, "${finished.name} wins!"))
         }
-        return Transition.Applied(settleSequence(current))
+        return Transition.Applied(turnManager.settleSequence(current, ::legalActions))
     }
 
-    fun validateState(state: GameState): List<String> {
-        val errors = mutableListOf<String>()
-        if (state.stateVersion != 2) errors += "Unsupported state version ${state.stateVersion}"
-        if (state.players.size !in 2..4) errors += "Player count must be 2..4"
-        if (state.players.map { it.id }.distinct().size != state.players.size) errors += "Duplicate player ids"
-        if (state.players.map { it.color }.distinct().size != state.players.size) errors += "Duplicate player colours"
-        if (state.players.none { it.id == state.activePlayerId }) errors += "Unknown active player"
-        if (state.turn.playerId != state.activePlayerId) errors += "Turn player is not active player"
-
-        val allKeys = mutableSetOf<PieceKey>()
-        for (player in state.players) {
-            if (player.pieces.size != BoardTopology.PIECES_PER_PLAYER) {
-                errors += "Player ${player.id} must have four pieces"
-            }
-            for (piece in player.pieces) {
-                if (piece.ownerId != player.id) errors += "Piece owner mismatch for ${piece.key}"
-                if (!allKeys.add(piece.key)) errors += "Duplicate piece ${piece.key}"
-                when (piece.status) {
-                    PieceStatus.BASE -> if (piece.progress != -1) errors += "Base piece has progress"
-                    PieceStatus.TRACK -> if (piece.progress !in 0..BoardTopology.LAST_RING_PROGRESS) errors += "Track piece progress out of range"
-                    PieceStatus.HOME_PATH -> if (piece.progress !in BoardTopology.HOME_PATH_START until BoardTopology.HOME_PROGRESS) errors += "Home-path progress out of range"
-                    PieceStatus.HOME -> if (piece.progress != BoardTopology.HOME_PROGRESS) errors += "Home piece progress is wrong"
-                }
-            }
-        }
-
-        val stackMembers = mutableSetOf<PieceKey>()
-        for (stack in state.stacks) {
-            if (stack.rank !in 2..4) errors += "Invalid stack rank ${stack.rank}"
-            if (!state.settings.isStackSizeEnabled(stack.rank)) errors += "Disabled stack size ${stack.rank}"
-            for (key in stack.pieceKeys) {
-                if (!stackMembers.add(key)) errors += "Piece $key is in more than one stack"
-                val piece = state.players.firstOrNull { it.id == key.playerId }?.pieces?.firstOrNull { it.index == key.pieceIndex }
-                if (piece == null) {
-                    errors += "Stack references unknown piece $key"
-                } else {
-                    if (piece.status != PieceStatus.TRACK) errors += "Stacked piece $key is not on track"
-                    val cell = BoardTopology.ringIndexFor(state.player(piece.ownerId).color, piece.progress)
-                    if (cell != stack.cell) errors += "Stacked piece $key is on the wrong cell"
-                    if (piece.stackId != stack.id) errors += "Stacked piece $key has stale stack id"
-                }
-            }
-        }
-        for (player in state.players) {
-            for (piece in player.pieces) {
-                if (piece.status == PieceStatus.TRACK && piece.stackId != null && piece.key !in stackMembers) {
-                    errors += "Piece ${piece.key} points to a missing stack"
-                }
-            }
-        }
-
-        if (state.turn.tokens.map { it.id }.distinct().size != state.turn.tokens.size) errors += "Duplicate dice token ids"
-        if (state.turn.tokens.any { it.face !in 1..6 }) errors += "Invalid dice token face"
-        if (state.settings.diceProfile == DiceProfile.HIDDEN_ADVANTAGE) {
-            val assignment = state.hiddenAssignment
-            if (assignment == null) {
-                errors += "Hidden profile has no assignment"
-            } else if (assignment.entries.map { it.playerId }.sorted() != state.players.map { it.id }.sorted()) {
-                errors += "Hidden assignment does not cover every player exactly once"
-            }
-        } else if (state.hiddenAssignment != null) {
-            errors += "Hidden assignment exists for a non-hidden profile"
-        }
-
-        if (state.phase == GamePhase.GAME_OVER) {
-            val winner = state.winnerPlayerId
-            if (winner == null || state.players.none { it.id == winner }) {
-                errors += "Finished game has no valid winner"
-            } else if (state.player(winner).pieces.any { it.status != PieceStatus.HOME }) {
-                errors += "Winner has not brought every piece home"
-            }
-        } else if (state.winnerPlayerId != null) {
-            errors += "Winner set while game is still playing"
-        }
-        return errors
-    }
-
-    private data class Formation(
-        val ownerId: Int,
-        val progress: Int,
-        val stackId: Int?,
-        val pieceKeys: List<PieceKey>,
-    ) {
-        val rank: Int get() = pieceKeys.size
-        val isStack: Boolean get() = stackId != null
-    }
-
-    private data class CaptureResult(
-        val state: GameState,
-        val capturedCount: Int,
-        val capturedAStack: Boolean,
-    )
+    fun validateState(state: GameState): List<String> = GameStateValidator.validate(state)
 
     private fun captureBaseline(state: GameState): TurnBaseline = TurnBaseline(
         players = state.players,
@@ -356,205 +272,6 @@ class GameEngine(
         return state.copy(rollHistory = state.rollHistory + record)
     }
 
-    private fun consumeOpeningPrivilege(state: GameState): GameState {
-        val playerId = state.turn.playerId
-        return state.copy(
-            players = state.players.map {
-                if (it.id == playerId) it.copy(openingPrivilegeConsumed = true) else it
-            },
-            turn = state.turn.copy(openingAttemptActive = false, openingAttemptsRemaining = 0),
-        )
-    }
-
-    private fun passTurn(state: GameState): GameState {
-        if (state.phase == GamePhase.GAME_OVER) return state
-        var players = state.players
-        if (state.turn.openingAttemptActive) {
-            players = players.map {
-                if (it.id == state.turn.playerId) it.copy(openingPrivilegeConsumed = true) else it
-            }
-        }
-        val currentIndex = players.indexOfFirst { it.id == state.turn.playerId }
-        val next = players[(currentIndex + 1) % players.size]
-        val opening = openingPolicy.isEligible(next)
-        val attempts = if (opening) openingPolicy.attemptCount else 0
-        val message = "${next.name}'s turn" + if (opening) " - three opening attempts" else ""
-        val nextTurn = TurnState(
-            playerId = next.id,
-            phase = TurnPhase.AWAITING_ROLL,
-            openingAttemptsRemaining = attempts,
-            openingAttemptActive = opening,
-            message = message,
-        )
-        val passed = state.copy(players = players, activePlayerId = next.id, turn = nextTurn)
-        return appendEvent(passed, GameEventType.TURN_PASSED, next.id, message)
-    }
-
-    private fun settleSequence(input: GameState): GameState {
-        if (input.phase == GamePhase.GAME_OVER) return input
-        var state = input
-        val actions = legalActions(state)
-        if (state.turn.tokens.isNotEmpty()) {
-            if (actions.isNotEmpty()) {
-                return state.copy(turn = state.turn.copy(phase = TurnPhase.AWAITING_ALLOCATION))
-            }
-            if (state.turn.extraRollsAvailable > 0) {
-                return state.copy(
-                    turn = state.turn.copy(
-                        phase = TurnPhase.AWAITING_ROLL,
-                        message = "No legal move for the remaining value. Roll again.",
-                    ),
-                )
-            }
-            state = state.copy(turn = state.turn.copy(tokens = emptyList()))
-            state = appendEvent(state, GameEventType.INFO, state.turn.playerId, "No legal move. Remaining values discarded.")
-        }
-        if (state.turn.extraRollsAvailable > 0) {
-            return state.copy(
-                turn = state.turn.copy(phase = TurnPhase.AWAITING_ROLL, message = "Extra roll."),
-            )
-        }
-        if (state.turn.pendingBonuses.isNotEmpty()) {
-            val bonus = state.turn.pendingBonuses.first()
-            val label = if (bonus.type == BonusType.HOME_EE) "Home-ee" else "Cut-tee"
-            state = state.copy(
-                turn = state.turn.copy(
-                    pendingBonuses = state.turn.pendingBonuses.drop(1),
-                    extraRollsAvailable = 1,
-                    phase = TurnPhase.AWAITING_ROLL,
-                    message = "$label bonus run!",
-                ),
-            )
-            return appendEvent(state, GameEventType.BONUS_STARTED, state.turn.playerId, "$label bonus run!")
-        }
-        return passTurn(state)
-    }
-
-    private fun enterBaseAction(state: GameState, player: PlayerState, token: DiceToken): LegalAction? {
-        if (token.face != 6) return null
-        val basePieces = player.pieces.filter { it.status == PieceStatus.BASE }
-        if (basePieces.isEmpty()) return null
-        if (!canLandOn(state, player, moverRank = 1, toProgress = 0, fromProgress = -1)) return null
-        val representative = basePieces.minBy { it.index }
-        return LegalAction(
-            tokenId = token.id,
-            face = token.face,
-            kind = LegalActionKind.ENTER_BASE,
-            targetPieceKeys = setOf(representative.key),
-            fromProgress = -1,
-            toProgress = 0,
-        )
-    }
-
-    private fun moveAction(
-        state: GameState,
-        player: PlayerState,
-        formation: Formation,
-        token: DiceToken,
-    ): LegalAction? {
-        if (state.turn.frozenPieceKeys.any { it in formation.pieceKeys }) return null
-        if (formation.isStack &&
-            !StackMovementPolicy.canMove(formation.rank, token.face, state.settings)
-        ) return null
-        val to = formation.progress + token.face
-        if (to > BoardTopology.HOME_PROGRESS) return null
-        if (formation.isStack && to > BoardTopology.LAST_RING_PROGRESS) return null
-        if (pathBlocked(state, player, formation.progress, token.face, formation.rank)) return null
-        if (!canLandOn(state, player, formation.rank, to, formation.progress)) return null
-        return LegalAction(
-            tokenId = token.id,
-            face = token.face,
-            kind = LegalActionKind.MOVE,
-            targetPieceKeys = formation.pieceKeys.toSet(),
-            stackId = formation.stackId,
-            fromProgress = formation.progress,
-            toProgress = to,
-        )
-    }
-
-    private fun pathBlocked(
-        state: GameState,
-        player: PlayerState,
-        fromProgress: Int,
-        face: Int,
-        moverRank: Int,
-    ): Boolean {
-        if (fromProgress > BoardTopology.LAST_RING_PROGRESS) return false
-        for (step in 1 until face) {
-            val progress = fromProgress + step
-            if (progress > BoardTopology.LAST_RING_PROGRESS) break
-            val cell = BoardTopology.ringIndexFor(player.color, progress) ?: break
-            val blockers = state.stacks.filter { it.cell == cell && it.ownerId != player.id }
-            if (blockers.any { StackBlockingPolicy.blocksPath(moverRank, it.rank, state.settings) }) {
-                return true
-            }
-        }
-        return false
-    }
-
-    private fun canLandOn(
-        state: GameState,
-        player: PlayerState,
-        moverRank: Int,
-        toProgress: Int,
-        fromProgress: Int,
-    ): Boolean {
-        if (toProgress > BoardTopology.HOME_PROGRESS) return false
-        if (toProgress > BoardTopology.LAST_RING_PROGRESS) return true
-        val cell = BoardTopology.ringIndexFor(player.color, toProgress) ?: return false
-        val safe = BoardTopology.isSafeRingIndex(cell)
-
-        if (!safe) {
-            val opponentFormations = opponentRanksAt(state, cell, player.id)
-            if (opponentFormations.any { moverRank < it }) return false
-        }
-
-        val ownPiecesHere = state.players.filter { it.id == player.id }.flatMap { it.pieces }
-            .count { piece ->
-                piece.status == PieceStatus.TRACK &&
-                    BoardTopology.ringIndexFor(player.color, piece.progress) == cell
-            }
-        val combined = moverRank + ownPiecesHere
-        if (combined > 4) return false
-        if (combined >= 2 && !state.settings.isStackSizeEnabled(combined)) return false
-        return true
-    }
-
-    private fun opponentRanksAt(state: GameState, cell: Int, ownerId: Int): List<Int> {
-        val ranks = mutableListOf<Int>()
-        for (stack in state.stacks.filter { it.cell == cell && it.ownerId != ownerId }) {
-            ranks += stack.rank
-        }
-        for (player in state.players.filter { it.id != ownerId }) {
-            for (piece in player.pieces) {
-                if (piece.status == PieceStatus.TRACK && piece.stackId == null &&
-                    BoardTopology.ringIndexFor(player.color, piece.progress) == cell
-                ) {
-                    ranks += 1
-                }
-            }
-        }
-        return ranks
-    }
-
-    private fun formations(state: GameState): List<Formation> {
-        val result = mutableListOf<Formation>()
-        val stackedKeys = state.stacks.flatMap { it.pieceKeys }.toSet()
-        for (stack in state.stacks) {
-            val firstPiece = state.players.first { it.id == stack.ownerId }.pieces.first { it.key == stack.pieceKeys.first() }
-            result += Formation(stack.ownerId, firstPiece.progress, stack.id, stack.pieceKeys)
-        }
-        for (player in state.players) {
-            for (piece in player.pieces) {
-                if (piece.key in stackedKeys) continue
-                if (piece.status == PieceStatus.TRACK || piece.status == PieceStatus.HOME_PATH) {
-                    result += Formation(player.id, piece.progress, null, listOf(piece.key))
-                }
-            }
-        }
-        return result
-    }
-
     private fun applyBaseEntry(state: GameState, action: LegalAction, player: PlayerState): GameState {
         val key = action.primaryPieceKey
         val updatedPlayers = state.players.map { owner ->
@@ -598,15 +315,11 @@ class GameEngine(
 
         if (to <= BoardTopology.LAST_RING_PROGRESS) {
             val cell = BoardTopology.ringIndexFor(player.color, to)!!
-            val safe = BoardTopology.isSafeRingIndex(cell)
-            if (!safe) {
-                val result = captureAt(current, player, cell, movedKeys.size)
+            if (!BoardTopology.isSafeRingIndex(cell)) {
+                val result = captureResolver.captureAt(current, player, cell, movedKeys.size)
                 current = result.state
                 if (result.capturedCount > 0) {
                     if (current.settings.cutBonusEnabled) {
-                        // Provisional Bihari interpretation: a stacked formation
-                        // cutting a stack earns a double Cut-tee; other captures
-                        // earn one run.
                         val runs = if (movedKeys.size >= 2 && result.capturedAStack) 2 else 1
                         repeat(runs) { current = queueBonus(current, BonusType.CUT_TEE) }
                     }
@@ -625,58 +338,14 @@ class GameEngine(
             current = appendEvent(current, GameEventType.HOME, player.id, "${player.name} brought a piece home.")
             if (current.settings.homeBonusEnabled) current = queueBonus(current, BonusType.HOME_EE)
         } else {
-            current = appendEvent(current, GameEventType.MOVE, player.id, "${player.name} moved ${movedKeys.size} piece(s) by $face.")
-        }
-        return current
-    }
-
-    /** Captures eligible opponents and reports whether a stack was stamped. */
-    private fun captureAt(
-        state: GameState,
-        attacker: PlayerState,
-        cell: Int,
-        attackerRank: Int,
-    ): CaptureResult {
-        val captured = mutableSetOf<PieceKey>()
-        var stamped = false
-        for (stack in state.stacks.filter { it.cell == cell && it.ownerId != attacker.id }) {
-            val stampedKeys = stampPolicy.stampedPieceKeys(stack, attackerRank, isSafeCell = false)
-            if (stampedKeys.isNotEmpty()) stamped = true
-            captured += stampedKeys
-        }
-        for (owner in state.players.filter { it.id != attacker.id }) {
-            for (piece in owner.pieces) {
-                if (piece.status == PieceStatus.TRACK && piece.stackId == null &&
-                    BoardTopology.ringIndexFor(owner.color, piece.progress) == cell
-                ) {
-                    captured += piece.key
-                }
-            }
-        }
-        if (captured.isEmpty()) return CaptureResult(state, 0, false)
-        val players = state.players.map { owner ->
-            owner.copy(
-                pieces = owner.pieces.map { piece ->
-                    if (piece.key in captured) {
-                        piece.copy(status = PieceStatus.BASE, progress = -1, stackId = null)
-                    } else piece
-                },
+            current = appendEvent(
+                current,
+                GameEventType.MOVE,
+                player.id,
+                "${player.name} moved ${movedKeys.size} piece(s) by $face.",
             )
         }
-        var current = state.copy(
-            players = players,
-            stacks = state.stacks.filterNot { stack ->
-                stack.cell == cell && stack.ownerId != attacker.id
-            },
-        )
-        val message = "${attacker.name} captured ${captured.size} piece(s)."
-        current = appendEvent(
-            current,
-            if (stamped) GameEventType.STACK_STAMPED else GameEventType.CAPTURE,
-            attacker.id,
-            message,
-        )
-        return CaptureResult(current, captured.size, stamped)
+        return current
     }
 
     private fun queueBonus(state: GameState, type: BonusType): GameState {
@@ -691,58 +360,10 @@ class GameEngine(
         return appendEvent(queued, GameEventType.BONUS_QUEUED, state.turn.playerId, "$label bonus earned.")
     }
 
-    internal fun normalizeStacks(state: GameState): GameState {
-        val groups = linkedMapOf<Pair<Int, Int>, MutableList<PieceKey>>()
-        for (player in state.players) {
-            for (piece in player.pieces) {
-                if (piece.status != PieceStatus.TRACK) continue
-                val cell = BoardTopology.ringIndexFor(player.color, piece.progress) ?: continue
-                groups.getOrPut(player.id to cell) { mutableListOf() } += piece.key
-            }
-        }
-        val stacks = mutableListOf<StackState>()
-        val pieceToStack = mutableMapOf<PieceKey, Int>()
-        var nextId = 1
-        for ((ownerAndCell, keys) in groups.entries.sortedWith(
-            compareBy({ it.key.first }, { it.key.second }),
-        )) {
-            if (keys.size < 2) continue
-            if (!state.settings.isStackSizeEnabled(keys.size)) continue
-            val stack = StackState(
-                id = nextId++,
-                ownerId = ownerAndCell.first,
-                cell = ownerAndCell.second,
-                pieceKeys = keys.sortedBy { it.pieceIndex },
-            )
-            stacks += stack
-            stack.pieceKeys.forEach { pieceToStack[it] = stack.id }
-        }
-        val players = state.players.map { player ->
-            player.copy(
-                pieces = player.pieces.map { piece ->
-                    if (piece.status == PieceStatus.TRACK) {
-                        piece.copy(stackId = pieceToStack[piece.key])
-                    } else {
-                        piece.copy(stackId = null)
-                    }
-                },
-            )
-        }
-        return state.copy(players = players, stacks = stacks)
-    }
-
     private fun appendEvent(
         state: GameState,
         type: GameEventType,
         playerId: Int?,
         message: String,
-    ): GameState {
-        val sequence = state.eventSequence + 1
-        val event = GameEventRecord(sequence, type, playerId, message)
-        return state.copy(
-            eventSequence = sequence,
-            events = (state.events + event).takeLast(80),
-            turn = state.turn.copy(message = message),
-        )
-    }
+    ): GameState = GameEvents.append(state, type, playerId, message)
 }

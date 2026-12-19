@@ -182,8 +182,8 @@ The repository now contains the implemented Android application and the pure-Kot
 
 ### Modules and runtime
 
-- `:engine` is a Kotlin/JVM module with the board topology, models, policies, deterministic `GameEngine`, validation and JUnit tests. It has no Android dependency.
-- `:app` is a single-activity Compose application. `GameViewModel` owns the authoritative `GameState`, exposes a player-safe `GameUiState`, and dispatches intents into the engine.
+- `:engine` is a Kotlin/JVM module with the board topology, models, policies, deterministic `GameEngine` facade, validation and JUnit tests. It has no Android dependency. The facade delegates to `MoveRules`, `CaptureResolver`, `TurnManager`, `StackNormalizer`, `GameStateValidator` and `GameEvents`.
+- `:app` is a single-activity Compose application. `GameViewModel` owns the authoritative `GameState`, exposes a player-safe `GameUiState`, and dispatches intents into the engine. Supporting classes keep responsibilities separate: `GameUiProjector` (safe projection/legality), `GameSaveQueue` (serialized persistence), `DebugGameSession` (debug mutations), `SetupEditor` (setup state) and `GameSummaryFactory` (post-game disclosure).
 - Compose screens: setup, game board, rules/settings dialog and post-game summary. `PlayerDock` anchors turn values and status to the active player's seat; the die gesture is accepted over the whole board.
 - `SoundPool` plays a preloaded generated rattle. `DiceAudioController` handles audio focus and lifecycle release. Haptics use the Compose platform feedback API.
 - Persistence uses a versioned Gson snapshot in app-private storage plus a `SharedPreferences` preference store. `GameSnapshotCodec` checks the version prefix and engine validation before resume; corrupt snapshots are preserved for diagnosis.
