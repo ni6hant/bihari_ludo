@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -95,90 +96,37 @@ internal fun PlayerCountCard(count: Int, onChange: (Int) -> Unit) {
         }
     }
 }
-
 @Composable
-internal fun PlayersCard(
-    players: List<PlayerSetup>,
-    onChangeColor: (Int, PlayerColor) -> Unit,
-    onColorPreset: (List<PlayerColor>) -> Unit,
-    dark: Boolean,
-) {
+internal fun PlayersCard(colors: List<PlayerColor>, dark: Boolean) {
     SectionCard(
         title = "Player colours",
-        subtitle = "Distinct colours required. Turn order is always Red → Blue → Yellow → Green.",
+        subtitle = "Fixed for the selected player count. Turn order follows Red → Blue → Yellow → Green.",
     ) {
-        if (players.size == 3) {
-            Text("Choose the three colours", fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                THREE_PLAYER_PALETTES.forEach { palette ->
-                    val selected = players.map { it.color }.toSet() == palette.toSet()
-                    FilterChip(
-                        selected = selected,
-                        onClick = { onColorPreset(palette) },
-                        label = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                palette.forEach { color ->
-                                    Box(
-                                        Modifier
-                                            .size(9.dp)
-                                            .clip(CircleShape)
-                                            .background(color.ludoColor(dark)),
-                                    )
-                                    Spacer(Modifier.width(2.dp))
-                                }
-                                Spacer(Modifier.width(3.dp))
-                                Text(palette.joinToString("") { it.name.first().toString() })
-                            }
-                        },
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            colors.forEach { color ->
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier
+                            .size(30.dp)
+                            .testTag("player_color_${color.name}")
+                            .clip(CircleShape)
+                            .background(color.ludoColor(dark))
+                            .border(2.dp, Color.White.copy(alpha = 0.75f), CircleShape),
                     )
-                }
-            }
-            Text(
-                "Seats: " + players.joinToString(" · ") { it.color.displayName() },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            players.forEachIndexed { index, player ->
-                if (index > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        "Player ${index + 1}: ${player.color.displayName()}",
+                        color.displayName(),
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = player.color.ludoColor(dark),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        BoardTopology.turnOrder.forEach { color ->
-                            val usedElsewhere = players.indices.any { other ->
-                                other != index && players[other].color == color
-                            }
-                            FilterChip(
-                                selected = player.color == color,
-                                enabled = !usedElsewhere,
-                                onClick = { onChangeColor(index, color) },
-                                label = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Box(
-                                            Modifier
-                                                .size(10.dp)
-                                                .clip(CircleShape)
-                                                .background(color.ludoColor(dark)),
-                                        )
-                                        Spacer(Modifier.width(5.dp))
-                                        Text(color.displayName(), fontSize = 12.sp)
-                                    }
-                                },
-                            )
-                        }
-                    }
                 }
             }
         }
     }
 }
-
-private val THREE_PLAYER_PALETTES = listOf(
-    listOf(PlayerColor.RED, PlayerColor.BLUE, PlayerColor.YELLOW),
-    listOf(PlayerColor.RED, PlayerColor.BLUE, PlayerColor.GREEN),
-    listOf(PlayerColor.RED, PlayerColor.YELLOW, PlayerColor.GREEN),
-)

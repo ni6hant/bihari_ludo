@@ -1,0 +1,343 @@
+package com.bihariludo.app.ui.game
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.bihariludo.app.audio.DiceAudioController
+import com.bihariludo.app.dice.GestureFeatures
+import com.bihariludo.app.ui.GameUiState
+import com.bihariludo.app.ui.theme.ludoColor
+import com.bihariludo.engine.DiceProfile
+import com.bihariludo.engine.GameState
+import com.bihariludo.engine.PlayerColor
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+
+private val ConsoleDieColor = Color(0xFFF3E9D6)
+private val ConsolePipColor = Color(0xFF2A211B)
+
+private data class FlyingDie(
+    val id: Int,
+    val direction: Offset,
+    val offset: Offset = Offset.Zero,
+    val face: Int? = null,
+    val rotation: Float = 0f,
+    val settling: Boolean = true,
+)
+
+/**
+ * Turn controls live in the empty centre of the active player's base. Only this
+ * die square accepts the shake/drag gesture; on release the die flies out over
+ * the board, tumbles and settles. The layout is never rotated, so every hit
+ * target remains in real bounds; only glyph content is oriented toward the seat.
+ */
+@Composable
+fun BaseDiceConsole(
+    state: GameUiState,
+    game: GameState,
+    audio: DiceAudioController,
+    color: PlayerColor,
+    seat: PlayerSide,
+    onRoll: (GestureFeatures) -> Unit,
+    onInvalid: (String) -> Unit,
+    onTokenSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val accent = color.ludoColor(isSystemInDarkTheme())
+    val density = LocalDensity.current
+    val maxDrag = with(density) { 12.dp.toPx() }
+    val gestureConfig = rememberDiceGestureConfig()
+    var drag by remember { mutableStateOf(Offset.Zero) }
+    var lastDelta by remember { mutableStateOf(Offset.Zero) }
+    var dragging by remember { mutableStateOf(false) }
+    var flight by remember { mutableStateOf<FlyingDie?>(null) }
+    var flightId by remember { mutableIntStateOf(0) }
+    val rotation = seat.rotationZ
+
+    LaunchedEffect(color) {
+        drag = Offset.Zero
+        lastDelta = Offset.Zero
+        dragging = false
+        flight = null
+    }
+    LaunchedEffect(game.rollHistory.size) {
+        val current = flight ?: return@LaunchedEffect
+        if (!current.settling || game.rollHistory.isEmpty()) return@LaunchedEffect
+        val finalFace = game.rollHistory.last().face
+        val distance = current.direction.getDistance().coerceAtLeast(0.001f)
+        val direction = Offset(current.direction.x / distance, current.direction.y / distance)
+        val travel = with(density) { 150.dp.toPx() }
+        repeat(12) { step ->
+            val t = (step + 1) / 12f
+            val eased = 1f - (1f - t) * (1f - t)
+            flight = flight?.copy(
+                offset = direction * travel * eased,
+                face = if (step < 11) ((finalFace + step * 2) % 6) + 1 else finalFace,
+                rotation = (1f - eased) * 540f,
+            )
+            delay(28)
+        }
+        delay(220)
+        if (flight?.id == current.id) flight = null
+    }
+
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(2.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .testTag("base_dice")
+                    .graphicsLayer {
+                        translationX = drag.x
+                        translationY = drag.y
+                    }
+                    .semantics {
+                        contentDescription = "${color.name.lowercase()} die. Shake or drag from this square to roll."
+                    }
+                    .diceGestureInput(
+                        enabled = state.canRoll && flight == null,
+                        soundEnabled = state.soundEnabled,
+                        hapticsEnabled = state.hapticsEnabled,
+                        config = gestureConfig,
+                        audio = audio,
+                        consumeChanges = true,
+                        onGestureStart = {
+                            dragging = true
+                            drag = Offset.Zero
+                            lastDelta = Offset.Zero
+                            flight = null
+                        },
+                        onDelta = { delta ->
+                            lastDelta = delta
+                            drag = Offset(
+                                (drag.x + delta.x).coerceIn(-maxDrag, maxDrag),
+                                (drag.y + delta.y).coerceIn(-maxDrag, maxDrag),
+                            )
+                        },
+                        onGestureEnd = {
+                            dragging = false
+                            drag = Offset.Zero
+                        },
+                        onRoll = { features ->
+                            flightId++
+                            flight = FlyingDie(
+                                id = flightId,
+                                direction = flickDirection(color, lastDelta),
+                            )
+                            onRoll(features)
+                        },
+                        onInvalid = onInvalid,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                val face = when {
+                    dragging -> (((abs(drag.x) + abs(drag.y)) / 7f).toInt() % 6) + 1
+                    else -> game.turn.lastRoll
+                }
+                DieFace(
+                    face = face,
+                    highlightFace = when (game.settings.diceProfile) {
+                        DiceProfile.RED_SIX -> 6
+                        DiceProfile.RED_ONE -> 1
+                        else -> null
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { rotationZ = rotation },
+                    background = ConsoleDieColor,
+                    pipColor = ConsolePipColor,
+                )
+                if (face == null) {
+                    Text(
+                        "?",
+                        color = ConsolePipColor,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 16.sp,
+                        modifier = Modifier.graphicsLayer { rotationZ = rotation },
+                    )
+                }
+            }
+            Spacer(Modifier.height(3.dp))
+            ValueGrid(state, game, accent, rotation, onTokenSelected)
+            Spacer(Modifier.height(2.dp))
+            val hint = state.diceHint
+            if (hint != null) {
+                Text(
+                    hint,
+                    fontSize = 7.sp,
+                    lineHeight = 8.sp,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 1,
+                )
+            } else {
+                CompactStatus(state, game, accent)
+            }
+        }
+
+        flight?.let { flying ->
+            val scale by animateFloatAsState(
+                if (flying.settling) 1f else 1.15f,
+                spring(dampingRatio = 0.55f, stiffness = 500f),
+                label = "flying-die-scale",
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset { IntOffset(flying.offset.x.roundToInt(), flying.offset.y.roundToInt()) }
+                    .size(34.dp)
+                    .graphicsLayer {
+                        rotationZ = flying.rotation
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .alpha(0.95f),
+            ) {
+                DieFace(
+                    face = flying.face,
+                    highlightFace = null,
+                    modifier = Modifier.fillMaxSize(),
+                    background = ConsoleDieColor,
+                    pipColor = ConsolePipColor,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ValueGrid(
+    state: GameUiState,
+    game: GameState,
+    accent: Color,
+    rotation: Float,
+    onTokenSelected: (Int) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .heightIn(max = 42.dp)
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        game.turn.tokens.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                row.forEach { token ->
+                    DiceValueChip(
+                        state = state,
+                        token = token,
+                        accent = accent,
+                        onTokenSelected = onTokenSelected,
+                        contentRotation = rotation,
+                        size = 20.dp,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactStatus(state: GameUiState, game: GameState, accent: Color) {
+    val destroyed = if (state.destroyedForPlayerId == game.activePlayerId) {
+        state.destroyedValues
+    } else {
+        emptyList()
+    }
+    if (destroyed.isNotEmpty()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            destroyed.take(4).forEach { face ->
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .background(Color(0xFFB3261E), RoundedCornerShape(3.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(face.toString(), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                }
+            }
+        }
+        return
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (game.turn.openingAttemptActive) {
+            repeat(3) { index ->
+                Box(
+                    Modifier
+                        .size(5.dp)
+                        .background(
+                            if (index < game.turn.openingAttemptsRemaining) accent
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                            CircleShape,
+                        ),
+                )
+            }
+        }
+        if (game.turn.extraRollsAvailable > 0) {
+            Text("↻${game.turn.extraRollsAvailable}", fontSize = 8.sp, color = accent, fontWeight = FontWeight.Bold)
+        }
+        if (game.turn.pendingBonuses.isNotEmpty()) {
+            Text("★${game.turn.pendingBonuses.size}", fontSize = 8.sp, color = accent, fontWeight = FontWeight.Bold)
+        }
+        if (game.turn.frozenPieceKeys.isNotEmpty()) {
+            Text("❄${game.turn.frozenPieceKeys.size}", fontSize = 8.sp, color = accent, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+private fun flickDirection(color: PlayerColor, delta: Offset): Offset {
+    if (delta.getDistance() > 1f) return delta
+    return when (color) {
+        PlayerColor.RED -> Offset(1f, -1f)
+        PlayerColor.BLUE -> Offset(-1f, -1f)
+        PlayerColor.YELLOW -> Offset(-1f, 1f)
+        PlayerColor.GREEN -> Offset(1f, 1f)
+    }
+}

@@ -42,8 +42,8 @@ object BoardTopology {
         BoardCell(7, 0), BoardCell(6, 0),
     )
 
-    /** Ring in play direction, so increasing progress follows the board turn order. */
-    val ring: List<BoardCell> = clockwiseCoordinates.asReversed()
+    /** Ring in clockwise movement order. Turn order is independent of movement direction. */
+    val ring: List<BoardCell> = clockwiseCoordinates
 
     init {
         require(ring.size == RING_SIZE)
@@ -51,19 +51,19 @@ object BoardTopology {
     }
 
     /**
-     * Starts are aligned so that a piece's 51st ring cell is adjacent to its home
-     * lane and the four starts are 13 apart in Red -> Blue -> Yellow -> Green order.
+     * Starts are the spawn stars. Clockwise movement returns a piece to the home
+     * tip of its own arm, and every Pakki star is eight cells ahead.
      */
     private val startIndices: Map<PlayerColor, Int> = mapOf(
-        PlayerColor.RED to 12,
-        PlayerColor.BLUE to 25,
-        PlayerColor.YELLOW to 38,
-        PlayerColor.GREEN to 51,
+        PlayerColor.RED to 39,
+        PlayerColor.BLUE to 26,
+        PlayerColor.YELLOW to 13,
+        PlayerColor.GREEN to 0,
     )
 
-    /** The rest/Pakki star sits eight cells behind the home-spawn star. */
+    /** Safe/rest star eight cells clockwise from the home-spawn star. */
     fun pakkiIndex(color: PlayerColor): Int =
-        (startIndex(color) - 8 + RING_SIZE) % RING_SIZE
+        (startIndex(color) + 8) % RING_SIZE
 
     val safeRingIndices: Set<Int> = turnOrder
         .flatMap { color -> listOf(startIndex(color), pakkiIndex(color)) }
@@ -89,18 +89,21 @@ object BoardTopology {
      * overlap.
      */
     fun homeLane(color: PlayerColor): List<BoardCell> = when (color) {
-        PlayerColor.RED -> (1..6).map { BoardCell(7, it) }
-        PlayerColor.GREEN -> (1..6).map { BoardCell(it, 7) }
-        PlayerColor.YELLOW -> (13 downTo 8).map { BoardCell(7, it) }
-        PlayerColor.BLUE -> (13 downTo 8).map { BoardCell(it, 7) }
+        PlayerColor.RED -> (13 downTo 8).map { BoardCell(it, 7) }
+        PlayerColor.BLUE -> (13 downTo 8).map { BoardCell(7, it) }
+        PlayerColor.YELLOW -> (1..6).map { BoardCell(it, 7) }
+        PlayerColor.GREEN -> (1..6).map { BoardCell(7, it) }
     }
 
     /** Four yard slots used to show pieces that are still in the base. */
-    fun baseSlots(color: PlayerColor): List<BoardCell> = when (color) {
-        PlayerColor.RED -> listOf(BoardCell(10, 1), BoardCell(10, 4), BoardCell(13, 1), BoardCell(13, 4))
-        PlayerColor.BLUE -> listOf(BoardCell(10, 10), BoardCell(10, 13), BoardCell(13, 10), BoardCell(13, 13))
-        PlayerColor.YELLOW -> listOf(BoardCell(1, 10), BoardCell(1, 13), BoardCell(4, 10), BoardCell(4, 13))
-        PlayerColor.GREEN -> listOf(BoardCell(1, 1), BoardCell(1, 4), BoardCell(4, 1), BoardCell(4, 4))
+    fun baseSlots(color: PlayerColor): List<BoardCell> {
+        val origin = baseOrigin(color)
+        return listOf(
+            BoardCell(origin.row, origin.col),
+            BoardCell(origin.row, origin.col + 5),
+            BoardCell(origin.row + 5, origin.col),
+            BoardCell(origin.row + 5, origin.col + 5),
+        )
     }
 
     fun baseOrigin(color: PlayerColor): BoardCell = when (color) {
@@ -112,10 +115,10 @@ object BoardTopology {
 
     /** Cluster cell inside each centre triangle where home gottis are shown. */
     fun homeMarkerCell(color: PlayerColor): BoardCell = when (color) {
-        PlayerColor.RED -> BoardCell(7, 6)
-        PlayerColor.GREEN -> BoardCell(6, 7)
-        PlayerColor.YELLOW -> BoardCell(7, 8)
-        PlayerColor.BLUE -> BoardCell(8, 7)
+        PlayerColor.RED -> BoardCell(8, 7)
+        PlayerColor.BLUE -> BoardCell(7, 8)
+        PlayerColor.YELLOW -> BoardCell(6, 7)
+        PlayerColor.GREEN -> BoardCell(7, 6)
     }
 
     fun cellFor(color: PlayerColor, piece: PieceState): BoardCell {
@@ -125,5 +128,12 @@ object BoardTopology {
             PieceStatus.HOME_PATH -> homeLane(color)[piece.progress - HOME_PATH_START]
             PieceStatus.HOME -> homeMarkerCell(color)
         }
+    }
+
+    /** Board square for a non-base progress value, used by movement previews. */
+    fun cellForProgress(color: PlayerColor, progress: Int): BoardCell = when {
+        progress <= LAST_RING_PROGRESS -> ring[ringIndexFor(color, progress)!!]
+        progress < HOME_PROGRESS -> homeLane(color)[progress - HOME_PATH_START]
+        else -> homeMarkerCell(color)
     }
 }

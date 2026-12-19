@@ -1,25 +1,25 @@
 # Requirement Traceability
 
-Status values: **Implemented and verified**, **Implemented but not yet verified**, **Not implemented**, **Blocked**, **Deferred**. Evidence was produced on Windows 10 with JDK 21, Gradle 8.11.1 and a Xiaomi M2101K6P on Android API 36. Latest recorded run: **42 engine tests, 31 app JVM tests, 8 connected UI tests; 81 total, 0 failures**.
+Status values: **Implemented and verified**, **Implemented but not yet verified**, **Not implemented**, **Blocked**, **Deferred**. Evidence was produced on Windows 10 with JDK 21, Gradle 8.11.1 and a Xiaomi M2101K6P on Android API 36. Latest recorded run: **42 engine tests, 35 app JVM tests, 8 connected UI tests; 85 total, 0 failures**.
 
 ## Functional requirements
 
 | ID | Implementation | Evidence | Status |
 |---|---|---|---|
-| FR-001 New game/player setup | `SetupScreen`, `GameViewModel.startGame`, `GameEngine.newGame` | `BoardAndSetupTest`, `SetupScreenTest` (colour-only setup, no name field, RBY/RBG/RYG dispatch); manual 2- and 4-player starts on device | Implemented and verified |
+| FR-001 New game/player setup | `SetupScreen`, `GameViewModel.startGame`, `GameEngine.newGame` | `BoardAndSetupTest`, `SetupScreenTest` (colour-only setup, no name field, fixed 2/3/4 colour line-ups); manual 2- and 4-player starts on device | Implemented and verified |
 | FR-002 Pre-game rule configuration | `SetupScreen`, `RuleSettings`, `RulesAndSettingsDialog`, `GameIcons` | Defaults shown with vector pictograms; engine uses locked immutable settings; defaults asserted in setup/engine tests | Implemented and verified |
 | FR-003 Stack creation/movement | `GameEngine.normalizeStacks`, `StackMovementPolicy`, base-entry logic | `MovementAndStackTest` (2/3/4 ranks, divisibility, disabled size, six-only entry and entry does not advance six) | Implemented and verified |
 | FR-004 Stack blocking/passing | `StackBlockingPolicy`, `pathBlocked`, `canLandOn` | `MovementAndStackTest` rank blocking, pass ON/OFF, exact safe landing, higher non-safe rejection | Implemented and verified |
 | FR-005 Stamp breaks stack | `StampPolicy`, `CaptureWholeStackStampPolicy`, `captureAt` | `MovementAndStackTest.stampCapturesWholeStack...`; state validation | Implemented and verified |
-| FR-006 Gesture dice container | `GestureNormalizer`, `diceGestureInput`, `PlayerDock`, board die overlay, `DiceAudioController` | `GestureNormalizerTest` (small/large/tap/slow/shake), `GameScreenTest` board-wide shake for different seats; device shake smoke; audio lifecycle code-reviewed | Implemented and verified |
+| FR-006 Gesture dice interaction | `GestureNormalizer`, `diceGestureInput`, `BaseDiceConsole`, `DiceAudioController` | `GestureNormalizerTest` (small/large/tap/slow/shake), `GameScreenTest` base-die shake for different seats; device shake smoke; audio lifecycle code-reviewed | Implemented and verified |
 | FR-007 Four dice profiles | `DiceWeights`, `DefaultDiceOutcomeProvider`, `HiddenAssignmentFactory` | `DiceOutcomeProviderTest`, `HiddenAssignmentFactoryTest`, `SummaryScreenTest`, `GameSummaryFactoryTest` | Implemented and verified |
 | FR-008 Three consecutive sixes | `GameEngine.roll`, `TurnBaseline`, `restoreBaseline` | `SixOpeningBonusTest` rollback/forfeit, setting OFF; roll records marked void | Implemented and verified |
 | FR-009 Chained values/manual allocation | `LegalAction`, `GameEngine.legalActions`, `DiceTokenRow`, auto-apply in `GameViewModel` | `ManualAllocationAndDeterminismTest`, `GameScreenTest` token/piece dispatch; auto-entry observed on device | Implemented and verified |
 | FR-010 Home-ee bonus | `queueBonus`, `settleSequence` | `SixOpeningBonusTest` home with six/non-six, exactly one bonus | Implemented and verified |
 | FR-011 Cut-tee bonus/freeze | `queueBonus`, `frozenPieceKeys`, `settleSequence` | `SixOpeningBonusTest` capture, freeze ON/OFF, double Cut-tee for a stacked formation cutting a stack | Implemented and verified |
 | FR-012 Three-sixes precedence | Baseline restore before bonus settlement | `SixOpeningBonusTest.threeSixesRollsBackCapture...` | Implemented and verified |
-| FR-013 Opening attempts | `ThreeIndividualOpeningAttempts`, `passTurn`, `openingPrivilegeConsumed` | `SixOpeningBonusTest` three attempts, six consumes, never resets | Implemented and verified |
-| FR-014 Piece interaction/feedback | `LudoBoard`, `PieceToken`, legal-action highlighting | `GameScreenTest` piece tap; content descriptions; manual board rendering | Implemented and verified |
+| FR-013 Opening attempts | `ThreeIndividualOpeningAttempts`, `TurnManager` | `SixOpeningBonusTest` three attempts, six ends opening, three rolls return when all gottis are back in base | Implemented and verified |
+| FR-014 Piece interaction/feedback | `LudoBoard`, `BoardTokens`, `BaseDiceConsole`, legal-action highlighting | `GameScreenTest` piece tap; content descriptions; manual rendering of active-colour highlight, faded opponents and stepwise movement | Implemented and verified |
 | FR-015 Explicit deterministic state | `GameState`, `TurnState`, `Transition`, validation | `ManualAllocationAndDeterminismTest`, `FullGameSimulationTest`, `GameSnapshotCodecTest` | Implemented and verified |
 | FR-016 Completion/post-game disclosure | Win detection, `GameSummaryFactory`, `SummaryScreen` | `MovementAndStackTest.allPiecesHomeEndsGame`, `FullGameSimulationTest`, `SummaryScreenTest`, `GameSummaryFactoryTest` | Implemented and verified |
 | FR-017 Audio/haptics/accessibility controls | `DiceAudioController`, `AppPreferences`, semantics, toggles | Device shake smoke with no crash; controls visible; no audio-latency measurement; see NFR-011 limitation | Implemented and verified |

@@ -26,8 +26,6 @@ fun BihariLudoApp(viewModel: GameViewModel = viewModel()) {
                     AppScreen.SETUP -> SetupScreen(
                         state = state,
                         onPlayerCountChange = viewModel::setPlayerCount,
-                        onPlayerColorChange = viewModel::setPlayerColor,
-                        onColorPreset = viewModel::setColorPreset,
                         onSettingsChange = viewModel::updateSettings,
                         onSoundChange = viewModel::setSoundEnabled,
                         onHapticsChange = viewModel::setHapticsEnabled,

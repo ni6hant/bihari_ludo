@@ -84,7 +84,7 @@ class SixOpeningBonusTest {
     }
 
     @Test
-    fun openingPrivilegeGivesExactlyThreeIndividualAttemptsThenNeverResets() {
+    fun openingGivesThreeAttemptsEveryTurnWhileEveryGottiIsInBase() {
         var state = newTestState()
         assertTrue(state.turn.openingAttemptActive)
         assertEquals(3, state.turn.openingAttemptsRemaining)
@@ -101,12 +101,12 @@ class SixOpeningBonusTest {
         assertEquals(3, state.turn.openingAttemptsRemaining)
 
         val p0 = state.player(0)
-        assertFalse(ThreeIndividualOpeningAttempts.isEligible(p0))
+        assertTrue(ThreeIndividualOpeningAttempts.isEligible(p0))
         assertTrue(p0.pieces.all { it.status == PieceStatus.BASE })
     }
 
     @Test
-    fun openingSixConsumesPrivilegeAndDoesNotReturnAfterPiecesGoBack() {
+    fun openingSixLeavesThreeAttemptsAvailableAgainAfterAllPiecesReturnToBase() {
         var state = newTestState().roll(6)
         assertFalse(state.turn.openingAttemptActive)
         assertTrue(state.player(0).openingPrivilegeConsumed)
@@ -120,7 +120,7 @@ class SixOpeningBonusTest {
                 } else player
             },
         )
-        assertFalse(ThreeIndividualOpeningAttempts.isEligible(reset.player(0)))
+        assertTrue(ThreeIndividualOpeningAttempts.isEligible(reset.player(0)))
     }
 
     @Test

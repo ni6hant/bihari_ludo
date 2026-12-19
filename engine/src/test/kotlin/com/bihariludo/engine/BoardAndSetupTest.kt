@@ -16,10 +16,10 @@ class BoardAndSetupTest {
             BoardTopology.turnOrder,
         )
         val starts = BoardTopology.turnOrder.map(BoardTopology::startIndex)
-        assertEquals(listOf(12, 25, 38, 51), starts)
-        starts.zipWithNext().forEach { (a, b) -> assertEquals(13, (b - a + 52) % 52) }
+        assertEquals(listOf(39, 26, 13, 0), starts)
+        assertEquals(setOf(0, 13, 26, 39), starts.toSet())
         assertEquals(
-            listOf(4, 17, 30, 43),
+            listOf(47, 34, 21, 8),
             BoardTopology.turnOrder.map(BoardTopology::pakkiIndex),
         )
         assertEquals(8, BoardTopology.safeRingIndices.size)

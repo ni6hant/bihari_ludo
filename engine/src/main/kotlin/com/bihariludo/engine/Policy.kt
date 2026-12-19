@@ -54,6 +54,8 @@ interface OpeningAttemptPolicy {
 
 object ThreeIndividualOpeningAttempts : OpeningAttemptPolicy {
     override val attemptCount: Int = 3
+
+    /** While every gotti is still in the yard, the player gets three rolls each turn. */
     override fun isEligible(player: PlayerState): Boolean =
-        !player.openingPrivilegeConsumed && player.pieces.all { it.status == PieceStatus.BASE }
+        player.pieces.all { it.status == PieceStatus.BASE }
 }

@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -24,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bihariludo.app.ui.MoveTrail
 import com.bihariludo.app.ui.theme.displayName
 import com.bihariludo.app.ui.theme.ludoColor
 import com.bihariludo.engine.BoardCell
@@ -45,6 +47,7 @@ internal data class BoardToken(
     val isBase: Boolean,
     val inHomeLane: Boolean,
     val isHome: Boolean = false,
+    val isGhost: Boolean = false,
 )
 
 /**
@@ -52,7 +55,7 @@ internal data class BoardToken(
  * supplied by the engine and never computes move legality itself.
  */
 @Composable
-internal fun PieceToken(token: BoardToken, onClick: () -> Unit) {
+internal fun PieceToken(token: BoardToken, active: Boolean, onClick: () -> Unit) {
     val dark = isSystemInDarkTheme()
     val color = token.owner.ludoColor(dark)
     val textColor = if (token.owner == PlayerColor.YELLOW) Color(0xFF2A2100) else Color.White
@@ -68,6 +71,7 @@ internal fun PieceToken(token: BoardToken, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .alpha(if (active) 1f else 0.45f)
             .shadow(if (token.actionable) 6.dp else 1.dp, CircleShape)
             .clip(CircleShape)
             .background(color)
@@ -80,6 +84,8 @@ internal fun PieceToken(token: BoardToken, onClick: () -> Unit) {
                     append(" ")
                     append(
                         when {
+                            token.isGhost && token.count > 1 -> "moving stack of ${token.count}"
+                            token.isGhost -> "moving gotti"
                             token.isHome -> "gotti home"
                             token.isBase -> "piece in base"
                             token.count > 1 -> "stack of ${token.count}"
@@ -117,11 +123,17 @@ internal fun PieceToken(token: BoardToken, onClick: () -> Unit) {
     }
 }
 
-internal fun boardTokens(state: GameState, actions: List<LegalAction>): List<BoardToken> {
+internal fun boardTokens(
+    state: GameState,
+    actions: List<LegalAction>,
+    moveTrail: MoveTrail? = null,
+): List<BoardToken> {
     val tokens = mutableListOf<BoardToken>()
     val stacked = state.stacks.flatMap { it.pieceKeys }.toSet()
     val frozen = state.turn.frozenPieceKeys
+    val hiddenKeys = moveTrail?.pieceKeys ?: emptySet()
     for (stack in state.stacks) {
+        if (stack.pieceKeys.all { it in hiddenKeys }) continue
         val player = state.player(stack.ownerId)
         tokens += BoardToken(
             cell = BoardTopology.ring[stack.cell],
@@ -138,6 +150,7 @@ internal fun boardTokens(state: GameState, actions: List<LegalAction>): List<Boa
     for (player in state.players) {
         for (piece in player.pieces) {
             if (piece.key in stacked) continue
+            if (piece.key in hiddenKeys) continue
             when (piece.status) {
                 PieceStatus.HOME -> {
                     tokens += BoardToken(
@@ -197,6 +210,21 @@ internal fun boardTokens(state: GameState, actions: List<LegalAction>): List<Boa
                 }
             }
         }
+    }
+    if (moveTrail != null && moveTrail.cells.isNotEmpty()) {
+        val cell = moveTrail.cells[(moveTrail.visibleSteps - 1).coerceIn(moveTrail.cells.indices)]
+        tokens += BoardToken(
+            cell = cell,
+            owner = moveTrail.playerColor,
+            primary = moveTrail.pieceKeys.minWith(compareBy({ it.playerId }, { it.pieceIndex })),
+            keys = moveTrail.pieceKeys,
+            count = moveTrail.pieceKeys.size,
+            frozen = false,
+            actionable = false,
+            isBase = false,
+            inHomeLane = false,
+            isGhost = true,
+        )
     }
     return tokens
 }

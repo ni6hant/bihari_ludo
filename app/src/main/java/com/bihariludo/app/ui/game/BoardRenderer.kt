@@ -15,6 +15,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 internal fun DrawScope.drawBoard(
     activeColors: Set<PlayerColor>,
+    activeColor: PlayerColor,
     dark: Boolean,
     surface: Color,
     surfaceVariant: Color,
@@ -33,27 +34,54 @@ internal fun DrawScope.drawBoard(
     )
 
     PlayerColor.entries.forEach { color ->
-        val active = color in activeColors
+        val inGame = color in activeColors
+        val current = color == activeColor
         val origin = BoardTopology.baseOrigin(color)
         val ludo = color.ludoColor(dark)
         val topLeft = Offset(origin.col * cell, origin.row * cell)
+        val outerAlpha = when {
+            current -> 0.32f
+            inGame -> 0.20f
+            else -> 0.14f
+        }
+        val innerAlpha = when {
+            current -> 0.40f
+            inGame -> 0.24f
+            else -> 0.14f
+        }
         drawRoundRect(
-            color = if (active) ludo.copy(alpha = 0.22f) else outline.copy(alpha = 0.08f),
+            color = if (inGame) ludo.copy(alpha = outerAlpha) else outline.copy(alpha = outerAlpha),
             topLeft = topLeft,
             size = Size(cell * 6, cell * 6),
             cornerRadius = CornerRadius(cell * 0.7f),
         )
         drawRoundRect(
-            color = if (active) ludo.copy(alpha = 0.30f) else outline.copy(alpha = 0.08f),
+            color = if (inGame) ludo.copy(alpha = innerAlpha) else outline.copy(alpha = innerAlpha),
             topLeft = topLeft + Offset(cell, cell),
             size = Size(cell * 4, cell * 4),
             cornerRadius = CornerRadius(cell * 0.5f),
         )
+        if (current) {
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.30f),
+                topLeft = topLeft + Offset(cell * 0.85f, cell * 0.85f),
+                size = Size(cell * 4.3f, cell * 4.3f),
+                cornerRadius = CornerRadius(cell * 0.6f),
+                style = Stroke(width = cell * 0.20f),
+            )
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.90f),
+                topLeft = topLeft + Offset(cell, cell),
+                size = Size(cell * 4, cell * 4),
+                cornerRadius = CornerRadius(cell * 0.5f),
+                style = Stroke(width = cell * 0.075f),
+            )
+        }
         BoardTopology.baseSlots(color).forEach { slot ->
             val center = Offset((slot.col + 0.5f) * cell, (slot.row + 0.5f) * cell)
-            drawCircle(Color.White.copy(alpha = 0.85f), radius = cell * 0.34f, center = center)
+            drawCircle(Color.White.copy(alpha = if (current) 0.95f else 0.65f), radius = cell * 0.34f, center = center)
             drawCircle(
-                color = if (active) ludo else outline.copy(alpha = 0.4f),
+                color = if (inGame) ludo.copy(alpha = if (current) 1f else 0.55f) else outline.copy(alpha = 0.4f),
                 radius = cell * 0.25f,
                 center = center,
             )
@@ -64,9 +92,10 @@ internal fun DrawScope.drawBoard(
         val topLeft = Offset(ringCell.col * cell, ringCell.row * cell)
         val inset = cell * 0.055f
         val startOwner = PlayerColor.entries.firstOrNull { BoardTopology.startIndex(it) == index }
-        val activeStartOwner = startOwner?.takeIf { it in activeColors }
+        val activeStartOwner = startOwner?.takeIf { it == activeColor }
         val fill = when {
-            activeStartOwner != null -> activeStartOwner.ludoColor(dark).copy(alpha = 0.28f)
+            activeStartOwner != null -> activeStartOwner.ludoColor(dark).copy(alpha = 0.32f)
+            startOwner != null -> startOwner.ludoColor(dark).copy(alpha = 0.10f)
             else -> surfaceVariant.copy(alpha = 0.55f)
         }
         drawRoundRect(
@@ -88,7 +117,7 @@ internal fun DrawScope.drawBoard(
                 center = center,
                 outer = cell * 0.20f,
                 inner = cell * 0.085f,
-                color = activeStartOwner?.ludoColor(dark) ?: onSurfaceVariant,
+                color = activeStartOwner?.ludoColor(dark) ?: onSurfaceVariant.copy(alpha = 0.55f),
             )
         }
         val next = BoardTopology.ring[(index + 1) % BoardTopology.RING_SIZE]
@@ -112,13 +141,19 @@ internal fun DrawScope.drawBoard(
     }
 
     PlayerColor.entries.forEach { color ->
-        val active = color in activeColors
+        val inGame = color in activeColors
+        val current = color == activeColor
         val ludo = color.ludoColor(dark)
         BoardTopology.homeLane(color).forEachIndexed { index, laneCell ->
             val topLeft = Offset(laneCell.col * cell, laneCell.row * cell)
             val inset = cell * 0.055f
+            val laneAlpha = when {
+                current -> 0.26f + index * 0.05f
+                inGame -> 0.12f
+                else -> 0.08f
+            }
             drawRoundRect(
-                color = if (active) ludo.copy(alpha = 0.24f + index * 0.045f) else outline.copy(alpha = 0.07f),
+                color = if (inGame) ludo.copy(alpha = laneAlpha) else outline.copy(alpha = laneAlpha),
                 topLeft = topLeft + Offset(inset, inset),
                 size = Size(cell - inset * 2, cell - inset * 2),
                 cornerRadius = CornerRadius(cell * 0.16f),
@@ -138,12 +173,15 @@ internal fun DrawScope.drawBoard(
     val topRight = Offset(9f * cell, 6f * cell)
     val bottomRight = Offset(9f * cell, 9f * cell)
     val bottomLeft = Offset(6f * cell, 9f * cell)
-    fun homeColor(color: PlayerColor): Color =
-        if (color in activeColors) color.ludoColor(dark).copy(alpha = 0.85f) else outline.copy(alpha = 0.12f)
-    drawTriangle(topLeft, topRight, center, homeColor(PlayerColor.GREEN))
-    drawTriangle(topRight, bottomRight, center, homeColor(PlayerColor.YELLOW))
-    drawTriangle(bottomRight, bottomLeft, center, homeColor(PlayerColor.BLUE))
-    drawTriangle(bottomLeft, topLeft, center, homeColor(PlayerColor.RED))
+    fun homeColor(color: PlayerColor): Color = when {
+        color == activeColor -> color.ludoColor(dark).copy(alpha = 0.90f)
+        color in activeColors -> color.ludoColor(dark).copy(alpha = 0.45f)
+        else -> color.ludoColor(dark).copy(alpha = 0.28f)
+    }
+    drawTriangle(topLeft, topRight, center, homeColor(PlayerColor.YELLOW))
+    drawTriangle(topRight, bottomRight, center, homeColor(PlayerColor.BLUE))
+    drawTriangle(bottomRight, bottomLeft, center, homeColor(PlayerColor.RED))
+    drawTriangle(bottomLeft, topLeft, center, homeColor(PlayerColor.GREEN))
     drawRect(
         color = outline.copy(alpha = 0.4f),
         topLeft = topLeft,

@@ -1,7 +1,6 @@
 package com.bihariludo.app.ui
 
 import com.bihariludo.engine.DiceProfile
-import com.bihariludo.engine.PlayerColor
 import com.bihariludo.engine.RuleSettings
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -18,26 +17,6 @@ class SetupEditorTest {
         val four = editor.setPlayerCount(three, 4)
         assertEquals(4, four.playerCount)
         assertEquals(defaultColors(4), four.players.map { it.color })
-    }
-
-    @Test
-    fun palettePresetReplacesAllSeats() {
-        val updated = editor.setColorPreset(
-            SetupState(),
-            listOf(PlayerColor.RED, PlayerColor.BLUE, PlayerColor.GREEN),
-        )
-        assertEquals(3, updated.playerCount)
-        assertEquals(
-            listOf(PlayerColor.RED, PlayerColor.BLUE, PlayerColor.GREEN),
-            updated.players.map { it.color },
-        )
-    }
-
-    @Test
-    fun duplicateColourIsRejected() {
-        val initial = SetupState()
-        val updated = editor.setPlayerColor(initial, 1, initial.players[0].color)
-        assertEquals(initial, updated)
     }
 
     @Test

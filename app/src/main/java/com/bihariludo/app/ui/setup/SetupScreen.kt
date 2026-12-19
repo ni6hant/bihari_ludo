@@ -69,8 +69,6 @@ import kotlin.math.roundToInt
 fun SetupScreen(
     state: GameUiState,
     onPlayerCountChange: (Int) -> Unit,
-    onPlayerColorChange: (Int, PlayerColor) -> Unit,
-    onColorPreset: (List<PlayerColor>) -> Unit,
     onSettingsChange: ((RuleSettings) -> RuleSettings) -> Unit,
     onSoundChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
@@ -90,12 +88,7 @@ fun SetupScreen(
     ) {
         HeroHeader()
         PlayerCountCard(count = setup.playerCount, onChange = onPlayerCountChange)
-        PlayersCard(
-            players = setup.players,
-            onChangeColor = onPlayerColorChange,
-            onColorPreset = onColorPreset,
-            dark = dark,
-        )
+        PlayersCard(colors = setup.players.map { it.color }, dark = dark)
         RulesCard(settings = setup.settings, onChange = onSettingsChange)
         DiceProfileCard(
             selected = setup.settings.diceProfile,

@@ -119,7 +119,7 @@ Maintain a table or machine-readable checklist mapping FR/NFR/SEC IDs to impleme
 | 2 Domain model/standard board rules | Complete | Engine models, topology, validation and JUnit suite |
 | 3 Bihari rules engine | Complete | Stack/block/stamp, six rollback, allocation, bonuses, freeze, opening tests |
 | 4 Dice profiles/gesture pipeline | Complete | Four profiles, hidden assignment, seeded outcome and gesture tests |
-| 5 Audio/haptics/dice UX | Complete | SoundPool rattle, lifecycle stop/release, board gesture, floating die |
+| 5 Audio/haptics/dice UX | Complete | SoundPool rattle, lifecycle stop/release, base-die gesture, board die overlay |
 | 6 Game UI/manual allocation | Complete | Setup, seat-oriented dock, board, token tray, auto-apply, rules dialog |
 | 7 Persistence/lifecycle/summary | Complete | V2 snapshot, corruption handling, resume/discard, hidden summary |
 | 8 Integration/device/hardening | Complete | API 36 install/run, process-death resume, Compose UI tests |
@@ -132,4 +132,4 @@ Latest verification commands:
 .\gradlew.bat --offline :app:connectedDebugAndroidTest
 ```
 
-Latest recorded result: **76 tests, 0 failures** (42 engine, 26 app JVM, 8 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).
+Latest recorded result: **85 tests, 0 failures** (42 engine, 35 app JVM, 8 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).

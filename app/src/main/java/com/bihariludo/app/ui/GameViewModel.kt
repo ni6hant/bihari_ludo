@@ -9,6 +9,7 @@ import com.bihariludo.app.data.GameSaveQueue
 import com.bihariludo.app.data.SnapshotDecodeResult
 import com.bihariludo.app.data.UserPreferences
 import com.bihariludo.app.debug.DebugGameSession
+import com.bihariludo.app.ui.game.MovePath
 import com.bihariludo.app.ui.theme.displayName
 import com.bihariludo.app.dice.DefaultDiceOutcomeProvider
 import com.bihariludo.app.dice.DiceRollRequest
@@ -61,6 +62,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var currentGame: GameState? = null
     private var savedGame: GameState? = null
     private var autoJob: Job? = null
+    private var destroyedJob: Job? = null
+    private var moveAnimationJob: Job? = null
 
     init {
         preferences = preferenceStore.load()
@@ -104,14 +107,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setPlayerCount(count: Int) {
         _uiState.update { it.copy(setup = setupEditor.setPlayerCount(it.setup, count)) }
-    }
-
-    fun setColorPreset(colors: List<com.bihariludo.engine.PlayerColor>) {
-        _uiState.update { it.copy(setup = setupEditor.setColorPreset(it.setup, colors)) }
-    }
-
-    fun setPlayerColor(index: Int, color: com.bihariludo.engine.PlayerColor) {
-        _uiState.update { it.copy(setup = setupEditor.setPlayerColor(it.setup, index, color)) }
     }
 
     fun updateSettings(transform: (RuleSettings) -> RuleSettings) {
@@ -179,6 +174,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun rollDice(features: GestureFeatures) {
         val state = currentGame ?: return
+        if (_uiState.value.moveTrail != null) return
         cancelAutoApply()
         if (!projector.canRoll(state)) {
             setHint("Wait for the current value to be used.")
@@ -205,7 +201,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         when (transition) {
             is Transition.Rejected -> setHint(transition.reason)
-            is Transition.Applied -> updateGame(transition.state)
+            is Transition.Applied -> {
+                showDestroyed(DestroyedValueDetector.detect(state, transition.state))
+                updateGame(transition.state)
+            }
         }
     }
 
@@ -215,6 +214,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectToken(tokenId: Int) {
         val state = currentGame ?: return
+        if (_uiState.value.moveTrail != null) return
         if (state.turn.tokens.none { it.id == tokenId }) return
         cancelAutoApply()
         _uiState.update {
@@ -227,6 +227,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onPieceTapped(pieceKey: PieceKey) {
         val state = currentGame ?: return
+        if (_uiState.value.moveTrail != null) return
         val piece = state.players.flatMap { it.pieces }.firstOrNull { it.key == pieceKey } ?: return
         val actions = _uiState.value.legalActions
         val selected = _uiState.value.selectedTokenId
@@ -265,6 +266,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun leaveGame() {
         val state = currentGame ?: return
         cancelAutoApply()
+        moveAnimationJob?.cancel()
+        moveAnimationJob = null
         if (_uiState.value.debug.active) {
             currentGame = null
             _uiState.update {
@@ -453,6 +456,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun applyDebugState(state: GameState, message: String) {
+        moveAnimationJob?.cancel()
+        moveAnimationJob = null
         currentGame = state
         val actions = engine.legalActions(state)
         val errors = engine.validateState(state)
@@ -470,6 +475,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 autoApplyPending = false,
                 summary = summary,
                 diceHint = null,
+                moveTrail = null,
                 debug = it.debug.copy(
                     active = true,
                     message = message,
@@ -499,7 +505,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun openGame(state: GameState) {
+        destroyedJob?.cancel()
+        moveAnimationJob?.cancel()
+        moveAnimationJob = null
         val projection = projector.project(state)
+        _uiState.update {
+            it.copy(
+                destroyedValues = emptyList(),
+                destroyedForPlayerId = null,
+            )
+        }
         _uiState.update {
             it.copy(
                 screen = if (state.phase == GamePhase.GAME_OVER) AppScreen.SUMMARY else AppScreen.GAME,
@@ -511,6 +526,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 diceHint = null,
                 summary = projection.summary,
                 debug = DebugUiState(),
+                moveTrail = null,
             )
         }
         if (state.phase == GamePhase.PLAYING) maybeAutoApply(state, projection.legalActions)
@@ -540,14 +556,59 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun applyActionInternal(action: LegalAction) {
         val state = currentGame ?: return
+        if (moveAnimationJob?.isActive == true) return
+        if (_uiState.value.debug.active) {
+            commitAction(state, action)
+            return
+        }
+        val path = MovePath.cells(state.activePlayer.color, action.fromProgress, action.toProgress)
+        if (path.isEmpty()) {
+            commitAction(state, action)
+            return
+        }
+        val trail = MoveTrail(
+            playerColor = state.activePlayer.color,
+            pieceKeys = action.targetPieceKeys,
+            cells = path,
+            visibleSteps = 1,
+            face = action.face,
+        )
+        _uiState.update {
+            it.copy(
+                moveTrail = trail,
+                canRoll = false,
+                autoApplyPending = false,
+                selectedTokenId = null,
+            )
+        }
+        moveAnimationJob = viewModelScope.launch {
+            for (index in path.indices) {
+                if (currentGame != state) return@launch
+                _uiState.update {
+                    it.copy(moveTrail = it.moveTrail?.copy(visibleSteps = index + 1))
+                }
+                delay(if (path.size == 1) 90 else 140)
+            }
+            if (currentGame != state) return@launch
+            _uiState.update { it.copy(moveTrail = null) }
+            commitAction(state, action)
+            moveAnimationJob = null
+        }
+    }
+
+    private fun commitAction(state: GameState, action: LegalAction) {
         when (val transition = engine.applyAction(state, action)) {
             is Transition.Rejected -> setHint(transition.reason)
-            is Transition.Applied -> updateGame(transition.state)
+            is Transition.Applied -> {
+                showDestroyed(DestroyedValueDetector.detect(state, transition.state, action.tokenId))
+                updateGame(transition.state)
+            }
         }
     }
 
     private fun maybeAutoApply(state: GameState, actions: List<LegalAction>) {
         if (_uiState.value.debug.active) return
+        if (_uiState.value.moveTrail != null) return
         if (actions.size != 1) return
         if (state.phase != GamePhase.PLAYING) return
         if (state.turn.tokens.isEmpty()) return
@@ -572,6 +633,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun showDestroyed(values: DestroyedDiceValues?) {
+        if (values == null) return
+        destroyedJob?.cancel()
+        _uiState.update {
+            it.copy(
+                destroyedValues = values.faces,
+                destroyedForPlayerId = values.playerId,
+            )
+        }
+        destroyedJob = viewModelScope.launch {
+            delay(3_500)
+            _uiState.update { it.copy(destroyedValues = emptyList(), destroyedForPlayerId = null) }
+        }
+    }
+
     private fun persist(state: GameState) {
         if (_uiState.value.debug.active) return
         saveQueue.save(state)
@@ -591,6 +667,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         autoJob?.cancel()
+        destroyedJob?.cancel()
+        moveAnimationJob?.cancel()
         saveQueue.close()
         super.onCleared()
     }

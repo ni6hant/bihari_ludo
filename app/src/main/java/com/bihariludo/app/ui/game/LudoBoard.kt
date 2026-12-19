@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bihariludo.app.ui.MoveTrail
 import com.bihariludo.app.ui.theme.displayName
 import com.bihariludo.app.ui.theme.ludoColor
 import com.bihariludo.engine.BoardCell
@@ -59,6 +60,8 @@ fun LudoBoard(
     selectedTokenId: Int?,
     onPieceTapped: (PieceKey) -> Unit,
     modifier: Modifier = Modifier,
+    moveTrail: MoveTrail? = null,
+    baseConsole: @Composable (com.bihariludo.engine.PlayerColor, Modifier) -> Unit = { _, _ -> },
 ) {
     val dark = isSystemInDarkTheme()
     val surface = MaterialTheme.colorScheme.surface
@@ -71,7 +74,7 @@ fun LudoBoard(
     } else {
         legalActions.filter { it.tokenId == selectedTokenId }
     }
-    val tokens = boardTokens(state, highlightedActions)
+    val tokens = boardTokens(state, highlightedActions, moveTrail)
 
     BoxWithConstraints(modifier) {
         val side = if (maxWidth < maxHeight) maxWidth else maxHeight
@@ -80,6 +83,7 @@ fun LudoBoard(
             Canvas(Modifier.matchParentSize()) {
                 drawBoard(
                     activeColors = activeColors,
+                    activeColor = state.activePlayer.color,
                     dark = dark,
                     surface = surface,
                     surfaceVariant = surfaceVariant,
@@ -92,7 +96,9 @@ fun LudoBoard(
                     compareBy({ it.owner.ordinal }, { it.isBase }, { it.primary.pieceIndex }),
                 )
                 val allHome = sorted.all { it.isHome }
+                val allGhost = sorted.all { it.isGhost }
                 val tokenSize = when {
+                    allGhost -> cell * 0.62f
                     allHome && sorted.size == 1 -> cell * 0.58f
                     allHome && sorted.size == 2 -> cell * 0.52f
                     allHome && sorted.size == 3 -> cell * 0.46f
@@ -111,10 +117,22 @@ fun LudoBoard(
                             .offset(x = left, y = top)
                             .size(tokenSize),
                     ) {
-                        PieceToken(token = token, onClick = { onPieceTapped(token.primary) })
+                        PieceToken(
+                            token = token,
+                            active = token.isGhost || token.owner == state.activePlayer.color,
+                            onClick = { onPieceTapped(token.primary) },
+                        )
                     }
                 }
             }
+            val activeColor = state.activePlayer.color
+            val origin = BoardTopology.baseOrigin(activeColor)
+            baseConsole(
+                activeColor,
+                Modifier
+                    .offset(x = cell * (origin.col + 1), y = cell * (origin.row + 1))
+                    .size(cell * 4),
+            )
         }
     }
 }

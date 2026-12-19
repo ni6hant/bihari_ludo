@@ -1,10 +1,12 @@
 package com.bihariludo.app.ui
 
+import com.bihariludo.engine.BoardCell
 import com.bihariludo.engine.BoardTopology
 import com.bihariludo.engine.DiceProfile
 import com.bihariludo.engine.GameState
 import com.bihariludo.engine.HiddenRole
 import com.bihariludo.engine.LegalAction
+import com.bihariludo.engine.PieceKey
 import com.bihariludo.engine.PlayerColor
 import com.bihariludo.engine.RuleSettings
 
@@ -47,6 +49,14 @@ data class PlayerRollStats(
     val voided: Int,
 )
 
+data class MoveTrail(
+    val playerColor: PlayerColor,
+    val pieceKeys: Set<PieceKey>,
+    val cells: List<BoardCell>,
+    val visibleSteps: Int,
+    val face: Int,
+)
+
 data class DebugUiState(
     val menuOpen: Boolean = false,
     val active: Boolean = false,
@@ -85,6 +95,9 @@ data class GameUiState(
     val resumePrompt: ResumePrompt? = null,
     val summary: GameSummary? = null,
     val debug: DebugUiState = DebugUiState(),
+    val destroyedValues: List<Int> = emptyList(),
+    val destroyedForPlayerId: Int? = null,
+    val moveTrail: MoveTrail? = null,
 )
 
 val DiceProfile.shortLabel: String

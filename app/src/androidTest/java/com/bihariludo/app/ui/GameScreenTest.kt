@@ -37,17 +37,17 @@ class GameScreenTest {
     private val engine = GameEngine()
 
     @Test
-    fun shakingOverTheBoardDispatchesOneRoll() {
+    fun shakingTheBaseDieDispatchesOneRoll() {
         var rolled: GestureFeatures? = null
         showGame(
             state = initialState(),
             canRoll = true,
             onRoll = { rolled = it },
         )
-        compose.onNodeWithTag("board_gesture_area").performTouchInput {
+        compose.onNodeWithTag("base_dice").performTouchInput {
             swipe(
-                start = Offset(center.x - 120f, center.y),
-                end = Offset(center.x + 120f, center.y),
+                start = Offset(center.x - 50f, center.y - 20f),
+                end = Offset(center.x + 80f, center.y + 20f),
                 durationMillis = 180,
             )
         }
@@ -56,17 +56,17 @@ class GameScreenTest {
     }
 
     @Test
-    fun boardShakeWorksForABottomSeatPlayer() {
+    fun baseDieShakeWorksForABottomSeatPlayer() {
         var rolled: GestureFeatures? = null
         showGame(
             state = initialState(listOf(PlayerColor.BLUE, PlayerColor.GREEN)),
             canRoll = true,
             onRoll = { rolled = it },
         )
-        compose.onNodeWithTag("board_gesture_area").performTouchInput {
+        compose.onNodeWithTag("base_dice").performTouchInput {
             swipe(
-                start = Offset(center.x - 120f, center.y),
-                end = Offset(center.x + 120f, center.y),
+                start = Offset(center.x - 50f, center.y - 20f),
+                end = Offset(center.x + 80f, center.y + 20f),
                 durationMillis = 180,
             )
         }

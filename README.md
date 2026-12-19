@@ -12,22 +12,23 @@ The project started from the specification package in this repository. The Andro
 - Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
 - Versioned local game persistence with engine validation and corrupt-snapshot preservation.
 - Verified on the connected Xiaomi M2101K6P (Android API 36) during development.
-- Latest verification: **42 engine tests, 26 app JVM tests, 8 connected UI tests — 76 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
+- Latest verification: **42 engine tests, 35 app JVM tests, 8 connected UI tests - 85 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
 
 ## Features
 
-- 2–4 local players with distinct board colours; colour names are the player identities. Three-player setup offers the RBY, RBG and RYG colour combinations.
+- 2-4 local players with distinct board colours; colour names are the player identities. Player 1 is Red, 2 players are Red+Yellow, 3 players are RBY only, and 4 players use all colours.
 - Fixed board turn order: **Red → Blue → Yellow → Green**.
 - Double/triple/quadruple stacks, divisible-value movement, rank blocking, exact landing, stamp capture and configurable lower-rank passing.
 - Three consecutive sixes with transactional rollback of moves, captures, home arrivals and queued bonuses.
 - Chained dice values with manual allocation; the ViewModel auto-applies only when exactly one legal action exists.
 - Home-ee and Cut-tee bonus queues, retaining sequence values when earned with a six. A stacked formation cutting another stack earns a double Cut-tee.
 - Optional killer freeze for the remainder of the turn and bonus runs.
-- One-time opening privilege: three individual attempts, permanently consumed and never reset.
+- Three opening rolls each turn while every gotti is still in the yard.
 - Hard base-entry rule: only a 6 brings a gotti out; that 6 is consumed and does not also move the piece six.
 - Four dice profiles: Balanced (default), Red Six, Red One and Hidden Advantage.
-- Shake/drag gestures over the whole board, with a die overlay that tumbles and settles, motion-linked rattle audio and optional haptics.
-- Turn controls follow each player's seat around the phone, with values kept beside their colour and oriented toward their side.
+- Shake/drag only from the active player's base die square; the released die tumbles out over the board and settles, with motion-linked rattle audio and optional haptics.
+- Turn controls sit in the active player's base yard, oriented toward their seat, with earned values in the same square.
+- Accepted moves step gotti-by-gotti around the board; non-active colours fade, the active home yard gets a white highlight, and unusable values are shown in red.
 - Home gottis render individually in the centre home triangles; player badges do not show a numeric home counter.
 - Vector pictograms accompany rule toggles, player-count choices, sound/haptics options and the start action.
 - Sound/haptics toggles and volume, respecting device capabilities.

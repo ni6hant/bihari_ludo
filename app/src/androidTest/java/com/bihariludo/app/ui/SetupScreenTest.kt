@@ -2,13 +2,13 @@ package com.bihariludo.app.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bihariludo.app.ui.setup.SetupScreen
 import com.bihariludo.app.ui.theme.BihariLudoTheme
-import com.bihariludo.engine.PlayerColor
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -27,8 +27,6 @@ class SetupScreenTest {
                 SetupScreen(
                     state = GameUiState(),
                     onPlayerCountChange = { requestedCount = it },
-                    onPlayerColorChange = { _, _ -> },
-                    onColorPreset = {},
                     onSettingsChange = {},
                     onSoundChange = {},
                     onHapticsChange = {},
@@ -45,8 +43,7 @@ class SetupScreenTest {
     }
 
     @Test
-    fun threePlayerPaletteDispatchesTheSelectedColours() {
-        var requestedColors: List<PlayerColor>? = null
+    fun threePlayerSetupShowsOnlyTheRbyColours() {
         compose.setContent {
             BihariLudoTheme {
                 SetupScreen(
@@ -54,8 +51,6 @@ class SetupScreenTest {
                         setup = SetupState(playerCount = 3, players = defaultPlayers(3)),
                     ),
                     onPlayerCountChange = {},
-                    onPlayerColorChange = { _, _ -> },
-                    onColorPreset = { requestedColors = it },
                     onSettingsChange = {},
                     onSoundChange = {},
                     onHapticsChange = {},
@@ -64,10 +59,9 @@ class SetupScreenTest {
                 )
             }
         }
-        compose.onNodeWithText("Choose the three colours").assertIsDisplayed()
-        compose.onNodeWithText("RBG").performClick()
-        compose.runOnIdle {
-            assertEquals(listOf(PlayerColor.RED, PlayerColor.BLUE, PlayerColor.GREEN), requestedColors)
-        }
+        compose.onNodeWithTag("player_color_RED").assertExists()
+        compose.onNodeWithTag("player_color_BLUE").assertExists()
+        compose.onNodeWithTag("player_color_YELLOW").assertExists()
+        compose.onNodeWithTag("player_color_GREEN").assertDoesNotExist()
     }
 }
