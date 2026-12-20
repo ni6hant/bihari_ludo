@@ -2,6 +2,8 @@
 
 Native Android implementation of Ludo with configurable Bihari-style rules, local pass-and-play for 2–4 players, and gesture-driven dice that roll across the board.
 
+Bihari Ludo is **open source**. The source code is available at [github.com/ni6hant/bihari_ludo](https://github.com/ni6hant/bihari_ludo).
+
 The project started from the specification package in this repository. The Android application is now implemented alongside it; `SRS.md` remains the authoritative requirements document.
 
 ## Status
