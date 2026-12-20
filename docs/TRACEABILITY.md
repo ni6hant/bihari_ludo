@@ -1,6 +1,6 @@
 # Requirement Traceability
 
-Status values: **Implemented and verified**, **Implemented but not yet verified**, **Not implemented**, **Blocked**, **Deferred**. Evidence was produced on Windows 10 with JDK 21, Gradle 8.11.1 and a Xiaomi M2101K6P on Android API 36. Latest recorded run: **70 engine tests, 51 app JVM tests, 12 connected UI tests; 133 total, 0 failures**.
+Status values: **Implemented and verified**, **Implemented but not yet verified**, **Not implemented**, **Blocked**, **Deferred**. Evidence was produced on Windows 10 with JDK 21, Gradle 8.11.1 and a Xiaomi M2101K6P on Android API 36. Latest recorded run: **72 engine tests, 56 app JVM tests, 14 connected UI tests; 142 total, 0 failures**.
 
 ## Functional requirements
 
@@ -21,7 +21,7 @@ Status values: **Implemented and verified**, **Implemented but not yet verified*
 | FR-013 Opening attempts | `ThreeIndividualOpeningAttempts` (eligible only until the opening six), `TurnManager` | `SixOpeningBonusTest` three tries until first exit, six consumes them for good; `CorrectionRound2Test.eliminatedBackToBaseGetsOnlyOneRollNotOpeningThree` | Implemented and verified |
 | FR-014 Piece interaction/feedback | `LudoBoard`, `BoardTokens` highlight levels, `BaseDiceConsole` (wider pickup), `DiceValueChip` (number-only, underlined previews), legal-action highlighting, per-colour direction arrows (diagonal ring turn + curved home-lane turn), blocked-path overlay, step taps, home-gotti clustering, kill/death badge counters | `GameScreenTest` piece tap/drag, number-only preview, celebration and notice semantics; `BlockedPathDetectorTest` including a locked home gotti (no crash); `BoardTokensHighlightTest`; `BoardAndSetupTest.cornerTurnArrows...`; manual rendering on device | Implemented and verified |
 | FR-015 Explicit deterministic state | `GameState`, `TurnState`, `Transition`, validation | `ManualAllocationAndDeterminismTest`, `FullGameSimulationTest`, `GameSnapshotCodecTest` | Implemented and verified |
-| FR-016 Completion/post-game disclosure | Win detection, `GameSummaryFactory`, `SummaryScreen` | `MovementAndStackTest.allPiecesHomeEndsGame`, `FullGameSimulationTest`, `SummaryScreenTest`, `GameSummaryFactoryTest` | Implemented and verified |
+| FR-016 Completion/post-game disclosure | Finish detection, `GameState.ranking`, `GameSummaryFactory` placements, `SummaryScreen` standings | `MovementAndStackTest` (play continues for 4 players, ends for 2, ranking order fills in and the last unfinished player comes last), `FullGameSimulationTest`, `SummaryScreenTest`, `GameSummaryFactoryTest` placements | Implemented and verified |
 | FR-017 Audio/haptics/accessibility controls | `DiceAudioController`, `AppPreferences`, semantics, toggles | Device shake smoke with no crash; controls visible; no audio-latency measurement; see NFR-011 limitation | Implemented and verified |
 | FR-018 Preferences/recovery | `AppPreferences`, `GameRepository`, `GameSnapshotCodec`, resume dialog | `GameSnapshotCodecTest`; manual save, force-stop, relaunch and resume on device | Implemented and verified |
 

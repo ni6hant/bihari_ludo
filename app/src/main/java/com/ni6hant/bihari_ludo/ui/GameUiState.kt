@@ -113,6 +113,12 @@ data class DebugUiState(
     val hiddenRoles: List<HiddenDisclosure> = emptyList(),
 )
 
+data class Placement(
+    val rank: Int,
+    val name: String,
+    val color: PlayerColor,
+)
+
 data class GameSummary(
     val winnerName: String,
     val winnerColor: PlayerColor,
@@ -123,6 +129,8 @@ data class GameSummary(
     val voidedRolls: Int,
     val faceCounts: List<Int>,
     val playerRolls: List<PlayerRollStats>,
+    /** Finishing order: winner first, last player who never got all gottis in last. */
+    val placements: List<Placement> = emptyList(),
 )
 
 data class GameUiState(

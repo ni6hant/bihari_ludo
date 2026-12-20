@@ -114,6 +114,34 @@ fun SummaryScreen(
             }
         }
 
+        if (summary.placements.size > 1) {
+            SectionCard("Final standings", "First to bring all four gottis in wins; the last one in comes last") {
+                summary.placements.forEach { placement ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "#${placement.rank}",
+                            Modifier.width(34.dp),
+                            fontWeight = FontWeight.Black,
+                            color = if (placement.rank == 1) winnerColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Box(
+                            Modifier
+                                .size(12.dp)
+                                .clip(CircleShape)
+                                .background(placement.color.ludoColor(dark)),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            placement.name,
+                            Modifier.weight(1f),
+                            fontWeight = if (placement.rank == 1) FontWeight.Bold else FontWeight.Medium,
+                        )
+                        if (placement.rank == 1) Text("Winner", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+
         if (summary.hiddenProfileUsed) {
             SectionCard("Hidden Advantage revealed", "Only shown after the game") {
                 if (summary.hiddenDisclosure.isEmpty()) {

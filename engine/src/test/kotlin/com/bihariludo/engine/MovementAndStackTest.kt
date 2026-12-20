@@ -98,8 +98,25 @@ class MovementAndStackTest {
     }
 
     @Test
-    fun allPiecesHomeEndsGame() {
+    fun finishingPlayerKeepsGameGoingUntilOneIsLeft() {
         var state = newTestState().startTurn(0).withPieces(
+            Placement(0, 0, 56),
+            Placement(0, 1, 56),
+            Placement(0, 2, 56),
+            Placement(0, 3, 55),
+        )
+        state = state.roll(1)
+        state = state.apply(state.actions().single())
+        // Four players: the first finisher is ranked #1 but the game goes on.
+        assertEquals(GamePhase.PLAYING, state.phase)
+        assertEquals(listOf(0), state.ranking)
+        assertEquals(1, state.activePlayerId)
+        assertTrue(state.validate())
+    }
+
+    @Test
+    fun twoPlayerGameEndsWhenOneFinishesAndTheOtherIsLast() {
+        var state = newTestState(playerCount = 2).startTurn(0).withPieces(
             Placement(0, 0, 56),
             Placement(0, 1, 56),
             Placement(0, 2, 56),
@@ -109,7 +126,48 @@ class MovementAndStackTest {
         state = state.apply(state.actions().single())
         assertEquals(GamePhase.GAME_OVER, state.phase)
         assertEquals(0, state.winnerPlayerId)
+        assertEquals(listOf(0, 1), state.ranking)
         assertEquals(TurnPhase.GAME_OVER, state.turn.phase)
+        assertTrue(state.validate())
+    }
+
+    @Test
+    fun rankingsFillInOrderAndTheLastUnfinishedPlayerComesLast() {
+        var state = newTestState().startTurn(0).withPieces(
+            Placement(0, 0, 56),
+            Placement(0, 1, 56),
+            Placement(0, 2, 56),
+            Placement(0, 3, 55),
+        )
+        state = state.roll(1)
+        state = state.apply(state.actions().single())
+        assertEquals(listOf(0), state.ranking)
+        assertEquals(1, state.activePlayerId)
+
+        for (expected in listOf(1, 2)) {
+            state = state.copy(
+                players = state.players.map { player ->
+                    if (player.id != expected) player else player.copy(
+                        pieces = player.pieces.map { piece ->
+                            if (piece.index == 0) {
+                                piece.copy(status = PieceStatus.HOME_PATH, progress = 55)
+                            } else {
+                                piece.copy(status = PieceStatus.HOME, progress = BoardTopology.HOME_PROGRESS)
+                            }
+                        },
+                    )
+                },
+            )
+            state = state.roll(1)
+            state = state.apply(
+                state.actions().single { PieceKey(expected, 0) in it.targetPieceKeys },
+            )
+            assertEquals((0..expected).toList(), state.ranking.take(expected + 1))
+        }
+        // Only player 3 was left, so the game is over and they come last.
+        assertEquals(GamePhase.GAME_OVER, state.phase)
+        assertEquals(listOf(0, 1, 2, 3), state.ranking)
+        assertEquals(0, state.winnerPlayerId)
         assertTrue(state.validate())
     }
 

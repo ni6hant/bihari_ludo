@@ -4,7 +4,7 @@ package com.bihariludo.engine
 internal object GameStateValidator {
     fun validate(state: GameState): List<String> {
         val errors = mutableListOf<String>()
-        if (state.stateVersion != 4) errors += "Unsupported state version ${state.stateVersion}"
+        if (state.stateVersion != 5) errors += "Unsupported state version ${state.stateVersion}"
         if (state.players.size !in 2..4) errors += "Player count must be 2..4"
         if (state.players.map { it.id }.distinct().size != state.players.size) errors += "Duplicate player ids"
         if (state.players.map { it.color }.distinct().size != state.players.size) errors += "Duplicate player colours"
@@ -83,12 +83,32 @@ internal object GameStateValidator {
             errors += "Hidden assignment exists for a non-hidden profile"
         }
 
+        if (state.ranking.distinct().size != state.ranking.size) errors += "Duplicate ranking entries"
+        if (state.ranking.any { id -> state.players.none { it.id == id } }) {
+            errors += "Ranking references an unknown player"
+        }
+        state.ranking.forEachIndexed { index, id ->
+            val isLastPlace = state.phase == GamePhase.GAME_OVER && index == state.ranking.lastIndex
+            if (!isLastPlace && state.player(id).pieces.any { it.status != PieceStatus.HOME }) {
+                errors += "Ranked player $id has not finished"
+            }
+        }
+        if (state.phase == GamePhase.PLAYING && state.activePlayerId in state.ranking) {
+            errors += "Active player has already finished"
+        }
+
         if (state.phase == GamePhase.GAME_OVER) {
             val winner = state.winnerPlayerId
             if (winner == null || state.players.none { it.id == winner }) {
                 errors += "Finished game has no valid winner"
             } else if (state.player(winner).pieces.any { it.status != PieceStatus.HOME }) {
                 errors += "Winner has not brought every piece home"
+            }
+            if (state.ranking.sorted() != state.players.map { it.id }.sorted()) {
+                errors += "Finished game ranking does not cover every player"
+            }
+            if (winner != null && state.ranking.firstOrNull() != winner) {
+                errors += "Winner is not the first place"
             }
         } else if (state.winnerPlayerId != null) {
             errors += "Winner set while game is still playing"

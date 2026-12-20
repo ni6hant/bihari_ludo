@@ -182,7 +182,7 @@ data class DiceRollRecord(
 )
 
 data class GameState(
-    val stateVersion: Int = 4,
+    val stateVersion: Int = 5,
     val gameId: String,
     val createdAtEpochMillis: Long,
     val players: List<PlayerState>,
@@ -193,6 +193,12 @@ data class GameState(
     val hiddenAssignment: HiddenAssignment? = null,
     val phase: GamePhase = GamePhase.PLAYING,
     val winnerPlayerId: Int? = null,
+    /**
+     * Player ids in finishing order. The first entry is the winner; the last
+     * unfinished player is appended last when the game ends. Empty while no
+     * one has finished.
+     */
+    val ranking: List<Int> = emptyList(),
     val eventSequence: Int = 0,
     val events: List<GameEventRecord> = emptyList(),
     val rollHistory: List<DiceRollRecord> = emptyList(),
@@ -201,6 +207,8 @@ data class GameState(
         get() = players.first { it.id == activePlayerId }
 
     fun player(id: Int): PlayerState = players.first { it.id == id }
+
+    fun rankOf(playerId: Int): Int? = ranking.indexOf(playerId).takeIf { it >= 0 }?.plus(1)
 }
 
 data class PlayerConfig(val name: String, val color: PlayerColor)

@@ -47,6 +47,10 @@ object GameSummaryFactory {
             voidedRolls = state.rollHistory.count { it.voidedByThreeSixes },
             faceCounts = faceCounts,
             playerRolls = playerRolls,
+            placements = state.ranking.mapIndexed { index, id ->
+                val player = state.player(id)
+                Placement(index + 1, player.name, player.color)
+            },
         )
     }
 }

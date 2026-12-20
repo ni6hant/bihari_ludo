@@ -21,7 +21,18 @@ internal class TurnManager(
         // is the only path that calls consumeOpeningPrivilege.
         var players = state.players
         val currentIndex = players.indexOfFirst { it.id == state.turn.playerId }
-        val next = players[(currentIndex + 1) % players.size]
+        // Skip players who already finished (ranked) and are waiting for the
+        // remaining places to be decided.
+        var next = players.first { it.id !in state.ranking }
+        if (currentIndex >= 0) {
+            for (offset in 1..players.size) {
+                val candidate = players[(currentIndex + offset) % players.size]
+                if (candidate.id !in state.ranking) {
+                    next = candidate
+                    break
+                }
+            }
+        }
         val opening = openingPolicy.isEligible(next)
         val attempts = if (opening) openingPolicy.attemptCount else 0
         val message = "${next.name}'s turn" + if (opening) " - three opening attempts" else ""

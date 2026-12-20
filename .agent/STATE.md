@@ -5,7 +5,7 @@
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
 - Latest signed release: versionCode 13, versionName 1.9.3 (production); AAB and APK produced and signature-verified.
-- Latest tests: engine 70/70, app JVM 51/51, connected Android UI 12/12. Total 133 tests, 0 failures.
+- Latest tests: engine 72/72, app JVM 56/56, connected Android UI 14/14. Total 142 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
@@ -20,7 +20,7 @@
 - Milestone 4: four dice profiles with provisional documented weights, hidden assignment factory, entropy boundary, gesture normalization and outcome provider.
 - Milestone 5: generated preloaded rattle WAV, SoundPool controller, base-die shake gesture, die overlay animation, haptics and preferences.
 - Milestone 6: setup screen, board renderer, base-console controls, manual dice allocation (no auto-apply), rules dialog and turn UI.
-- Milestone 7: versioned V4 snapshot repository, validation, corruption preservation, resume/discard and post-game summary with hidden disclosure.
+- Milestone 7: versioned V5 snapshot repository, validation, corruption preservation, resume/discard and post-game summary with hidden disclosure and final standings.
 - Milestone 8: API 36 device validation, save/force-stop/resume, process-death persistence, 4-player order/layout inspection, connected Compose tests.
 - Latest refinements:
   - Board colours/turn order Red → Blue → Yellow → Green; seats Red left, Blue bottom, Yellow right, Green top.
@@ -48,7 +48,7 @@
   - 2026 fifth correction round (versionCode 9 / 1.8.0): new **Use every roll** option (ON by default) forfeits the rest of the turn when an earned value has no legal move (earlier moves stand; earned Home-ee/Cut-tee still settle); six sequences roll completely and values are allocated in any order (6, 6, 4); a run auto-applies only when every legal allocation is identical; underlined value numbers; kill/death counters on player badges; home gottis are locked winners; the home lane breaks stacks; fixed a crash when assigning a value to a gotti already home.
   - Home geometry corrected: the home lane is five squares (progress 51..55) and home is progress 56 at the centre marker, so a gotti three boxes from home needs exactly a 3 (previously six lane squares with two boxes drawn inside the triangle, which needed a 4). State version bumped to 4 (`BIHARI_LUDO_STATE_V4`) because progress values changed. Demonstrated on the phone: a Red gotti at home lane 3 went home with a 3 and started its Home-ee run.
   - 2026 sixth round (versionCode 10 / 1.9.0): a rolled 6 locks allocation completely (`legalActions` is empty while `consecutiveSixes > 0`) - the player must keep rolling until a non-6 ends the chain or the third six voids the turn, then assign every accumulated value in any order; the UI shows "Six! Roll again before using any value."
-  - Winning home fanfare (no version change): a gotti reaching home plays the home chime, and the final winning gotti plays it on the summary screen (previously the game screen was replaced in the same frame, so the last gotti was silent). SummaryScreen now takes soundEnabled/volume.
+  - Rank system (no version change): play continues after the first winner; finishers are recorded in `GameState.ranking` (winner first), turns skip them, badges show their place, and the last unfinished player is ranked last when only one remains. Summary shows final standings. State version bumped to 5 (`BIHARI_LUDO_STATE_V5`) for the new field.\n  - Winning home fanfare (no version change): a gotti reaching home plays the home chime, and the final winning gotti plays it on the summary screen (previously the game screen was replaced in the same frame, so the last gotti was silent). SummaryScreen now takes soundEnabled/volume.
   - Faded last-roll reminder (no version change): when a roll ends with no value to run and the turn passes, the rolled die face and value chip stay faded in the roller's base for ~3s (`FadedLastRoll`); connected test `fadedLastRollShowsInTheRollersBase`.
   - Single-value tap allocation (no version change): with exactly one earned value, tapping any gotti that can use it moves it, even when several identical targets exist (`TapAllocation`, unit-tested).
   - Edge-swipe protection (no version change): board registered with `Modifier.systemGestureExclusion()`; header lock (default on) turns back into a "Swipe twice for back button" toast, with the leave dialog on the second back within 2s. Home/recent gesture is system-owned and cannot be disabled. Connected test `backGestureLockToggles` added.
@@ -90,10 +90,10 @@
 - Commands:
   - `.\gradlew.bat --offline :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest`
   - `.\gradlew.bat --offline :app:connectedDebugAndroidTest`
-- Results: BUILD SUCCESSFUL; engine 70, app JVM 51, connected UI 12; all passed.
+- Results: BUILD SUCCESSFUL; engine 72, app JVM 56, connected UI 14; all passed.
 - Full gameplay on device: an automated adb run played a complete 2-player game on the API 36 device - 186 rolls (Red 97 / 12 sixes, Yellow 89 / 16 sixes), 0 voided by three sixes, ending on the summary "Red wins!" with no crash or stuck state. The device USB link dropped once mid-game and the saved in-memory game was resumed after reconnect. Automation script: `tools/playthrough.ps1`.
 - Device: installed/launched on API 36; base-console die and value flow inspected; six entry placed the gotti on spawn without advancing six; per-colour direction arrows (no per-square chevrons), held last-roll face and rotated home triangles inspected; rules dialog; save/resume across force-stop; no fatal/SoundPool errors. Connected run required uninstalling a release-signed build left on the device (signature mismatch blocks reinstall of the debug build).
 - Release build check: the signed release APK shows no Debug entry on setup or in-game (the debug sandbox is `BuildConfig.DEBUG`-gated only).
 - Privacy: aapt2 shows no network permission.
 - Release signing: `apksigner verify` reports a valid APK Signature Scheme v2 signature; `jarsigner -verify` reports the AAB jar verified. Keystore material and passwords remain local and git-ignored.
-- State version: 4 (`BIHARI_LUDO_STATE_V4`); older snapshots are refused and preserved for diagnosis.
+- State version: 5 (`BIHARI_LUDO_STATE_V5`); older snapshots are refused and preserved for diagnosis.

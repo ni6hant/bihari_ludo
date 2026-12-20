@@ -121,7 +121,7 @@ Maintain a table or machine-readable checklist mapping FR/NFR/SEC IDs to impleme
 | 4 Dice profiles/gesture pipeline | Complete | Four profiles, hidden assignment, seeded outcome and gesture tests |
 | 5 Audio/haptics/dice UX | Complete | SoundPool rattle/tap/knife/home sounds, lifecycle stop/release, base-die gesture, held settled face, board die overlay |
 | 6 Game UI/manual allocation | Complete | Setup, seat-oriented base console, board with per-colour direction arrows, large draggable value chips (any order), blocked-path overlay, centre celebrations, manual-only allocation (no auto-apply, no re-roll while values wait), rules dialog |
-| 7 Persistence/lifecycle/summary | Complete | V4 snapshot, corruption handling, resume/discard, hidden summary |
+| 7 Persistence/lifecycle/summary | Complete | V5 snapshot, corruption handling, resume/discard, hidden summary, final standings |
 | 8 Integration/device/hardening | Complete | API 36 install/run, process-death resume, Compose UI tests including drag-to-gotti |
 | 9 Final verification/checkpoint | Complete | Documentation and local Git checkpoints; no critical defect known |
 | 10 Play Store correction round + signed release | Complete | Divided stack movement, star/final-five stack breaking, optional-6 and Yellow 6-6-4 regressions, signed APK/AAB at versionCode 3 / 1.2.0 |
@@ -139,4 +139,4 @@ Latest verification commands:
 .\gradlew.bat --offline :app:assembleRelease :app:bundleRelease
 ```
 
-Latest recorded result: **133 tests, 0 failures** (70 engine, 51 app JVM, 12 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).
+Latest recorded result: **142 tests, 0 failures** (72 engine, 56 app JVM, 14 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).

@@ -203,14 +203,40 @@ class GameEngine(
 
         val finished = current.player(player.id)
         if (finished.pieces.all { it.status == PieceStatus.HOME }) {
-            val won = current.copy(
-                phase = GamePhase.GAME_OVER,
-                winnerPlayerId = finished.id,
-                turn = current.turn.copy(phase = TurnPhase.GAME_OVER, message = "${finished.name} wins!"),
-            )
-            return Transition.Applied(appendEvent(won, GameEventType.GAME_OVER, finished.id, "${finished.name} wins!"))
+            current = recordFinish(current, finished)
+            if (current.phase == GamePhase.GAME_OVER) return Transition.Applied(current)
+            // More than one player is still in: continue with the next one.
+            return Transition.Applied(turnManager.passTurn(current))
         }
         return Transition.Applied(turnManager.settleSequence(current, ::legalActions))
+    }
+
+    /**
+     * Adds a player to the finishing order. The game ends once only one player
+     * is left; that player is ranked last. The first finisher is the winner.
+     */
+    private fun recordFinish(state: GameState, player: PlayerState): GameState {
+        if (player.id in state.ranking) return state
+        val ranking = state.ranking + player.id
+        val place = ranking.size
+        var current = state.copy(ranking = ranking)
+        current = appendEvent(
+            current,
+            GameEventType.INFO,
+            player.id,
+            "${player.name} finished #$place.",
+        )
+        val remaining = state.players.map { it.id }.filter { it !in ranking }
+        if (remaining.size > 1) return current
+        val finalRanking = ranking + remaining
+        val winner = state.player(finalRanking.first())
+        current = current.copy(
+            ranking = finalRanking,
+            phase = GamePhase.GAME_OVER,
+            winnerPlayerId = winner.id,
+            turn = current.turn.copy(phase = TurnPhase.GAME_OVER, message = "${winner.name} wins!"),
+        )
+        return appendEvent(current, GameEventType.GAME_OVER, winner.id, "${winner.name} wins!")
     }
 
     fun validateState(state: GameState): List<String> = GameStateValidator.validate(state)

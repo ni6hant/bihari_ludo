@@ -14,7 +14,7 @@ The project started from the specification package in this repository. The Andro
 - Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
 - Versioned local game persistence with engine validation and corrupt-snapshot preservation.
 - Verified on the connected Xiaomi M2101K6P (Android API 36) during development.
-- Latest verification: **70 engine tests, 51 app JVM tests, 12 connected UI tests - 133 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
+- Latest verification: **72 engine tests, 56 app JVM tests, 14 connected UI tests - 142 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
 
 ## Features
 
@@ -37,7 +37,7 @@ The project started from the specification package in this repository. The Andro
 - Accepted moves step gotti-by-gotti around the board with a slight tap sound per square; non-active colours fade, the active home yard gets a white highlight, and unusable values are shown in red.
 - A blocked attempt draws a red line and cross on the blocking square with the reason; eliminations slide the gotti back to its base with a funny descending sound plus a centre slash animation and knife swoosh; home arrivals play a centre ring/check with a chime. Three sixes show a loud notice in the player's square with a distinct fail sound. Eliminated gottis return to their own base square.
 - Opening three-roll tries occur only until the first gotti ever leaves the yard; a player later eliminated back to base gets a single roll. Home-ee earned with a 6 is kept behind the six-continue roll and is never lost. A capture always earns exactly one Cut-tee bonus run.
-- Home gottis render individually in the centre home triangles and are locked winners: they can never be moved or targeted again. Player badges show small kill/death counters instead of a numeric home counter.
+- Rank system: the game continues after the first player brings all four gottis in. Each finisher takes the next place, the last player still unfinished comes last, and turns skip finished players. The summary lists the final standings. Home gottis are locked winners and can never be moved or targeted again. Player badges show small kill/death counters and a #place once finished.
 - Vector pictograms accompany rule toggles, player-count choices, sound/haptics options and the start action.
 - Sound/haptics toggles and volume, respecting device capabilities.
 - Resume/discard flow for an in-progress game; post-game hidden-assignment disclosure.

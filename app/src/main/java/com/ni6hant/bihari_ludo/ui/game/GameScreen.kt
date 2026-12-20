@@ -171,6 +171,7 @@ fun GameScreen(
                 PlayerBadge(
                     player = player,
                     active = player.id == game.activePlayerId,
+                    rank = game.rankOf(player.id),
                     destroyedFaces = if (state.destroyedForPlayerId == player.id) {
                         state.destroyedValues
                     } else {
@@ -312,6 +313,7 @@ private fun PlayerBadge(
     active: Boolean,
     destroyedFaces: List<Int>,
     modifier: Modifier = Modifier,
+    rank: Int? = null,
 ) {
     val dark = isSystemInDarkTheme()
     val color = player.color.ludoColor(dark)
@@ -350,6 +352,9 @@ private fun PlayerBadge(
                 if (active) {
                     Spacer(Modifier.width(4.dp))
                     Text("▶", fontSize = 8.sp, color = color)
+                } else if (rank != null) {
+                    Spacer(Modifier.width(4.dp))
+                    Text("#$rank", fontSize = 9.sp, fontWeight = FontWeight.Black, color = color)
                 }
             }
             Spacer(Modifier.height(3.dp))

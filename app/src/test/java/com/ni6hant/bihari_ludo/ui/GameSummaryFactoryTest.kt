@@ -32,6 +32,10 @@ class GameSummaryFactoryTest {
         assertEquals(2, summary.totalRolls)
         assertEquals(1, summary.voidedRolls)
         assertEquals(1, summary.faceCounts[5])
+        // Winner first, the player who never got all gottis in comes last.
+        assertEquals(listOf(1, 2), summary.placements.map { it.rank })
+        assertEquals(listOf("Red", "Blue"), summary.placements.map { it.name })
+        assertEquals(PlayerColor.RED, summary.placements.first().color)
     }
 
     @Test
@@ -74,6 +78,7 @@ class GameSummaryFactoryTest {
             activePlayerId = 0,
             phase = GamePhase.GAME_OVER,
             winnerPlayerId = 0,
+            ranking = listOf(0, 1),
             turn = started.turn.copy(phase = TurnPhase.GAME_OVER),
             rollHistory = listOf(
                 DiceRollRecord(1, 0, 6, DiceProfile.HIDDEN_ADVANTAGE, 0.5, 200, "a"),
