@@ -61,7 +61,8 @@ class AutoRunTest {
     }
 
     @Test
-    fun singleActionWaitsForThePlayer() {
-        assertNull(AutoRun.choose(listOf(action(keys = setOf(PieceKey(0, 0))))))
+    fun singleActionRunsAutomatically() {
+        val chosen = AutoRun.choose(listOf(action(keys = setOf(PieceKey(0, 0)))))
+        assertEquals(setOf(PieceKey(0, 0)), chosen?.targetPieceKeys)
     }
 }

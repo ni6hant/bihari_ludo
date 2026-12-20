@@ -198,8 +198,6 @@ internal fun DrawScope.drawBoard(
     val topRight = Offset(9f * cell, 6f * cell)
     val bottomRight = Offset(9f * cell, 9f * cell)
     val bottomLeft = Offset(6f * cell, 9f * cell)
-    // Very light home pads: gottis waiting in the centre must be easy to
-    // count, so the triangle is a pale pastel instead of competing with them.
     fun homeColor(color: PlayerColor): Color {
         val pale = androidx.compose.ui.graphics.lerp(color.ludoColor(dark), Color.White, 0.74f)
         return when {
@@ -208,10 +206,19 @@ internal fun DrawScope.drawBoard(
             else -> pale.copy(alpha = 0.55f)
         }
     }
-    drawTriangle(topLeft, topRight, center, homeColor(PlayerColor.YELLOW))
-    drawTriangle(topRight, bottomRight, center, homeColor(PlayerColor.BLUE))
-    drawTriangle(bottomRight, bottomLeft, center, homeColor(PlayerColor.RED))
-    drawTriangle(bottomLeft, topLeft, center, homeColor(PlayerColor.GREEN))
+    // One triangle per seat, picked from the arm direction, so no colour has
+    // its own drawing branch.
+    val corners = listOf(topLeft, topRight, bottomRight, bottomLeft)
+    BoardTopology.seats.forEach { seat ->
+        val direction = Offset(seat.homeMarker.col - 7f, seat.homeMarker.row - 7f)
+        val edge = corners.filter { corner ->
+            val offset = corner - center
+            offset.x * direction.x + offset.y * direction.y > 0f
+        }
+        if (edge.size == 2) {
+            drawTriangle(edge[0], edge[1], center, homeColor(seat.color))
+        }
+    }
     drawRect(
         color = outline.copy(alpha = 0.4f),
         topLeft = topLeft,

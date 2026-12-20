@@ -798,12 +798,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun maybeAutoRun() {
         if (_uiState.value.debug.active) return
         if (_uiState.value.moveTrail != null) return
+        // If another roll is possible, the player still has a choice (roll
+        // more or allocate), so never auto-run then.
+        if (_uiState.value.canRoll) return
         val action = AutoRun.choose(_uiState.value.legalActions) ?: return
         if (autoRunJob?.isActive == true) return
         autoRunJob = viewModelScope.launch {
             delay(400)
             autoRunJob = null
             if (_uiState.value.moveTrail != null) return@launch
+            if (_uiState.value.canRoll) return@launch
             if (_uiState.value.legalActions.contains(action)) applyActionInternal(action)
         }
     }

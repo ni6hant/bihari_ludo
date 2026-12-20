@@ -6,11 +6,16 @@ data class BoardCell(val row: Int, val col: Int)
 /**
  * Standard cross-shaped Ludo topology used by the app.
  *
- * The 52-cell ring runs in play order Red -> Blue -> Yellow -> Green on a
- * 15 x 15 board. Each player walks 51 ring cells (progress 0..50), then five
+ * Every colour is described by the same [Seat] blueprint, derived from its arm
+ * on the board: base corner, home-lane cells, centre marker and spawn index are
+ * all computed, never hand-written per colour. The 52-cell ring runs clockwise
+ * in play order; each player walks 51 ring cells (progress 0..50), then five
  * home-lane cells (51..55), then home (56). Start cells are spaced 13 cells apart
- * and are also safe cells, together with the cell eight steps after every start.
- * This is a documented board convention, not a Bihari-specific rule.
+ * and are safe, together with the cell eight steps after every start.
+ *
+ * The board is parameterised by [ring] and the per-colour seats, so another
+ * shape (for example a hexagon) only needs a new ring/grid definition and more
+ * seats - the rules engine itself has no four-colour assumptions.
  */
 object BoardTopology {
     const val GRID_SIZE = 15
@@ -25,6 +30,23 @@ object BoardTopology {
      */
     const val HOME_PROGRESS = 56
     const val PIECES_PER_PLAYER = 4
+
+    private const val CENTRE = 7
+
+    /** One colour's complete geometry. All colours use this exact shape. */
+    data class Seat(
+        val color: PlayerColor,
+        /** Arm index, clockwise from the bottom arm. */
+        val arm: Int,
+        val startIndex: Int,
+        val baseOrigin: BoardCell,
+        val homeLane: List<BoardCell>,
+        val homeMarker: BoardCell,
+    ) {
+        /** Ring index of the arm-tip square that turns into this home lane. */
+        val homeEntryRingIndex: Int get() = (startIndex + LAST_RING_PROGRESS) % RING_SIZE
+        val pakkiIndex: Int get() = (startIndex + 8) % RING_SIZE
+    }
 
     /** Fixed board turn order. Player seating is sorted into this order at game start. */
     val turnOrder: List<PlayerColor> = listOf(
@@ -51,31 +73,76 @@ object BoardTopology {
     /** Ring in clockwise movement order. Turn order is independent of movement direction. */
     val ring: List<BoardCell> = clockwiseCoordinates
 
-    init {
-        require(ring.size == RING_SIZE)
-        require(ring.distinct().size == RING_SIZE)
+    /** Arm direction from the centre, clockwise from the bottom arm. */
+    private val armDirections: List<BoardCell> = listOf(
+        BoardCell(1, 0), BoardCell(0, 1), BoardCell(-1, 0), BoardCell(0, -1),
+    )
+
+    /** Base-yard top-left corner for each arm, clockwise from the bottom arm. */
+    private val baseCorners: List<BoardCell> = listOf(
+        BoardCell(9, 0), BoardCell(9, 9), BoardCell(0, 9), BoardCell(0, 0),
+    )
+
+    /** Five lane cells running from the arm tip toward the centre. */
+    private fun laneFor(arm: Int): List<BoardCell> = when (arm % 4) {
+        0 -> (13 downTo 9).map { BoardCell(it, CENTRE) }
+        1 -> (13 downTo 9).map { BoardCell(CENTRE, it) }
+        2 -> (1..5).map { BoardCell(it, CENTRE) }
+        else -> (1..5).map { BoardCell(CENTRE, it) }
     }
 
     /**
-     * Starts are the spawn stars. Clockwise movement returns a piece to the home
-     * tip of its own arm, and every Pakki star is eight cells ahead.
+     * Every colour's seat, built by the same code path. The spawn index is
+     * derived from the lane: find the ring square next to the lane entrance
+     * (the arm tip, progress 50) and step back 50 ring cells.
      */
-    private val startIndices: Map<PlayerColor, Int> = mapOf(
-        PlayerColor.RED to 39,
-        PlayerColor.BLUE to 26,
-        PlayerColor.YELLOW to 13,
-        PlayerColor.GREEN to 0,
-    )
+    val seats: List<Seat> = turnOrder.mapIndexed { arm, color ->
+        val lane = laneFor(arm)
+        val entrance = lane.first()
+        // The entrance touches three ring squares (the arm's cross); the tip
+        // is the one on the lane's own axis (progress 50).
+        val vertical = entrance.col == CENTRE
+        val tipIndex = ring.indexOfFirst { cell ->
+            val adjacent = kotlin.math.abs(cell.row - entrance.row) +
+                kotlin.math.abs(cell.col - entrance.col) == 1
+            val onAxis = if (vertical) cell.col == CENTRE else cell.row == CENTRE
+            adjacent && onAxis
+        }
+        require(tipIndex >= 0) { "No ring tip next to $entrance" }
+        val start = ((tipIndex - LAST_RING_PROGRESS) % RING_SIZE + RING_SIZE) % RING_SIZE
+        val direction = armDirections[arm % armDirections.size]
+        Seat(
+            color = color,
+            arm = arm,
+            startIndex = start,
+            baseOrigin = baseCorners[arm % baseCorners.size],
+            homeLane = lane,
+            homeMarker = BoardCell(CENTRE + direction.row, CENTRE + direction.col),
+        )
+    }
+
+    private val seatByColor: Map<PlayerColor, Seat> = seats.associateBy { it.color }
+
+    fun seat(color: PlayerColor): Seat = seatByColor.getValue(color)
+
+    val seatCount: Int get() = seats.size
+
+    init {
+        require(ring.size == RING_SIZE)
+        require(ring.distinct().size == RING_SIZE)
+        require(seats.map { it.startIndex }.distinct().size == seats.size)
+        require(seats.map { it.baseOrigin }.distinct().size == seats.size)
+        require(seats.map { it.homeMarker }.distinct().size == seats.size)
+    }
 
     /** Safe/rest star eight cells clockwise from the home-spawn star. */
-    fun pakkiIndex(color: PlayerColor): Int =
-        (startIndex(color) + 8) % RING_SIZE
+    fun pakkiIndex(color: PlayerColor): Int = seat(color).pakkiIndex
 
-    val safeRingIndices: Set<Int> = turnOrder
-        .flatMap { color -> listOf(startIndex(color), pakkiIndex(color)) }
+    val safeRingIndices: Set<Int> = seats
+        .flatMap { seat -> listOf(seat.startIndex, seat.pakkiIndex) }
         .toSet()
 
-    fun startIndex(color: PlayerColor): Int = startIndices.getValue(color)
+    fun startIndex(color: PlayerColor): Int = seat(color).startIndex
 
     fun ringIndexFor(color: PlayerColor, progress: Int): Int? {
         if (progress !in 0..LAST_RING_PROGRESS) return null
@@ -86,12 +153,12 @@ object BoardTopology {
 
     /** Ring tip square each colour turns from into its home lane (progress 50). */
     fun homeEntryCell(color: PlayerColor): BoardCell =
-        ring[ringIndexFor(color, LAST_RING_PROGRESS)!!]
+        ring[seat(color).homeEntryRingIndex]
 
     /**
      * Ring index of the diagonal inner-corner turn closest to [color]'s base.
-     * The ring has exactly four diagonal transitions (one per base corner);
-     * this returns the cell just before the turn so the direction arrow can be
+     * The ring has exactly one diagonal transition per base corner; this
+     * returns the cell just before the turn so the direction arrow can be
      * drawn from [ring] of this index to the next ring cell.
      */
     fun cornerTurnIndex(color: PlayerColor): Int {
@@ -129,15 +196,10 @@ object BoardTopology {
 
     /**
      * Five cells leading from just inside the arm tip to the edge of the
-     * centre triangle (rows/cols 13..9 or 1..5). The centre marker cell is
-     * home itself, so no lane box sits inside the triangle.
+     * centre triangle. The centre marker cell is home itself, so no lane box
+     * sits inside the triangle.
      */
-    fun homeLane(color: PlayerColor): List<BoardCell> = when (color) {
-        PlayerColor.RED -> (13 downTo 9).map { BoardCell(it, 7) }
-        PlayerColor.BLUE -> (13 downTo 9).map { BoardCell(7, it) }
-        PlayerColor.YELLOW -> (1..5).map { BoardCell(it, 7) }
-        PlayerColor.GREEN -> (1..5).map { BoardCell(7, it) }
-    }
+    fun homeLane(color: PlayerColor): List<BoardCell> = seat(color).homeLane
 
     /**
      * Four yard slots used to show pieces that are still in the base. They sit
@@ -154,20 +216,10 @@ object BoardTopology {
         )
     }
 
-    fun baseOrigin(color: PlayerColor): BoardCell = when (color) {
-        PlayerColor.RED -> BoardCell(9, 0)
-        PlayerColor.BLUE -> BoardCell(9, 9)
-        PlayerColor.YELLOW -> BoardCell(0, 9)
-        PlayerColor.GREEN -> BoardCell(0, 0)
-    }
+    fun baseOrigin(color: PlayerColor): BoardCell = seat(color).baseOrigin
 
     /** Cluster cell inside each centre triangle where home gottis are shown. */
-    fun homeMarkerCell(color: PlayerColor): BoardCell = when (color) {
-        PlayerColor.RED -> BoardCell(8, 7)
-        PlayerColor.BLUE -> BoardCell(7, 8)
-        PlayerColor.YELLOW -> BoardCell(6, 7)
-        PlayerColor.GREEN -> BoardCell(7, 6)
-    }
+    fun homeMarkerCell(color: PlayerColor): BoardCell = seat(color).homeMarker
 
     fun cellFor(color: PlayerColor, piece: PieceState): BoardCell {
         return when (piece.status) {

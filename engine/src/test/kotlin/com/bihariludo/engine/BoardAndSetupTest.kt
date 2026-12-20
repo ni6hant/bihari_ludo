@@ -59,6 +59,36 @@ class BoardAndSetupTest {
     }
 
     @Test
+    fun everyColourUsesTheSameSeatBlueprint() {
+        assertEquals(BoardTopology.turnOrder.toSet(), BoardTopology.seats.map { it.color }.toSet())
+        BoardTopology.seats.forEach { seat ->
+            // Every colour has the same lane length and the lane starts next
+            // to its arm-tip ring square.
+            assertEquals(5, seat.homeLane.size)
+            val tip = BoardTopology.ring[seat.homeEntryRingIndex]
+            val entrance = seat.homeLane.first()
+            assertEquals(
+                1,
+                kotlin.math.abs(tip.row - entrance.row) + kotlin.math.abs(tip.col - entrance.col),
+            )
+            // Spawn is 50 ring cells before the tip on the clockwise ring.
+            assertEquals(
+                tip,
+                BoardTopology.ring[(seat.startIndex + BoardTopology.LAST_RING_PROGRESS) % BoardTopology.RING_SIZE],
+            )
+            // The home marker sits inside the centre square.
+            assertTrue(seat.homeMarker.row in 6..8 && seat.homeMarker.col in 6..8)
+            // Yard slots stay inside that colour's 6x6 base.
+            BoardTopology.baseSlots(seat.color).forEach { slot ->
+                assertTrue(slot.row in seat.baseOrigin.row..seat.baseOrigin.row + 5)
+                assertTrue(slot.col in seat.baseOrigin.col..seat.baseOrigin.col + 5)
+            }
+        }
+        // Starts are evenly spaced around the ring.
+        assertEquals(listOf(0, 13, 26, 39), BoardTopology.seats.map { it.startIndex }.sorted())
+    }
+
+    @Test
     fun gamesStartForTwoThreeAndFourPlayers() {
         for (count in 2..4) {
             val state = newTestState(playerCount = count)
