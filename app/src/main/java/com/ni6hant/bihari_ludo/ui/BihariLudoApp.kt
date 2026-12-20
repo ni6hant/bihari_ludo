@@ -45,7 +45,12 @@ fun BihariLudoApp(viewModel: GameViewModel = viewModel()) {
                     AppScreen.SUMMARY -> {
                         val summary = state.summary
                         if (summary != null) {
-                            SummaryScreen(summary = summary, onNewGame = viewModel::newGameFromSummary)
+                            SummaryScreen(
+                                summary = summary,
+                                onNewGame = viewModel::newGameFromSummary,
+                                soundEnabled = state.soundEnabled,
+                                volume = state.volume,
+                            )
                         }
                     }
                 }

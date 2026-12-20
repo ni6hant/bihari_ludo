@@ -1,5 +1,6 @@
 package com.ni6hant.bihari_ludo.ui.summary
 
+import android.media.MediaPlayer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,12 +27,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.ni6hant.bihari_ludo.R
 import com.ni6hant.bihari_ludo.ui.GameSummary
 import com.ni6hant.bihari_ludo.ui.label
 import com.ni6hant.bihari_ludo.ui.components.RulePictogram
@@ -45,10 +49,32 @@ fun SummaryScreen(
     summary: GameSummary,
     onNewGame: () -> Unit,
     modifier: Modifier = Modifier,
+    soundEnabled: Boolean = true,
+    volume: Float = 0.7f,
 ) {
     BackHandler(onBack = onNewGame)
     val dark = isSystemInDarkTheme()
     val winnerColor = summary.winnerColor.ludoColor(dark)
+    val context = LocalContext.current
+    // The winning gotti's own fanfare: the game screen is replaced by this
+    // summary in the same frame, so it never gets to play the home sound.
+    DisposableEffect(soundEnabled) {
+        var released = false
+        val player = if (soundEnabled) {
+            MediaPlayer.create(context, R.raw.home_chime)
+        } else {
+            null
+        }
+        player?.setVolume(volume, volume)
+        player?.setOnCompletionListener {
+            it.release()
+            released = true
+        }
+        player?.start()
+        onDispose {
+            if (!released) player?.release()
+        }
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()

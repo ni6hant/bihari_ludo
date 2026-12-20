@@ -37,7 +37,7 @@ class SummaryScreenTest {
         )
         compose.setContent {
             BihariLudoTheme {
-                SummaryScreen(summary = summary, onNewGame = {})
+                SummaryScreen(summary = summary, onNewGame = {}, soundEnabled = false)
             }
         }
         compose.onNodeWithText("Hidden Advantage revealed").assertIsDisplayed()
