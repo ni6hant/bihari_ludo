@@ -14,7 +14,7 @@ The project started from the specification package in this repository. The Andro
 - Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
 - Versioned local game persistence with engine validation and corrupt-snapshot preservation.
 - Verified on the connected Xiaomi M2101K6P (Android API 36) during development.
-- Latest verification: **74 engine tests, 61 app JVM tests, 21 connected UI tests - 156 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
+- Latest verification: **74 engine tests, 62 app JVM tests, 21 connected UI tests - 157 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
 
 ## Features
 

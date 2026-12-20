@@ -68,6 +68,19 @@ class BlockedPathDetectorTest {
     }
 
     @Test
+    fun opponentGottiCrossIsDrawnOnItsOwnSquare() {
+        // Green gotti deep in its own ring; the active Red player tries to
+        // assign a value to it. The cross must land on the Green gotti's
+        // actual square, not one mapped with Red's ring offset.
+        var state = newState()
+        state = withPiece(state, 1, 0, 30)
+        val blocked = BlockedPathDetector.detect(state, tokenFace = 2, pieceKey = PieceKey(1, 0), id = 6)
+        assertTrue(blocked?.reason?.contains("not red") == true)
+        assertEquals(BoardTopology.ring[30], blocked?.blockerCell)
+        assertEquals(1, blocked?.cells?.size)
+    }
+
+    @Test
     fun homeGottiExplainsItCannotMoveInsteadOfCrashing() {
         // Regression: dropping a value on a gotti that already reached home
         // used to build an empty path and call last() on it.

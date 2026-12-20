@@ -19,10 +19,15 @@ object BlockedPathDetector {
         val piece = state.players.flatMap { it.pieces }.firstOrNull { it.key == pieceKey }
             ?: return null
         if (piece.ownerId != player.id) {
+            // The blocked square is the opponent's own gotti square, so map
+            // it with the owner's colour - never the active player's (that
+            // put the cross on an unrelated square).
+            val ownerColor = state.player(piece.ownerId).color
+            val cell = BoardTopology.cellFor(ownerColor, piece)
             return BlockedPathData(
                 id = id,
-                cells = listOf(BoardTopology.cellFor(player.color, piece)),
-                blockerCell = BoardTopology.cellFor(player.color, piece),
+                cells = listOf(cell),
+                blockerCell = cell,
                 reason = "That is not ${player.color.name.lowercase()}’s gotti.",
             )
         }
