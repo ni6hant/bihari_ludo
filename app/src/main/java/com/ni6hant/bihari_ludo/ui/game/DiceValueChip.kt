@@ -32,6 +32,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -63,18 +64,10 @@ internal fun DiceValueChip(
     // While a six chain is open nothing is legal, but the chip stays draggable
     // so a drop on a gotti can explain that another roll is required.
     val chainOpen = (state.game?.turn?.consecutiveSixes ?: 0) > 0
+    val selected = state.selectedTokenId == token.id
     val needsDecision = hasAction && state.legalActions.size > 1
-    val blink = rememberInfiniteTransition(label = "value-blink").animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "value-blink-alpha",
-    )
     // A quick wobble when this value needs a decision, so it is obvious the
-    // game is waiting for the player.
+    // game is waiting for the player. No fading: the chip stays solid.
     val wobble by rememberInfiniteTransition(label = "value-wobble").animateFloat(
         initialValue = -4f,
         targetValue = 4f,
@@ -99,20 +92,21 @@ internal fun DiceValueChip(
                 rotationZ = if (needsDecision) wobble else 0f
                 shadowElevation = if (dragging) 12f else 0f
             }
-            .alpha(if (needsDecision) blink.value else if (hasAction) 1f else 0.55f)
+            .alpha(if (hasAction || selected) 1f else 0.55f)
             .shadow(if (dragging) 8.dp else 1.dp, shape)
             .clip(shape)
             // Always an ivory die face, never the dark app surface: the value
             // number is dark, so a themed dark background made it invisible.
-            .background(if (hasAction) Color(0xFFF3E9D6) else MaterialTheme.colorScheme.surfaceVariant)
+            .background(if (hasAction || selected) Color(0xFFF3E9D6) else MaterialTheme.colorScheme.surfaceVariant)
             .border(
-                width = 2.dp,
-                color = if (hasAction) accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                width = if (selected) 3.dp else 2.dp,
+                color = if (hasAction || selected) accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
                 shape = shape,
             )
             .semantics {
                 contentDescription = "Dice value ${token.face}" +
-                    if (hasAction) ", drag onto a gotti to use it" else ", no legal move"
+                    if (hasAction) ", drag onto a gotti or tap a gotti to use it" else ", no legal move"
+                this.selected = selected
             }
             .pointerInput(token.id, hasAction, chainOpen) {
                 if (!hasAction && !chainOpen) return@pointerInput

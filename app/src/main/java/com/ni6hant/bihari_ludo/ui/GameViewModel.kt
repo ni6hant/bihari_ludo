@@ -278,11 +278,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectToken(tokenId: Int) {
-        // Legacy entry point (tests/accessibility): there is no selected-value
-        // mode any more, so tapping a value only explains the drag gesture.
-        if (currentGame?.turn?.tokens?.any { it.id == tokenId } == true) {
-            setHint("Drag a value onto a gotti to use it.")
-        }
+        val state = currentGame ?: return
+        if (state.turn.tokens.none { it.id == tokenId }) return
+        clearCelebration()
+        // Select for tap-to-assign: the highlighted gottis then take exactly
+        // this value (never a different one).
+        _uiState.update { it.copy(selectedTokenId = tokenId, diceHint = null) }
     }
 
     fun onPieceTapped(pieceKey: PieceKey) {
@@ -296,6 +297,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val actions = _uiState.value.legalActions
+        val selected = _uiState.value.selectedTokenId
+        if (selected != null && state.turn.tokens.any { it.id == selected }) {
+            // Tap-to-assign uses exactly the highlighted value.
+            val action = actions.firstOrNull { it.tokenId == selected && it.matches(piece) }
+            if (action != null) {
+                clearBlocked()
+                applyActionInternal(action)
+            } else {
+                val face = state.turn.tokens.first { it.id == selected }.face
+                showBlocked(state, face, pieceKey)
+            }
+            return
+        }
         // With a single value in hand there is nothing to choose between, so
         // tapping a gotti that can use it always moves it.
         val chosen = TapAllocation.choose(actions, piece, state.turn.tokens.size)
@@ -316,7 +330,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             // Yellow 6-6-4 incident: intending the 4, the code silently
             // pre-selected a 6 and applied it on the next tap, sending
             // the gotti six squares instead of four.
-            setHint("Drag the exact value onto this gotti.")
+            setHint("Tap a value first, then the gotti.")
         } else {
             val face = state.turn.tokens.firstOrNull()?.face
             if (face != null) showBlocked(state, face, pieceKey)
@@ -756,7 +770,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 screen = if (state.phase == GamePhase.GAME_OVER) AppScreen.SUMMARY else AppScreen.GAME,
                 game = projection.playerSafeState,
                 legalActions = projection.legalActions,
-                selectedTokenId = null,
+                selectedTokenId = ValueSelection.current(state.turn.tokens, null),
                 canRoll = projection.canRoll,
                 diceHint = null,
                 summary = projection.summary,
@@ -785,15 +799,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             state.turn.tokens.isNotEmpty() && state.turn.consecutiveSixes > 0
         }
         val hint = sixChainHint ?: bonusHint
+        // The selected value advances first-to-last as values are spent; a
+        // manual pick stays while that value is still available.
+        val selection = ValueSelection.current(state.turn.tokens, _uiState.value.selectedTokenId)
         _uiState.update {
             it.copy(
                 screen = if (state.phase == GamePhase.GAME_OVER) AppScreen.SUMMARY else AppScreen.GAME,
                 game = projection.playerSafeState,
                 legalActions = projection.legalActions,
-                selectedTokenId = it.selectedTokenId?.takeIf { tokenId ->
-                    state.turn.tokens.any { token -> token.id == tokenId } &&
-                        projection.legalActions.any { action -> action.tokenId == tokenId }
-                },
+                selectedTokenId = selection,
                 canRoll = projection.canRoll,
                 summary = projection.summary,
                 diceHint = hint,

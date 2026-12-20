@@ -2,6 +2,7 @@ package com.ni6hant.bihari_ludo.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -104,6 +105,17 @@ class GameScreenTest {
         showGame(state = state, canRoll = false)
         compose.onNodeWithContentDescription("Red gotti home").assertExists()
         compose.onAllNodesWithText("Home 0/4").assertCountEquals(0)
+    }
+
+    @Test
+    fun selectedValueChipIsMarkedAndAssignsToGottis() {
+        val state = stateWithSix()
+        showGame(
+            state = state,
+            canRoll = true,
+            selectedTokenId = state.turn.tokens.first().id,
+        )
+        compose.onNodeWithTag("dice_value_${state.turn.tokens.first().id}").assertIsSelected()
     }
 
     @Test

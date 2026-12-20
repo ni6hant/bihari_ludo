@@ -14,7 +14,7 @@ The project started from the specification package in this repository. The Andro
 - Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
 - Versioned local game persistence with engine validation and corrupt-snapshot preservation.
 - Verified on the connected Xiaomi M2101K6P (Android API 36) during development.
-- Latest verification: **73 engine tests, 57 app JVM tests, 19 connected UI tests - 149 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
+- Latest verification: **73 engine tests, 61 app JVM tests, 21 connected UI tests - 155 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
 
 ## Features
 
@@ -23,7 +23,7 @@ The project started from the specification package in this repository. The Andro
 - Double/triple/quadruple stacks that move by face ÷ rank (a double showing 4 moves 2 squares) and still require a divisible value. Stacks never form on star/rest squares and break anywhere in the home lane, and an opposing higher stack blocks passing (exact landing is allowed and coexists or captures by rank).
 - Direction-of-travel arrows for every colour: a diagonal arrow at the ring's inner-corner turn beside each base, and a curved arrow at each arm tip turning from the ring into that colour's home lane. No per-square direction chevrons.
 - Three consecutive sixes with transactional rollback of moves, captures, home arrivals and queued bonuses.
-- Chained dice values accumulate before allocation: a rolled 6 cannot be used at all until the chain ends with a non-6 (roll 6, roll 6, roll 4, then spend them in any order). Values are shown large in the active base and spent by dragging the exact value onto a gotti. Runs auto-apply only when there is no real choice (a single distinct outcome); taps never guess between tokens.
+- Chained dice values accumulate before allocation: a rolled 6 cannot be used at all until the chain ends with a non-6 (roll 6, roll 6, roll 4, then spend them in any order). Values are shown large in the active base and spent by dragging the exact value onto a gotti. The first value is highlighted automatically (moving first to last as values are spent); tapping a gotti assigns exactly the highlighted value, or drag any value for free choice. Runs auto-apply only when there is no real choice (a single distinct outcome); taps never guess between tokens.
 - **Use every roll** option (ON by default): an earned value that cannot be used nullifies the rest of the turn (like three sixes, but earlier moves stand; Home-ee/Cut-tee runs already earned still settle).
 - Home-ee and Cut-tee bonus queues, retaining sequence values when earned with a six. Every capture earns exactly one Cut-tee run, including stack-vs-stack stamps.
 - Optional killer freeze for the remainder of the turn and bonus runs.
