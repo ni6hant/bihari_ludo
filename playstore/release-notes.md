@@ -1,5 +1,12 @@
 # Release notes
 
+## 1.9.3 (versionCode 13) - production release
+
+- Stable release of the Bihari Ludo rules set: divided stack movement, star and home-lane stack breaks, rank blocking with exact landing, Home-ee and Cut-tee, killer freeze, three-sixes forfeiture and exact home entry.
+- Roll a six sequence completely before assigning any value; the Use-every-roll option voids a turn with an unusable value.
+- Kill/death counters, underlined values, direction arrows, move animations, blocked-path explanations and capture/home effects.
+- Offline pass-and-play for 2-4 players with four dice profiles, configurable rules, sound/haptics and automatic save/resume.
+
 ## 1.8.0 (versionCode 9)
 
 - New **Use every roll** rule (on by default): every earned value must be used, otherwise the rest of the turn is null and void.
