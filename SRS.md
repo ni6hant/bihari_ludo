@@ -32,7 +32,7 @@ The app shall allow the user to start a local game with 2–4 players, assign pl
 ### FR-002 — Pre-game rule configuration
 **Priority:** Must. **Source:** Confirmed.
 Before each game, the app shall present the configurable Bihari rule options and their defaults:
-- Doubling, tripling, quadrupling: each independently enabled/disabled (provisional interpretation of “allowed or not”).
+- Doubling, tripling and quadrupling are covered by a single “Allow stacking” setting (product decision; supersedes the earlier independent toggles).
 - Whether lower-ranked stacks may pass a blocking stack: enabled by default only in the sense that the blocking rule is active; default behaviour is **lower ranks cannot pass**, unless they land exactly on the stack. This wording is clarified in the UI as “Allow lower stacks to pass?” default OFF.
 - Three consecutive sixes void the turn: ON by default.
 - Home-ee bonus: configurable; default ON unless product owner changes it.

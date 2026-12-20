@@ -20,22 +20,10 @@ fun RuleSettings.ruleLines(): List<RuleLine> = listOf(
         RuleIcon.BASE_ENTRY,
     ),
     RuleLine(
-        "Double stacks",
-        "Two same-colour pieces form a stack. Only even values move it, and it advances by half the value (a 4 moves it 2 squares). Stacks never form on star squares.",
-        allowDoubleStack,
+        "Allow stacking",
+        "Same-colour gottis form doubles, triples and quadruples. A stack moves by the value divided by its size (a double showing 4 moves 2 squares) and only on divisible values. Stacks never form on star squares or in the home lane.",
+        allowStacking,
         RuleIcon.STACK_DOUBLE,
-    ),
-    RuleLine(
-        "Triple stacks",
-        "Three-piece stacks move only on values divisible by three, advancing by a third of the value (a 6 moves it 2 squares).",
-        allowTripleStack,
-        RuleIcon.STACK_TRIPLE,
-    ),
-    RuleLine(
-        "Quadruple stacks",
-        "Four-piece stacks move only on values divisible by four, advancing by a quarter of the value.",
-        allowQuadStack,
-        RuleIcon.STACK_QUAD,
     ),
     RuleLine(
         "Allow lower stacks to pass",

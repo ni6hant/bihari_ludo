@@ -26,9 +26,8 @@ data class HiddenAssignment(val entries: List<HiddenRoleEntry>) {
  * Balanced dice is the default profile.
  */
 data class RuleSettings(
-    val allowDoubleStack: Boolean = true,
-    val allowTripleStack: Boolean = true,
-    val allowQuadStack: Boolean = true,
+    /** One switch for all formations: doubles, triples and quadruples. */
+    val allowStacking: Boolean = true,
     val allowLowerRankPass: Boolean = false,
     val threeSixesEnabled: Boolean = true,
     val homeBonusEnabled: Boolean = true,
@@ -43,13 +42,7 @@ data class RuleSettings(
      */
     val requireAllValuesUsed: Boolean = true,
 ) {
-    fun isStackSizeEnabled(size: Int): Boolean = when (size) {
-        1 -> true
-        2 -> allowDoubleStack
-        3 -> allowTripleStack
-        4 -> allowQuadStack
-        else -> false
-    }
+    fun isStackSizeEnabled(size: Int): Boolean = size == 1 || allowStacking
 }
 
 data class PieceKey(val playerId: Int, val pieceIndex: Int)
@@ -182,7 +175,7 @@ data class DiceRollRecord(
 )
 
 data class GameState(
-    val stateVersion: Int = 5,
+    val stateVersion: Int = 6,
     val gameId: String,
     val createdAtEpochMillis: Long,
     val players: List<PlayerState>,

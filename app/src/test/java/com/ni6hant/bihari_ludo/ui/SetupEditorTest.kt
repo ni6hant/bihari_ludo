@@ -26,6 +26,6 @@ class SetupEditorTest {
         }
         assertEquals(false, updated.settings.threeSixesEnabled)
         assertEquals(DiceProfile.RED_SIX, updated.settings.diceProfile)
-        assertEquals(RuleSettings().allowDoubleStack, updated.settings.allowDoubleStack)
+        assertEquals(RuleSettings().allowStacking, updated.settings.allowStacking)
     }
 }

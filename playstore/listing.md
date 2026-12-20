@@ -24,7 +24,7 @@ THE BIHARI RULES, NOT A SIMPLIFIED CLONE
 • Stacks never form on star squares and break automatically on stars and inside the home lane.
 • Higher opposing stacks block the path; landing exactly on them is allowed, and same-colour gottis can pass their own stack or merge into a bigger one.
 • Home-ee and Cut-tee bonus runs, killer freeze, three-sixes forfeiture, exact home entry, and a Use-every-roll option that voids a turn with an unusable value.
-• Stack sizes, lower-rank passing, three-sixes forfeiture, Home-ee, Cut-tee and killer freeze are configurable before the game.
+• Stacking, lower-rank passing, three-sixes forfeiture, Home-ee, Cut-tee and killer freeze are configurable before the game.
 
 DESIGNED FOR A SHARED PHONE
 • Two to four local players, each colour with its own controls placed in its base yard and oriented to its seat.

@@ -230,7 +230,7 @@ class MovementAndStackTest {
 
     @Test
     fun disabledStackSizePreventsMerge() {
-        val settings = RuleSettings(allowDoubleStack = false)
+        val settings = RuleSettings(allowStacking = false)
         var state = newTestState(settings).startTurn(0).withPieces(
             Placement(0, 0, 0),
             Placement(0, 1, 2),

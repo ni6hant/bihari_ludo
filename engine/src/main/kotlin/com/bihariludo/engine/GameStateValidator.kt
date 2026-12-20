@@ -4,7 +4,7 @@ package com.bihariludo.engine
 internal object GameStateValidator {
     fun validate(state: GameState): List<String> {
         val errors = mutableListOf<String>()
-        if (state.stateVersion != 5) errors += "Unsupported state version ${state.stateVersion}"
+        if (state.stateVersion != 6) errors += "Unsupported state version ${state.stateVersion}"
         if (state.players.size !in 2..4) errors += "Player count must be 2..4"
         if (state.players.map { it.id }.distinct().size != state.players.size) errors += "Duplicate player ids"
         if (state.players.map { it.color }.distinct().size != state.players.size) errors += "Duplicate player colours"

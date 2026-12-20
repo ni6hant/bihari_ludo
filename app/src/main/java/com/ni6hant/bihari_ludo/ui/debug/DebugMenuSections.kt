@@ -255,14 +255,8 @@ internal fun RulesSection(game: GameState, viewModel: GameViewModel) {
                 )
             }
         }
-        DebugSwitch("Double stacks", settings.allowDoubleStack) { value ->
-            viewModel.debugUpdateSettings { it.copy(allowDoubleStack = value) }
-        }
-        DebugSwitch("Triple stacks", settings.allowTripleStack) { value ->
-            viewModel.debugUpdateSettings { it.copy(allowTripleStack = value) }
-        }
-        DebugSwitch("Quad stacks", settings.allowQuadStack) { value ->
-            viewModel.debugUpdateSettings { it.copy(allowQuadStack = value) }
+        DebugSwitch("Allow stacking", settings.allowStacking) { value ->
+            viewModel.debugUpdateSettings { it.copy(allowStacking = value) }
         }
         DebugSwitch("Lower stacks may pass", settings.allowLowerRankPass) { value ->
             viewModel.debugUpdateSettings { it.copy(allowLowerRankPass = value) }
