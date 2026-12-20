@@ -127,22 +127,22 @@ fun BaseDiceConsole(
         val finalFace = game.rollHistory.last().face
         val distance = current.direction.getDistance().coerceAtLeast(0.001f)
         val direction = Offset(current.direction.x / distance, current.direction.y / distance)
-        // Never let the flying die leave the screen: clamp travel so its
-        // centre stays a die-radius inside the display on every axis.
-        val desiredTravel = with(density) { 150.dp.toPx() }
-        val margin = with(density) { 20.dp.toPx() }
+        // The die flies until it reaches the outermost edge of the board /
+        // screen in the flick direction - never stopping at the base square.
+        val margin = with(density) { 16.dp.toPx() }
         val centre = Offset(
             consoleRootTopLeft.x + consoleSizePx.width / 2f + current.startOffset.x,
             consoleRootTopLeft.y + consoleSizePx.height / 2f + current.startOffset.y,
         )
         val screenWidth = with(density) { configuration.screenWidthDp.dp.toPx() }
         val screenHeight = with(density) { configuration.screenHeightDp.dp.toPx() }
-        var maxTravel = desiredTravel
+        var maxTravel = Float.MAX_VALUE
         if (direction.x > 0.001f) maxTravel = minOf(maxTravel, (screenWidth - margin - centre.x) / direction.x)
         if (direction.x < -0.001f) maxTravel = minOf(maxTravel, (margin - centre.x) / direction.x)
         if (direction.y > 0.001f) maxTravel = minOf(maxTravel, (screenHeight - margin - centre.y) / direction.y)
         if (direction.y < -0.001f) maxTravel = minOf(maxTravel, (margin - centre.y) / direction.y)
-        val travel = maxTravel.coerceIn(with(density) { 12.dp.toPx() }, desiredTravel)
+        if (maxTravel == Float.MAX_VALUE) maxTravel = 0f
+        val travel = maxTravel.coerceAtLeast(with(density) { 24.dp.toPx() })
         repeat(12) { step ->
             val t = (step + 1) / 12f
             val eased = 1f - (1f - t) * (1f - t)
