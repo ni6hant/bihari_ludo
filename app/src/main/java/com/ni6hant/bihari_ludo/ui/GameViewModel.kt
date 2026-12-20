@@ -261,25 +261,32 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val state = currentGame ?: return
         if (_uiState.value.moveTrail != null) return
         val piece = state.players.flatMap { it.pieces }.firstOrNull { it.key == pieceKey } ?: return
-        val matching = _uiState.value.legalActions.filter { it.matches(piece) }
-        when {
-            matching.size == 1 -> {
-                clearBlocked()
-                applyActionInternal(matching.single())
-            }
-            matching.size > 1 -> {
-                // Never guess which token the player means. Picking the first
-                // matching token here was the root cause of the reported
-                // Yellow 6-6-4 incident: intending the 4, the code silently
-                // pre-selected a 6 and applied it on the next tap, sending
-                // the gotti six squares instead of four.
-                setHint("Drag the exact value onto this gotti.")
-            }
-            else -> {
-                val face = state.turn.tokens.firstOrNull()?.face
-                if (face != null) showBlocked(state, face, pieceKey)
-                else setHint("No legal move for that gotti with the current values.")
-            }
+        val actions = _uiState.value.legalActions
+        // With a single value in hand there is nothing to choose between, so
+        // tapping a gotti that can use it always moves it.
+        val chosen = TapAllocation.choose(actions, piece, state.turn.tokens.size)
+        if (chosen != null) {
+            clearBlocked()
+            applyActionInternal(chosen)
+            return
+        }
+        val matching = actions.filter { action ->
+            action.targetPieceKeys.contains(piece.key) ||
+                (action.kind == LegalActionKind.ENTER_BASE &&
+                    piece.status == PieceStatus.BASE &&
+                    piece.ownerId == action.primaryPieceKey.playerId)
+        }
+        if (matching.size > 1) {
+            // Never guess which token the player means. Picking the first
+            // matching token here was the root cause of the reported
+            // Yellow 6-6-4 incident: intending the 4, the code silently
+            // pre-selected a 6 and applied it on the next tap, sending
+            // the gotti six squares instead of four.
+            setHint("Drag the exact value onto this gotti.")
+        } else {
+            val face = state.turn.tokens.firstOrNull()?.face
+            if (face != null) showBlocked(state, face, pieceKey)
+            else setHint("No legal move for that gotti with the current values.")
         }
     }
 
