@@ -59,7 +59,7 @@ Follow milestones in dependency order. Each milestone is independently verifiabl
 
 ## Milestone 6 — Game UI and manual dice allocation
 **Objective:** Implement setup, board, player interaction, and chained-value assignment.
-- **Scope:** Player setup, rule configuration, board/piece rendering, legal move highlighting, dice-token tray, manual allocation, single-action auto-apply animation, turn/bonus messaging.
+- **Scope:** Player setup, rule configuration, board/piece rendering, legal move highlighting, dice-token tray, manual allocation (no auto-apply), turn/bonus messaging.
 - **Prerequisites:** Milestones 2–5.
 - **Expected files/components:** Compose screens/components, ViewModels, UI state mappers, accessibility semantics.
 - **Dependencies:** Stable engine and dice pipeline contracts.
@@ -110,7 +110,7 @@ Follow milestones in dependency order. Each milestone is independently verifiabl
 ## Requirement traceability
 Maintain a table or machine-readable checklist mapping FR/NFR/SEC IDs to implementation modules, tests, and status. Update it as requirements are completed. Use status values required by `AGENT_PROMPT.md`: implemented and verified; implemented but not yet verified; not implemented; blocked; deferred.
 
-## Current execution status (2026-12-19)
+## Current execution status (2026-12-20)
 
 | Milestone | Status | Evidence |
 |---|---|---|
@@ -123,9 +123,11 @@ Maintain a table or machine-readable checklist mapping FR/NFR/SEC IDs to impleme
 | 6 Game UI/manual allocation | Complete | Setup, seat-oriented base console, board with per-colour direction arrows, large draggable value chips (any order), blocked-path overlay, centre celebrations, manual-only allocation (no auto-apply, no re-roll while values wait), rules dialog |
 | 7 Persistence/lifecycle/summary | Complete | V3 snapshot, corruption handling, resume/discard, hidden summary |
 | 8 Integration/device/hardening | Complete | API 36 install/run, process-death resume, Compose UI tests including drag-to-gotti |
-| 9 Final verification/checkpoint | Current | Documentation and local Git checkpoint; no critical defect known |
+| 9 Final verification/checkpoint | Complete | Documentation and local Git checkpoints; no critical defect known |
 | 10 Play Store correction round + signed release | Complete | Divided stack movement, star/final-five stack breaking, optional-6 and Yellow 6-6-4 regressions, signed APK/AAB at versionCode 3 / 1.2.0 |
 | 11 Second correction round + signed release | Complete | Number-only previews, wider die/drop targets, assignment highlighting, home-gotti clustering, return-slide + three-sixes notices, opening-only-at-start, exact home entry, Home-ee behind six-continue, single Cut-tee, screen-clamped die flight; signed APK/AAB at versionCode 4 / 1.3.0 |
+| 12 Direction arrows + release | Complete | Per-colour diagonal ring-turn and curved home-lane arrows; signed APK/AAB at versionCode 6 / 1.5.0 |
+| 13 App identity + Play Store package | Complete | App id `com.ni6hant.bihari_ludo` (v1.6.0); `playstore/` listing assets, privacy policy, screenshots and publishing checklist; first store AAB/APK at versionCode 8 / 1.7.0 |
 
 Latest verification commands:
 

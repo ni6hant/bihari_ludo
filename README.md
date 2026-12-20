@@ -24,7 +24,7 @@ The project started from the specification package in this repository. The Andro
 - Direction-of-travel arrows for every colour: a diagonal arrow at the ring's inner-corner turn beside each base, and a curved arrow at each arm tip turning from the ring into that colour's home lane. No per-square direction chevrons.
 - Three consecutive sixes with transactional rollback of moves, captures, home arrivals and queued bonuses.
 - Chained dice values shown large in the active base and spent by dragging the exact value onto a gotti, in any order (a later value may be used before a 6, and a 6 may move an existing gotti instead of bringing one out). Nothing is auto-applied, the next roll waits until pending values are used, and taps never guess between tokens.
-- Home-ee and Cut-tee bonus queues, retaining sequence values when earned with a six. A stacked formation cutting another stack earns a double Cut-tee.
+- Home-ee and Cut-tee bonus queues, retaining sequence values when earned with a six. Every capture earns exactly one Cut-tee run, including stack-vs-stack stamps.
 - Optional killer freeze for the remainder of the turn and bonus runs.
 - Three opening rolls each turn while every gotti is still in the yard.
 - Hard base-entry rule: only a 6 brings a gotti out; that 6 is consumed and does not also move the piece six.
@@ -78,7 +78,7 @@ Outputs:
 - Signed APK: `app/build/outputs/apk/release/app-release.apk`
 - Play Store AAB: `app/build/outputs/bundle/release/app-release.aab`
 
-The APK is verified with APK Signature Scheme v2. Upload the AAB to Play Store; use the APK for direct device installation/testing.
+The APK is verified with APK Signature Scheme v2. Upload the AAB to Play Store; use the APK for direct device installation/testing. Versioned copies of the current artifacts are kept in `playstore/artifacts/` (git-ignored) alongside the rest of the publishing package in `playstore/`.
 
 ## Technology
 

@@ -1,7 +1,7 @@
 # Agent Implementation State
 
 ## Project status
-- Phase: Milestones 0–8 complete plus post-review UX/rule refinements; Milestone 9 documentation refresh and local checkpoint.
+- Phase: Milestones 0–13 complete (rules, UI, audio, persistence, device validation, post-review correction rounds); release 1.7.0 packaged for Play Store publishing.
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
 - Latest signed release: versionCode 8, versionName 1.7.0; APK and AAB produced and signature-verified.
@@ -18,9 +18,9 @@
 ## Completed work
 - Milestones 0–3: repo/environment recon, Compose foundation, pure-Kotlin engine, board topology, Bihari stack/block/stamp/six/bonus/opening rules, rollback, validation and tests.
 - Milestone 4: four dice profiles with provisional documented weights, hidden assignment factory, entropy boundary, gesture normalization and outcome provider.
-- Milestone 5: generated preloaded rattle WAV, SoundPool controller, board-wide shake gesture, die overlay animation, haptics and preferences.
-- Milestone 6: setup screen, board renderer, active-seat docks, manual dice allocation, single-action auto-apply, rules dialog and turn UI.
-- Milestone 7: versioned V2 snapshot repository, validation, corruption preservation, resume/discard and post-game summary with hidden disclosure.
+- Milestone 5: generated preloaded rattle WAV, SoundPool controller, base-die shake gesture, die overlay animation, haptics and preferences.
+- Milestone 6: setup screen, board renderer, base-console controls, manual dice allocation (no auto-apply), rules dialog and turn UI.
+- Milestone 7: versioned V3 snapshot repository, validation, corruption preservation, resume/discard and post-game summary with hidden disclosure.
 - Milestone 8: API 36 device validation, save/force-stop/resume, process-death persistence, 4-player order/layout inspection, connected Compose tests.
 - Latest refinements:
   - Board colours/turn order Red → Blue → Yellow → Green; seats Red left, Blue bottom, Yellow right, Green top.
@@ -28,7 +28,7 @@
   - The die is neutral ivory (not tinted by player), tumbles after release and settles on its result. Earned values appear as boxes in the same base square and blink when a choice is required.
   - Home lane sits inside its arm and does not overlap the shared ring.
   - Base entry requires a 6, consumes it, and does not also advance the gotti six places.
-  - A stacked formation cutting a stack earns a double Cut-tee; normal capture remains one run.
+  - Every capture earns exactly one Cut-tee bonus run, even when a stacked formation stamp-eliminates another stack.
   - Player badges no longer show a numeric home counter; home gottis render individually inside the centre home triangles so remaining pieces can be counted from the board.
   - Home Spawn and Pakki stars use the checked positions: spawns at ring 39/26/13/0 (Red/Blue/Yellow/Green) and Pakki stars eight cells ahead at 47/34/21/8. Both stars are safe.
   - Ring movement is clockwise. Home lanes are Red bottom, Blue right, Yellow top, Green left, matching each colour's home triangle.
@@ -36,7 +36,7 @@
   - Player name entry removed; colours (Red/Blue/Yellow/Green) are the identities. Player 1 is Red; 2 players are Red+Yellow; 3 players are only RBY; 4 players use all colours.
   - Vector pictograms added alongside rule toggles, player-count choices, sound/haptic options and the start action; the rules dialog and summary reuse the same rule icons.
   - Accepted moves now animate one board square at a time with a ghost gotti; non-active colours fade and the active home yard gets a white highlight. Invalid/lost values show in red.
-  - Modularization pass: engine collaborators (`MoveRules`, `CaptureResolver`, `TurnManager`, `StackNormalizer`, `GameStateValidator`, `GameEvents`), app services (`GameUiProjector`, `GameSaveQueue`, `DebugGameSession`, `SetupEditor`) and split Compose files for setup, board rendering/tokens, player dock/indicators and debug shell/sections. Added JVM tests for setup editing and the save queue.
+  - Modularization pass: engine collaborators (`MoveRules`, `CaptureResolver`, `TurnManager`, `StackNormalizer`, `GameStateValidator`, `GameEvents`), app services (`GameUiProjector`, `GameSaveQueue`, `DebugGameSession`, `SetupEditor`) and split Compose files for setup, board rendering/tokens, base dice console and debug shell/sections. Added JVM tests for setup editing and the save queue.
   - README, SRS, ARCHITECTURE, IMPLEMENTATION, AGENT_PROMPT, implementation notes and traceability refreshed with the current behaviour and evidence.
   - Release signing configured from local `keystore.properties`; signed APK and AAB generated for versionCode 2 / versionName 1.1.0. Version identity is centralised in `gradle.properties` and documented in README.
   - 2026 Play Store correction round (versionCode 3 / 1.2.0): slight tap sound per gotti step; per-square chevrons removed, four coloured home-entry arrows at the arm tips only; settled die face held ~2s; earned values shown large (up to three across) and spent by dragging the exact chip onto a gotti in any order (select-then-tap removed — its first-matching-token preselection caused the reported Yellow 6-6-4 backward move; regression test spends the 4 first); stacks move face ÷ rank with divisibility preserved, never form on spawn/Pakki stars, break automatically on stars and in the final five coloured home squares (progress 51 may hold a stack, `StackState.cell = -1`); opposing higher stacks block passing with exact-landing coexistence/capture and resuming block after they move, same-colour pass-over and rank-raising merges; a 6 optionally enters base or moves an out gotti (turn never silently leaves allocation — regression tests cover a gotti in the home lane); cut-tee eliminations return to the eliminated gotti's own base square and show a centre slash animation + knife sound, home arrivals a centre ring/check + chime; blocked attempts draw a red path line + cross with the reason (`BlockedPathDetector`).
@@ -47,17 +47,21 @@
   - Play Store publishing package added under `playstore/`: 512px app icon and 1024x500 feature graphic (generated by `tools/generate-graphics.ps1`), four device screenshots, listing copy with data-safety answers, privacy policy HTML, release notes and a publishing checklist. First store artifacts built at versionCode 8 / versionName 1.7.0 (`playstore/artifacts/`, git-ignored): signed AAB for Play and signed APK for GitHub.
 
 ## Current task
-- No active feature task; the app is feature-complete and the local checkpoint is current.
-- Requirement evidence is in `docs/TRACEABILITY.md`.
+- No active feature task; the app is feature-complete, v1.7.0 is built, and the Play Store publishing package is ready.
+- Requirement evidence is in `docs/TRACEABILITY.md`; store copy and assets are in `playstore/`.
 
 ## Next steps
-1. Await further product-owner corrections; no code blocker exists.
-2. Re-run the documented verification commands after any change.
+1. Upload `playstore/artifacts/bihari-ludo-1.7.0.aab` to a Play Console internal-testing track and complete the store forms from `playstore/README.md`.
+2. Host `playstore/privacy-policy.html` and paste its URL into the listing.
+3. Choose a `LICENSE` for the open-source repository and attach `bihari-ludo-1.7.0.apk` to the GitHub release.
+4. Bump `versionCode` before every later upload.
 
 ## Important decisions
 - Board: 15×15 cross; turn order Red → Blue → Yellow → Green; 52-cell ring moves clockwise; spawn/start indices 39/26/13/0; Pakki safe stars are eight cells ahead at 47/34/21/8; progress 0..50 ring, 51..56 home lane, 57 home.
 - Home lane uses the middle row/column inside the arm. It does not share cells with the ring, so a gotti can never be confused between ring and home-lane occupancy.
 - Stacks exist only on non-star ring squares or progress 51 (home-entry). A stack moves every member by face ÷ rank and needs a divisible value. Stacks break on stars and at progress 52–56. Provisional stamp policy captures the whole opposing formation as a unit when the lander’s rank is at least the defender’s; a lower-ranked exact landing coexists.
+- Home requires the exact value (57); overshooting is illegal, and unspent values remain usable on other gottis. Nothing auto-applies, and a new roll waits until pending values are used.
+- Release builds contain no reachable debug panel: the sandbox entry is gated by `BuildConfig.DEBUG` and was verified absent in the signed release APK.
 - Opening tries: three individual rolls only until the first gotti ever leaves the yard; the opening six consumes them permanently. Later elimination of every gotti back to base gives one normal roll. Failing all three passes the turn without consuming the opening phase.
 - Three-sixes rollback preserves the consumed opening privilege but restores pieces, stacks, tokens, extras and queued bonuses from before the first six.
 - Home-ee queues one bonus per home event and is settled after the six-continue roll, so both rolls are kept. Cut-tee queues exactly one run per capture, including stack-vs-stack stamps.
@@ -78,7 +82,8 @@
   - `.\gradlew.bat --offline :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest`
   - `.\gradlew.bat --offline :app:connectedDebugAndroidTest`
 - Results: BUILD SUCCESSFUL; engine 60, app JVM 44, connected UI 12; all passed.
-- Device: installed/launched on API 36; base-console die and value flow inspected; six entry placed the gotti on spawn without advancing six; four home-entry arrows (no per-square chevrons), held last-roll face and rotated home triangles inspected; rules dialog; save/resume across force-stop; no fatal/SoundPool errors. Connected run required uninstalling a release-signed build left on the device (signature mismatch blocks reinstall of the debug build).
+- Device: installed/launched on API 36; base-console die and value flow inspected; six entry placed the gotti on spawn without advancing six; per-colour direction arrows (no per-square chevrons), held last-roll face and rotated home triangles inspected; rules dialog; save/resume across force-stop; no fatal/SoundPool errors. Connected run required uninstalling a release-signed build left on the device (signature mismatch blocks reinstall of the debug build).
+- Release build check: the signed release APK shows no Debug entry on setup or in-game (the debug sandbox is `BuildConfig.DEBUG`-gated only).
 - Privacy: aapt2 shows no network permission.
 - Release signing: `apksigner verify` reports a valid APK Signature Scheme v2 signature; `jarsigner -verify` reports the AAB jar verified. Keystore material and passwords remain local and git-ignored.
 - State version: 3 (`BIHARI_LUDO_STATE_V3`); older snapshots are refused and preserved for diagnosis.
