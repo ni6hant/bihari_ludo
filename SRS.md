@@ -229,7 +229,7 @@ The Android implementation was completed and then refined from product-owner rev
   - Three consecutive sixes show a one-second notice in that player's base square with a distinct fail sound.
   - Home entry needs the exact value: a piece three squares from home needs exactly 3, and a 6 overshoots rather than entering. Remaining values stay usable (for another gotti or base entry), so at the end all values can still be spent.
   - The 6-continue roll and the Home-ee bonus are both kept: bringing a gotti home with a 6 grants the extra roll for the 6 and the queued Home-ee run, and spending a later value never discards the queued bonus.
-  - The die's flight is clamped inside the screen and never leaves the view.
+  - The die's flight always travels to the outer edge of the board in the flick direction and never leaves the view.
   - The 6-6-4-style allocation order stays free: any earned value may be spent on any eligible gotti in any order.
 - **2026 third correction round:**
   - Earned values are drawn as ivory chips with a dark number, so they are always readable; the preview box is never blank.
