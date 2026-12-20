@@ -1,10 +1,12 @@
 package com.ni6hant.bihari_ludo.ui.game
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,7 +78,24 @@ fun GameScreen(
     val audio = remember { DiceAudioController(context.applicationContext) }
     val lifecycleOwner = LocalLifecycleOwner.current
     var showLeaveDialog by remember { mutableStateOf(false) }
-    BackHandler { showLeaveDialog = true }
+    // Edge protection while dragging gottis: the system back gesture cannot be
+    // disabled by an app, so it is intercepted instead. Locked (default) shows
+    // a small "swipe twice" toast; a second back within 2s opens the dialog.
+    var backLocked by remember { mutableStateOf(true) }
+    var lastBackAt by remember { mutableStateOf(0L) }
+    BackHandler {
+        if (!backLocked) {
+            showLeaveDialog = true
+        } else {
+            val now = System.currentTimeMillis()
+            if (now - lastBackAt < 2_000) {
+                showLeaveDialog = true
+            } else {
+                Toast.makeText(context, "Swipe twice for back button", Toast.LENGTH_SHORT).show()
+            }
+            lastBackAt = now
+        }
+    }
 
     LaunchedEffect(state.volume) { audio.setVolume(state.volume) }
     LaunchedEffect(state.soundEnabled) { if (!state.soundEnabled) audio.stopRattle() }
@@ -134,6 +153,14 @@ fun GameScreen(
             if (com.ni6hant.bihari_ludo.BuildConfig.DEBUG) {
                 TextButton(onClick = onDebug) { Text("Debug") }
             }
+            TextButton(
+                onClick = { backLocked = !backLocked },
+                modifier = Modifier.semantics {
+                    contentDescription = if (backLocked) "Back gesture locked" else "Back gesture unlocked"
+                },
+            ) {
+                Text(if (backLocked) "Unlock" else "Lock", fontSize = 12.sp)
+            }
             TextButton(onClick = onShowRules) { Text("Rules") }
             TextButton(onClick = { showLeaveDialog = true }) { Text("Exit") }
         }
@@ -158,7 +185,10 @@ fun GameScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(vertical = 6.dp),
+                .padding(vertical = 6.dp)
+                // Keeps edge swipes on the board (dragging gottis) from being
+                // taken as the system back gesture where Android allows it.
+                .systemGestureExclusion(),
             contentAlignment = Alignment.Center,
         ) {
             LudoBoard(
