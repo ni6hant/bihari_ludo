@@ -231,14 +231,6 @@ class GameScreenTest {
     }
 
     @Test
-    fun backGestureLockToggles() {
-        showGame(state = initialState(), canRoll = true)
-        compose.onNodeWithText("Unlock").assertExists()
-        compose.onNodeWithText("Unlock").performClick()
-        compose.onNodeWithText("Lock").assertExists()
-    }
-
-    @Test
     fun tappingAnUnambiguousPieceStillDispatchesIt() {
         val state = stateWithSix()
         var tappedPiece: PieceKey? = null

@@ -80,22 +80,17 @@ fun GameScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     var showLeaveDialog by remember { mutableStateOf(false) }
     // Edge protection while dragging gottis: the system back gesture cannot be
-    // disabled by an app, so it is intercepted instead. Locked (default) shows
-    // a small "swipe twice" toast; a second back within 2s opens the dialog.
-    var backLocked by remember { mutableStateOf(true) }
+    // disabled by an app, so it is intercepted instead. The first back shows a
+    // small "swipe twice" toast; a second back within 2s opens the exit menu.
     var lastBackAt by remember { mutableStateOf(0L) }
     BackHandler {
-        if (!backLocked) {
+        val now = System.currentTimeMillis()
+        if (now - lastBackAt < 2_000) {
             showLeaveDialog = true
         } else {
-            val now = System.currentTimeMillis()
-            if (now - lastBackAt < 2_000) {
-                showLeaveDialog = true
-            } else {
-                Toast.makeText(context, "Swipe twice for back button", Toast.LENGTH_SHORT).show()
-            }
-            lastBackAt = now
+            Toast.makeText(context, "Swipe twice for back button", Toast.LENGTH_SHORT).show()
         }
+        lastBackAt = now
     }
 
     LaunchedEffect(state.volume) { audio.setVolume(state.volume) }
@@ -153,14 +148,6 @@ fun GameScreen(
             }
             if (com.ni6hant.bihari_ludo.BuildConfig.DEBUG) {
                 TextButton(onClick = onDebug) { Text("Debug") }
-            }
-            TextButton(
-                onClick = { backLocked = !backLocked },
-                modifier = Modifier.semantics {
-                    contentDescription = if (backLocked) "Back gesture locked" else "Back gesture unlocked"
-                },
-            ) {
-                Text(if (backLocked) "Unlock" else "Lock", fontSize = 12.sp)
             }
             TextButton(
                 onClick = onSettings,
