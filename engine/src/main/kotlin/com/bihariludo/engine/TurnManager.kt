@@ -36,6 +36,44 @@ internal class TurnManager(
         return GameEvents.append(passed, GameEventType.TURN_PASSED, next.id, message)
     }
 
+    /**
+     * "Use every roll" option: a remaining value with no legal move ends the
+     * turn's rolling. Earlier moves stand; unused values and extra rolls are
+     * forfeited. Bonus runs already earned (Home-ee/Cut-tee) still settle,
+     * because they are rewards, not unused rolls.
+     */
+    fun voidTurn(state: GameState): GameState {
+        var current = state.copy(
+            turn = state.turn.copy(
+                tokens = emptyList(),
+                extraRollsAvailable = 0,
+                baseline = null,
+            ),
+        )
+        current = GameEvents.append(
+            current,
+            GameEventType.INFO,
+            state.turn.playerId,
+            "An earned value cannot be used. The turn is null and void.",
+        )
+        if (current.turn.pendingBonuses.isNotEmpty()) return startNextBonus(current)
+        return passTurn(current)
+    }
+
+    private fun startNextBonus(state: GameState): GameState {
+        val bonus = state.turn.pendingBonuses.first()
+        val label = if (bonus.type == BonusType.HOME_EE) "Home-ee" else "Cut-tee"
+        val started = state.copy(
+            turn = state.turn.copy(
+                pendingBonuses = state.turn.pendingBonuses.drop(1),
+                extraRollsAvailable = 1,
+                phase = TurnPhase.AWAITING_ROLL,
+                message = "$label bonus run!",
+            ),
+        )
+        return GameEvents.append(started, GameEventType.BONUS_STARTED, state.turn.playerId, "$label bonus run!")
+    }
+
     fun settleSequence(
         input: GameState,
         legalActions: (GameState) -> List<LegalAction>,
@@ -46,6 +84,11 @@ internal class TurnManager(
         if (state.turn.tokens.isNotEmpty()) {
             if (actions.isNotEmpty()) {
                 return state.copy(turn = state.turn.copy(phase = TurnPhase.AWAITING_ALLOCATION))
+            }
+            if (state.settings.requireAllValuesUsed) {
+                // Every earned value must be used; an unusable one voids the
+                // whole turn, like three sixes (option ON by default).
+                return voidTurn(state)
             }
             if (state.turn.extraRollsAvailable > 0) {
                 return state.copy(
@@ -69,17 +112,7 @@ internal class TurnManager(
             )
         }
         if (state.turn.pendingBonuses.isNotEmpty()) {
-            val bonus = state.turn.pendingBonuses.first()
-            val label = if (bonus.type == BonusType.HOME_EE) "Home-ee" else "Cut-tee"
-            state = state.copy(
-                turn = state.turn.copy(
-                    pendingBonuses = state.turn.pendingBonuses.drop(1),
-                    extraRollsAvailable = 1,
-                    phase = TurnPhase.AWAITING_ROLL,
-                    message = "$label bonus run!",
-                ),
-            )
-            return GameEvents.append(state, GameEventType.BONUS_STARTED, state.turn.playerId, "$label bonus run!")
+            return startNextBonus(state)
         }
         return passTurn(state)
     }

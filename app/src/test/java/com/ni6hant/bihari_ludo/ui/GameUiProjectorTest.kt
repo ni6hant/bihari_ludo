@@ -16,34 +16,26 @@ class GameUiProjectorTest {
     private val projector = GameUiProjector(engine)
 
     @Test
-    fun cannotRollWhileAnEarnedValueWaitsForAllocation() {
+    fun canKeepRollingWhileASixSequenceHasExtraRolls() {
         val initial = newState()
         assertTrue(projector.canRoll(initial))
 
         val rolled = (engine.roll(initial, 6) as Transition.Applied).state
-        // A 6 grants an extra roll, but it must be used on a gotti first.
+        // The six grants an extra roll, and values may be accumulated first:
+        // the player can either allocate the 6 or roll again.
         assertTrue(rolled.turn.extraRollsAvailable > 0)
         assertTrue(rolled.turn.tokens.isNotEmpty())
-        assertFalse(projector.canRoll(rolled))
+        assertTrue(projector.canRoll(rolled))
     }
 
     @Test
-    fun canRollAgainOnceTheEarnedSixHasBeenUsed() {
-        val initial = newState()
-        val rolled = (engine.roll(initial, 6) as Transition.Applied).state
-        val action = engine.legalActions(rolled).first()
-        val used = (engine.applyAction(rolled, action) as Transition.Applied).state
-        assertTrue(used.turn.tokens.isEmpty())
-        assertTrue(projector.canRoll(used))
-    }
-
-    @Test
-    fun cannotRollWhileAValueWaitsEvenWithoutExtraRoll() {
+    fun cannotRollWhileAValueWaitsWithoutExtraRoll() {
         val initial = newState()
         var state = (engine.roll(initial, 6) as Transition.Applied).state
         state = (engine.applyAction(state, engine.legalActions(state).first()) as Transition.Applied).state
         state = (engine.roll(state, 4) as Transition.Applied).state
         assertTrue(state.turn.tokens.isNotEmpty())
+        assertTrue(state.turn.extraRollsAvailable == 0)
         assertFalse(projector.canRoll(state))
     }
 

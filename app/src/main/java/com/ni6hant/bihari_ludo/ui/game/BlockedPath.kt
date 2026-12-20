@@ -26,6 +26,15 @@ object BlockedPathDetector {
                 reason = "That is not ${player.color.name.lowercase()}’s gotti.",
             )
         }
+        if (piece.status == PieceStatus.HOME) {
+            val cell = BoardTopology.homeMarkerCell(player.color)
+            return BlockedPathData(
+                id,
+                listOf(cell),
+                cell,
+                "That gotti has reached home and cannot move again.",
+            )
+        }
         if (piece.status == PieceStatus.BASE) {
             if (tokenFace != 6) {
                 val cell = BoardTopology.baseSlots(player.color)[piece.index]
@@ -52,14 +61,14 @@ object BlockedPathDetector {
         val distance = if (rank > 1) tokenFace / rank else tokenFace
         val to = from + distance
         if (to > BoardTopology.HOME_PROGRESS) {
-            val cells = (from + 1..BoardTopology.HOME_PROGRESS).map {
-                BoardTopology.cellForProgress(player.color, it)
-            }
+            val cells = ((from + 1).coerceAtMost(BoardTopology.HOME_PROGRESS)..BoardTopology.HOME_PROGRESS)
+                .map { BoardTopology.cellForProgress(player.color, it) }
+                .ifEmpty { listOf(fromCell) }
             return BlockedPathData(
                 id,
                 cells,
                 cells.last(),
-                "Overshoot — an exact roll is needed to reach home.",
+                "Overshoot - an exact roll is needed to reach home.",
             )
         }
 

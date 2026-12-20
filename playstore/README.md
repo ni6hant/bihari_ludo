@@ -27,7 +27,7 @@ Copy-Item app\build\outputs\apk\release\app-release.apk playstore\artifacts\biha
 
 Version identity lives in `gradle.properties` (`bihari.versionCode`, `bihari.versionName`).
 **Always increase `versionCode` before uploading a new bundle**; Play rejects duplicates.
-The current build is `versionCode 8`, `versionName 1.7.0`.
+The current build is `versionCode 9`, `versionName 1.8.0`.
 
 The APK is signed with the same release key and can be attached to a GitHub release
 (the repository is at https://github.com/ni6hant/bihari_ludo).

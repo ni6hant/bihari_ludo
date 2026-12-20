@@ -2,6 +2,7 @@ package com.ni6hant.bihari_ludo.ui.game
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -206,6 +210,72 @@ fun GameScreen(
 }
 
 @Composable
+private fun KillDeathCounter(kills: Int, deaths: Int, tint: Color) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        KillIcon(tint)
+        Text(
+            kills.toString(),
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.width(3.dp))
+        DeathIcon()
+        Text(
+            deaths.toString(),
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** A player-coloured gotti with a slash through it: gottis eliminated. */
+@Composable
+private fun KillIcon(tint: Color) {
+    Canvas(Modifier.size(11.dp)) {
+        val r = size.minDimension / 2f
+        drawCircle(tint, radius = r, center = center)
+        drawLine(
+            Color.White,
+            Offset(center.x - r * 0.6f, center.y + r * 0.6f),
+            Offset(center.x + r * 0.6f, center.y - r * 0.6f),
+            strokeWidth = size.width * 0.18f,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/** A cracked outline: this player's gottis were eliminated. */
+@Composable
+private fun DeathIcon() {
+    Canvas(Modifier.size(11.dp)) {
+        val muted = Color(0xFFB0A79E)
+        val stroke = size.width * 0.13f
+        drawCircle(
+            muted,
+            radius = size.minDimension / 2f - stroke / 2,
+            style = Stroke(width = stroke),
+        )
+        drawLine(
+            muted,
+            Offset(size.width * 0.30f, size.height * 0.30f),
+            Offset(size.width * 0.70f, size.height * 0.70f),
+            strokeWidth = stroke,
+        )
+        drawLine(
+            muted,
+            Offset(size.width * 0.70f, size.height * 0.30f),
+            Offset(size.width * 0.30f, size.height * 0.70f),
+            strokeWidth = stroke,
+        )
+    }
+}
+
+@Composable
 private fun PlayerBadge(
     player: PlayerState,
     active: Boolean,
@@ -250,6 +320,13 @@ private fun PlayerBadge(
                     Spacer(Modifier.width(4.dp))
                     Text("▶", fontSize = 8.sp, color = color)
                 }
+            }
+            Spacer(Modifier.height(3.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                KillDeathCounter(kills = player.kills, deaths = player.deaths, tint = color)
             }
             if (destroyedFaces.isNotEmpty()) {
                 Spacer(Modifier.height(3.dp))

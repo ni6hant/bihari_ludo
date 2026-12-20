@@ -267,6 +267,9 @@ internal fun RulesSection(game: GameState, viewModel: GameViewModel) {
         DebugSwitch("Lower stacks may pass", settings.allowLowerRankPass) { value ->
             viewModel.debugUpdateSettings { it.copy(allowLowerRankPass = value) }
         }
+        DebugSwitch("Use every roll (void turn)", settings.requireAllValuesUsed) { value ->
+            viewModel.debugUpdateSettings { it.copy(requireAllValuesUsed = value) }
+        }
         DebugSwitch("Three sixes forfeit", settings.threeSixesEnabled) { value ->
             viewModel.debugUpdateSettings { it.copy(threeSixesEnabled = value) }
         }

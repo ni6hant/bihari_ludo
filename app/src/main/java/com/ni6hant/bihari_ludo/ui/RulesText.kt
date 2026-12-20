@@ -44,6 +44,12 @@ fun RuleSettings.ruleLines(): List<RuleLine> = listOf(
         RuleIcon.PASS,
     ),
     RuleLine(
+        "Use every roll",
+        "ON (default): all earned values must be used on gottis. If one cannot be used, the whole turn is null and void, like three sixes.",
+        requireAllValuesUsed,
+        RuleIcon.USE_ALL,
+    ),
+    RuleLine(
         "Three sixes forfeit the turn",
         "The third consecutive six voids every move, capture and home/bonus effect in that six sequence.",
         threeSixesEnabled,

@@ -255,7 +255,10 @@ internal fun boardTokens(
                 }
                 PieceStatus.HOME_PATH -> {
                     tokens += BoardToken(
-                        cell = BoardTopology.homeLane(player.color)[piece.progress - BoardTopology.HOME_PATH_START],
+                        cell = BoardTopology.homeLane(player.color)[
+                            (piece.progress - BoardTopology.HOME_PATH_START)
+                                .coerceIn(0, BoardTopology.homeLane(player.color).lastIndex)
+                        ],
                         owner = player.color,
                         primary = piece.key,
                         keys = setOf(piece.key),

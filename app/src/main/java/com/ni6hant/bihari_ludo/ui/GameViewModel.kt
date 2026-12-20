@@ -69,6 +69,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var blockedJob: Job? = null
     private var returnJob: Job? = null
     private var threeSixesJob: Job? = null
+    private var autoRunJob: Job? = null
     private var nextCelebrationId = 1L
     private var nextBlockedId = 1L
     private var nextReturnId = 1L
@@ -675,6 +676,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 threeSixesNotice = null,
             )
         }
+        maybeAutoRun()
     }
 
     private fun updateGame(state: GameState) {
@@ -700,6 +702,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 diceHint = bonusHint,
                 blockedPath = null,
             )
+        }
+        maybeAutoRun()
+    }
+
+    /**
+     * Runs a move automatically only when every legal allocation is identical
+     * (same value, kind and destination), e.g. two same-colour gottis sharing
+     * a square. Any real choice waits for the player.
+     */
+    private fun maybeAutoRun() {
+        if (_uiState.value.debug.active) return
+        if (_uiState.value.moveTrail != null) return
+        val action = AutoRun.choose(_uiState.value.legalActions) ?: return
+        if (autoRunJob?.isActive == true) return
+        autoRunJob = viewModelScope.launch {
+            delay(400)
+            autoRunJob = null
+            if (_uiState.value.moveTrail != null) return@launch
+            if (_uiState.value.legalActions.contains(action)) applyActionInternal(action)
         }
     }
 
@@ -795,6 +816,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         blockedJob?.cancel()
         returnJob?.cancel()
         threeSixesJob?.cancel()
+        autoRunJob?.cancel()
         saveQueue.close()
         super.onCleared()
     }

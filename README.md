@@ -14,28 +14,29 @@ The project started from the specification package in this repository. The Andro
 - Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
 - Versioned local game persistence with engine validation and corrupt-snapshot preservation.
 - Verified on the connected Xiaomi M2101K6P (Android API 36) during development.
-- Latest verification: **61 engine tests, 47 app JVM tests, 12 connected UI tests - 120 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
+- Latest verification: **69 engine tests, 51 app JVM tests, 12 connected UI tests - 132 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
 
 ## Features
 
 - 2-4 local players with distinct board colours; colour names are the player identities. Player 1 is Red, 2 players are Red+Yellow, 3 players are RBY only, and 4 players use all colours.
 - Fixed board turn order: **Red → Blue → Yellow → Green**.
-- Double/triple/quadruple stacks that move by face ÷ rank (a double showing 4 moves 2 squares) and still require a divisible value. Stacks never form on star/rest squares, break automatically there and in the final five coloured home squares, and an opposing higher stack blocks passing (exact landing is allowed and coexists or captures by rank).
+- Double/triple/quadruple stacks that move by face ÷ rank (a double showing 4 moves 2 squares) and still require a divisible value. Stacks never form on star/rest squares or anywhere in the home lane, and an opposing higher stack blocks passing (exact landing is allowed and coexists or captures by rank).
 - Direction-of-travel arrows for every colour: a diagonal arrow at the ring's inner-corner turn beside each base, and a curved arrow at each arm tip turning from the ring into that colour's home lane. No per-square direction chevrons.
 - Three consecutive sixes with transactional rollback of moves, captures, home arrivals and queued bonuses.
-- Chained dice values shown large in the active base and spent by dragging the exact value onto a gotti, in any order (a later value may be used before a 6, and a 6 may move an existing gotti instead of bringing one out). Nothing is auto-applied, the next roll waits until pending values are used, and taps never guess between tokens.
+- Chained dice values accumulate before allocation (roll 6, roll 6, roll 4, then spend them in any order), shown large in the active base and spent by dragging the exact value onto a gotti. A 6 may move an existing gotti instead of bringing one out. Runs auto-apply only when every option is identical; taps never guess between tokens.
+- **Use every roll** option (ON by default): an earned value that cannot be used nullifies the rest of the turn (like three sixes, but earlier moves stand; Home-ee/Cut-tee runs already earned still settle).
 - Home-ee and Cut-tee bonus queues, retaining sequence values when earned with a six. Every capture earns exactly one Cut-tee run, including stack-vs-stack stamps.
 - Optional killer freeze for the remainder of the turn and bonus runs.
-- Three opening rolls each turn while every gotti is still in the yard.
+- Three opening rolls only until the first gotti ever leaves the yard.
 - Hard base-entry rule: only a 6 brings a gotti out; that 6 is consumed and does not also move the piece six.
 - Four dice profiles: Balanced (default), Red Six, Red One and Hidden Advantage.
 - Shake/drag only from the active player's base die square; the released die tumbles out over the board and settles, with motion-linked rattle audio and optional haptics.
 - Turn controls sit in the active player's base yard, oriented toward their seat, with earned values in the same square; the settled die face is held longer so the last roll stays readable, and the flying die is clamped inside the screen.
-- Value previews show only the number; the die pickup area is larger than the visible die; while assigning, every active-player piece is highlighted, and dragging a value strengthens exactly its legal targets. Drop zones are padded, largest for home-lane gottis, and home gottis cluster inside a smaller rectangle in their centre triangle.
+- Value previews show only the underlined number; the die pickup area is larger than the visible die; while assigning, every active-player piece is highlighted, and dragging a value strengthens exactly its legal targets. Drop zones are padded, largest for home-lane gottis, and home gottis cluster inside a smaller rectangle in their centre triangle.
 - Accepted moves step gotti-by-gotti around the board with a slight tap sound per square; non-active colours fade, the active home yard gets a white highlight, and unusable values are shown in red.
 - A blocked attempt draws a red line and cross on the blocking square with the reason; eliminations slide the gotti back to its base with a funny descending sound plus a centre slash animation and knife swoosh; home arrivals play a centre ring/check with a chime. Three sixes show a loud notice in the player's square with a distinct fail sound. Eliminated gottis return to their own base square.
 - Opening three-roll tries occur only until the first gotti ever leaves the yard; a player later eliminated back to base gets a single roll. Home-ee earned with a 6 is kept behind the six-continue roll and is never lost. A capture always earns exactly one Cut-tee bonus run.
-- Home gottis render individually in the centre home triangles; player badges do not show a numeric home counter.
+- Home gottis render individually in the centre home triangles and are locked winners: they can never be moved or targeted again. Player badges show small kill/death counters instead of a numeric home counter.
 - Vector pictograms accompany rule toggles, player-count choices, sound/haptics options and the start action.
 - Sound/haptics toggles and volume, respecting device capabilities.
 - Resume/discard flow for an in-progress game; post-game hidden-assignment disclosure.
@@ -46,8 +47,8 @@ The project started from the specification package in this repository. The Andro
 The build identity is stored in `gradle.properties`:
 
 ```properties
-bihari.versionCode=8
-bihari.versionName=1.7.0
+bihari.versionCode=9
+bihari.versionName=1.8.0
 ```
 
 | Build | versionCode | versionName | Notes |
@@ -59,7 +60,8 @@ bihari.versionName=1.7.0
 | Signed release | 5 | 1.4.0 | Value-chip contrast, manual-only allocation, yard slots inside base |
 | Signed release | 6 | 1.5.0 | Direction-of-travel arrows for every colour |
 | Signed release | 7 | 1.6.0 | App id renamed to `com.ni6hant.bihari_ludo` |
-| Current signed release | 8 | 1.7.0 | First Play Store release package |
+| Signed release | 8 | 1.7.0 | First Play Store release package |
+| Current signed release | 9 | 1.8.0 | Use-every-roll option, roll-then-allocate, kill/death counters, home-lane and home-gotti fixes |
 
 The application id is **`com.ni6hant.bihari_ludo`** (namespace and Kotlin package match). Changing an application id creates a new app identity: it installs alongside, and does not share data with, any build made under the old id.
 

@@ -100,6 +100,12 @@ internal fun RulesCard(
                 settings.allowLowerRankPass,
             ) { onChange { it.copy(allowLowerRankPass = value(it.allowLowerRankPass)) } }
             SettingSwitch(
+                "Use every roll",
+                "ON by default. Every earned value must be used; an unusable one voids the turn like three sixes.",
+                RuleIcon.USE_ALL,
+                settings.requireAllValuesUsed,
+            ) { onChange { it.copy(requireAllValuesUsed = value(it.requireAllValuesUsed)) } }
+            SettingSwitch(
                 "Three sixes forfeit the turn",
                 "Rolls back the complete six sequence, including captures and home/bonus effects.",
                 RuleIcon.THREE_SIXES,

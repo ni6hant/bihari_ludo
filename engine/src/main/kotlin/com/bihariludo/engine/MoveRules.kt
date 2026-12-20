@@ -47,6 +47,8 @@ internal object MoveRules {
         formation: Formation,
         token: DiceToken,
     ): LegalAction? {
+        // Gottis that reached home are winners and can never move again.
+        if (formation.progress >= BoardTopology.HOME_PROGRESS) return null
         if (state.turn.frozenPieceKeys.any { it in formation.pieceKeys }) return null
         val distance = movementDistance(formation.rank, token.face, state.settings) ?: return null
         val to = formation.progress + distance
@@ -115,21 +117,12 @@ internal object MoveRules {
         if (toProgress == BoardTopology.HOME_PROGRESS) return true
 
         if (toProgress > BoardTopology.LAST_RING_PROGRESS) {
-            // Home lane. Stacks may land on the entry square (51) but break
-            // into singles on the final five coloured squares (52..56), so a
-            // disabled stack size never blocks those landings.
+            // Home lane: never stackable. Several own gottis may share a
+            // square as singles (they are drawn separately), so only the
+            // four-gottis-per-square limit applies.
             val ownHere = state.players.filter { it.id == player.id }.flatMap { it.pieces }
                 .count { it.status == PieceStatus.HOME_PATH && it.progress == toProgress }
-            val combined = moverRank + ownHere
-            if (combined > 4) return false
-            if (toProgress >= 52 && combined >= 2 && !state.settings.isStackSizeEnabled(combined)) {
-                // Breaking into singles is allowed regardless of the setting.
-                return true
-            }
-            if (combined >= 2 && toProgress == BoardTopology.HOME_PATH_START &&
-                !state.settings.isStackSizeEnabled(combined)
-            ) return false
-            return true
+            return moverRank + ownHere <= 4
         }
 
         val cell = BoardTopology.ringIndexFor(player.color, toProgress) ?: return false

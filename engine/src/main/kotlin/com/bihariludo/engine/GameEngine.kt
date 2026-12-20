@@ -303,7 +303,11 @@ class GameEngine(
                     pieces = owner.pieces.map { piece ->
                         if (piece.key !in movedKeys) piece
                         else {
-                            val progress = piece.progress + distance
+                            // Clamped defensively: legality already forbids
+                            // passing home, so this only protects rendering
+                            // and persistence from a malformed transition.
+                            val progress = (piece.progress + distance)
+                                .coerceAtMost(BoardTopology.HOME_PROGRESS)
                             val status = when {
                                 progress == BoardTopology.HOME_PROGRESS -> PieceStatus.HOME
                                 progress >= BoardTopology.HOME_PATH_START -> PieceStatus.HOME_PATH

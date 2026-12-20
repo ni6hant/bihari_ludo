@@ -106,18 +106,15 @@ object BoardTopology {
         }
     }
 
-    /** True where a double/triple/quadruple may exist: non-star ring, or the home-entry square. */
-    fun canFormStack(color: PlayerColor, progress: Int): Boolean = when {
-        progress in 0..LAST_RING_PROGRESS -> {
-            val cell = ringIndexFor(color, progress)
-            cell != null && !isSafeRingIndex(cell)
-        }
-        progress == HOME_PATH_START -> true
-        else -> false
+    /** True where a double/triple/quadruple may exist: a non-star ring square only. */
+    fun canFormStack(color: PlayerColor, progress: Int): Boolean {
+        if (progress !in 0..LAST_RING_PROGRESS) return false
+        val cell = ringIndexFor(color, progress) ?: return false
+        return !isSafeRingIndex(cell)
     }
 
-    /** Progress values of the final five coloured home-lane squares, where stacks break. */
-    val finalHomeLaneProgress: IntRange = (HOME_PATH_START + 1)..(HOME_PROGRESS - 1)
+    /** Progress values of the home lane, where stacks always break. */
+    val homeLaneProgress: IntRange = HOME_PATH_START..(HOME_PROGRESS - 1)
 
     fun isSafe(color: PlayerColor, progress: Int): Boolean {
         val index = ringIndexFor(color, progress) ?: return progress > LAST_RING_PROGRESS

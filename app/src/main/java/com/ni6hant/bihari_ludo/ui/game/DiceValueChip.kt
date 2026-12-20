@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Box as LayoutBox
 import androidx.compose.ui.unit.dp
@@ -133,12 +134,14 @@ internal fun DiceValueChip(
                 .graphicsLayer { rotationZ = contentRotation },
             contentAlignment = Alignment.Center,
         ) {
-            // Preview slots show the number only — no dice dots.
+            // Preview slots show the number only — no dice dots. The
+            // underline distinguishes 6 from a rotated 9.
             Text(
                 token.face.toString(),
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Black,
                 color = Color(0xFF241C1A),
+                textDecoration = TextDecoration.Underline,
             )
         }
     }

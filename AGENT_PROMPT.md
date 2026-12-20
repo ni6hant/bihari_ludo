@@ -34,7 +34,7 @@ Important provisional interpretations:
 - “Stamp” is isolated behind a policy because its exact trigger is unspecified.
 - The dice example `6-5-6` takes precedence over the contradictory “except 5” wording: treat all earned values, including 5, as individually assignable tokens.
 - Use three individual opening rolls only until a gotti first leaves the yard; once the opening six is spent the three tries never return, even if every gotti is later eliminated back to base. (This supersedes the original one-time-privilege wording and the interim "every turn" interpretation.)
-- Stacks move by face ÷ rank (divisibility still required), never form on star/rest squares, and break on stars and in the final five coloured home squares (progress 52–56; progress 51 may hold a stack). Earned values are spent by dragging the exact value onto a gotti in any order; never guess a token for an ambiguous tap.
+- Stacks move by face ÷ rank (divisibility still required), never form on star/rest squares or in the home lane. Earned values accumulate while extra rolls remain and are spent by dragging the exact value onto a gotti in any order; never guess a token for an ambiguous tap.
 - The killer/capturing piece is frozen for the remainder of the turn/bonus run when freeze is enabled.
 - Home-ee and Cut-tee defaults are ON; three-sixes is ON; lower-rank passing is OFF; Balanced dice is the default.
 - Exact biased-dice percentages are not confirmed. Keep weights configurable and documented; do not claim any chosen percentages were user-approved.
@@ -144,12 +144,12 @@ Do not stop after writing a plan. Do not ask for approval between ordinary imple
 
 ## 9. Required gameplay correctness
 Implement and test at least:
-- Stack sizes 2/3/4, divisibility, and divided movement (face ÷ rank); no stacks on star squares or in the final five home squares (automatic break).
+- Stack sizes 2/3/4, divisibility, and divided movement (face ÷ rank); no stacks on star squares or anywhere in the home lane (automatic break).
 - Stack blocking by rank, exact-landing coexistence/capture, same-colour pass-over and rank-raising merges, and configurable lower-rank passing; blocked attempts show a red path/cross.
 - Optional use of a 6 (base entry or moving an out gotti), cut-tee returning eliminated gottis to their own base square, and free allocation order of chained values (e.g. Yellow 6-6-4 spending the 4 first).
 - Stamp breaking stack status through the isolated stamp policy.
 - Three consecutive sixes voiding the sequence, rolling back all affected movement/capture/home effects, cancelling bonuses, and passing the turn.
-- Manual assignment of multiple dice tokens to pieces; nothing auto-applies, and rolling waits until pending values are used.
+- Manual assignment of multiple dice tokens to pieces; a run auto-applies only when every legal allocation is identical. With the default **Use every roll** option, an unusable earned value nullifies the rest of the turn (earlier moves stand; earned bonus runs still settle).
 - Home-ee and Cut-tee bonus queues; retain sequence values when the event was achieved with a six; enforce killer freeze according to setting.
 - Three opening rolls only until the first gotti ever leaves the yard; never restored after elimination.
 - Four dice profiles and post-game-only reveal of hidden assignments.

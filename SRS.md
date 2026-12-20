@@ -233,8 +233,16 @@ The Android implementation was completed and then refined from product-owner rev
   - The 6-6-4-style allocation order stays free: any earned value may be spent on any eligible gotti in any order.
 - **2026 third correction round:**
   - Earned values are drawn as ivory chips with a dark number, so they are always readable; the preview box is never blank.
-  - Nothing auto-applies, and the next roll (six-continue or bonus included) is refused while an earned value can still be used on a gotti. The player must drag or tap every value onto a gotti first; values with no legal move are discarded automatically so play can continue.
+  - A move is applied only when the player drags or taps a value onto a gotti. The sole exception is when every legal allocation is identical (same value, kind and destination, e.g. two same-coloured gottis on one square): that run is automatic because there is no choice.
+  - A six sequence is rolled completely before allocation: while an extra roll remains, the player may roll again and accumulate values such as 6, 6, 4, then spend them in any order. Bonus runs (Home-ee/Cut-tee) still start only after pending values are used.
   - Yard gottis wait at four slots inside the base's inner rounded square, not on its outer edge, for every colour; every slot of a colour in play shows that colour whether occupied or not.
+- **2026 fourth correction round:**
+  - **Use every roll** (new option, ON by default): if an earned value has no legal move, the turn's rolling ends ("null and void", like a three-sixes loss without undoing moves already made). Unused values and extra rolls are forfeited; Home-ee/Cut-tee runs already earned still settle. With it OFF the old behaviour applies (unused values are discarded and extra rolls continue).
+  - Values are shown with an underline so a rotated 6 cannot be mistaken for a 9.
+  - Gottis that reached home are locked winners: they are never offered as targets again, and rendering/persistence guard against progress beyond home.
+  - The home lane is completely stack-free (including the white entry square): gottis there are always singles.
+  - Player badges show small kill/death counters (gottis eliminated / times eliminated).
+  - Fixed: assigning a value to a gotti already home crashed the app; it now explains that the gotti has finished.
   - Ordinary ring squares carry no direction chevrons. Each colour gets two mirrorable direction-of-travel arrows: a diagonal arrow at the ring's inner-corner turn beside its base, and a curved arrow at its arm tip turning from the ring into its home lane.
   - A stack moves by the dice value divided by its rank (double: half, triple: third, quadruple: quarter) and still requires a divisible value. Doubling/tripling/quadrupling never forms on star/rest squares (home-spawn or Pakki); a formation entering such a square or the final five coloured home-lane squares (progress 52–56) breaks into singles. Progress 51 (white home-entry square) may still hold a stack.
   - An opposing higher stack blocks passing over it. Landing exactly on it is allowed: it captures/stamps by rank, or coexists with the defender stack intact; when that stack later moves, blocking resumes behind it. Same-colour gottis pass over their own stack freely, and an exact landing raises the stack rank (2 + 1 = triple).
@@ -243,4 +251,4 @@ The Android implementation was completed and then refined from product-owner rev
   - The settled die face is held longer so the last rolled value remains readable, including during the three opening rolls.
   - A slight tap sound plays per square while a gotti steps around the board. An elimination shows a centre-board slash animation with a knife sound; a home arrival shows a centre-board ring/check animation with a chime. A move that cannot be taken draws a red line along the attempted path with a red cross on the blocking square and states the reason.
 
-Implementation status: the local Android application, pure-Kotlin rules engine, persistence, audio/haptics, Compose UI and automated test suites are present. Verification evidence and known limitations are maintained in `docs/TRACEABILITY.md` and `.agent/STATE.md`. Latest recorded verification is 120 tests with 0 failures (61 engine, 47 app JVM, 12 connected UI) on the available API 36 device.
+Implementation status: the local Android application, pure-Kotlin rules engine, persistence, audio/haptics, Compose UI and automated test suites are present. Verification evidence and known limitations are maintained in `docs/TRACEABILITY.md` and `.agent/STATE.md`. Latest recorded verification is 132 tests with 0 failures (69 engine, 51 app JVM, 12 connected UI) on the available API 36 device.

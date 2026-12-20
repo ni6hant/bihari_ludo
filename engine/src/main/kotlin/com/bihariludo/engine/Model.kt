@@ -35,6 +35,13 @@ data class RuleSettings(
     val cutBonusEnabled: Boolean = true,
     val freezeKiller: Boolean = true,
     val diceProfile: DiceProfile = DiceProfile.BALANCED,
+    /**
+     * When ON (default), every earned value must be used on a gotti. If a
+     * remaining value has no legal move the whole turn is null and void
+     * (moves rolled back, turn passed), like three sixes. When OFF, unused
+     * values are simply discarded and extra rolls continue.
+     */
+    val requireAllValuesUsed: Boolean = true,
 ) {
     fun isStackSizeEnabled(size: Int): Boolean = when (size) {
         1 -> true
@@ -71,6 +78,10 @@ data class PlayerState(
      * elimination of every gotti back to base never restores them (FR-013).
      */
     val openingPrivilegeConsumed: Boolean = false,
+    /** Gottis this player has eliminated (shown on the player badge). */
+    val kills: Int = 0,
+    /** Times this player's gottis have been eliminated (shown on the player badge). */
+    val deaths: Int = 0,
 ) {
     val piecesHome: Int get() = pieces.count { it.status == PieceStatus.HOME }
 }

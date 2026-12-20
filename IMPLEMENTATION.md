@@ -128,6 +128,7 @@ Maintain a table or machine-readable checklist mapping FR/NFR/SEC IDs to impleme
 | 11 Second correction round + signed release | Complete | Number-only previews, wider die/drop targets, assignment highlighting, home-gotti clustering, return-slide + three-sixes notices, opening-only-at-start, exact home entry, Home-ee behind six-continue, single Cut-tee, screen-clamped die flight; signed APK/AAB at versionCode 4 / 1.3.0 |
 | 12 Direction arrows + release | Complete | Per-colour diagonal ring-turn and curved home-lane arrows; signed APK/AAB at versionCode 6 / 1.5.0 |
 | 13 App identity + Play Store package | Complete | App id `com.ni6hant.bihari_ludo` (v1.6.0); `playstore/` listing assets, privacy policy, screenshots and publishing checklist; first store AAB/APK at versionCode 8 / 1.7.0 |
+| 14 Use-every-roll + allocation/UX round | Complete | Use-every-roll option, roll-then-allocate sequences, kills/deaths badges, underlined values, home lock, home-lane stack-free, home-drop crash fix; signed APK/AAB at versionCode 9 / 1.8.0 |
 
 Latest verification commands:
 
@@ -137,4 +138,4 @@ Latest verification commands:
 .\gradlew.bat --offline :app:assembleRelease :app:bundleRelease
 ```
 
-Latest recorded result: **120 tests, 0 failures** (61 engine, 47 app JVM, 12 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).
+Latest recorded result: **132 tests, 0 failures** (69 engine, 51 app JVM, 12 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).

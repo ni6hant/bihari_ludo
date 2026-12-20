@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.8.0 (versionCode 9)
+
+- New **Use every roll** rule (on by default): every earned value must be used, otherwise the rest of the turn is null and void.
+- Roll a six sequence completely (6, 6, 4) and choose which value to spend on which gotti, in any order.
+- Kill/death counters on each player badge.
+- Underlined values so a 6 is never mistaken for a 9.
+- Home gottis are locked winners; the home lane never stacks; fixed a crash when assigning a value to a finished gotti.
+
 ## 1.7.0 (versionCode 8) – first Play Store release
 
 The first public release of Bihari Ludo.

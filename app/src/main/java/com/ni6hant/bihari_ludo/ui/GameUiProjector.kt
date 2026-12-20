@@ -29,10 +29,13 @@ class GameUiProjector(
     )
 
     /**
-     * A roll is allowed only when nothing is pending. Earned values must be
-     * used on gottis (or discarded by the engine when no move exists) before
-     * the next roll, including bonus/extra rolls.
+     * A roll is allowed when the turn awaits a roll, or while extra rolls
+     * remain so a six sequence can accumulate values (6, 6, 4) that are then
+     * allocated in any order. Bonus rolls still wait for pending values.
      */
     fun canRoll(state: GameState): Boolean =
-        state.phase == GamePhase.PLAYING && state.turn.phase == TurnPhase.AWAITING_ROLL
+        state.phase == GamePhase.PLAYING &&
+            (state.turn.phase == TurnPhase.AWAITING_ROLL ||
+                (state.turn.phase == TurnPhase.AWAITING_ALLOCATION &&
+                    state.turn.extraRollsAvailable > 0))
 }

@@ -68,6 +68,16 @@ class BlockedPathDetectorTest {
     }
 
     @Test
+    fun homeGottiExplainsItCannotMoveInsteadOfCrashing() {
+        // Regression: dropping a value on a gotti that already reached home
+        // used to build an empty path and call last() on it.
+        val state = withPiece(newState(), 0, 0, 57)
+        val blocked = BlockedPathDetector.detect(state, tokenFace = 1, pieceKey = PieceKey(0, 0), id = 5)
+        assertTrue(blocked?.reason?.contains("reached home") == true)
+        assertEquals(1, blocked?.cells?.size)
+    }
+
+    @Test
     fun overshootExplainsExactHomeRoll() {
         val state = withPiece(newState(), 0, 0, 54)
         val blocked = BlockedPathDetector.detect(state, tokenFace = 5, pieceKey = PieceKey(0, 0), id = 4)
@@ -93,10 +103,11 @@ class BlockedPathDetectorTest {
                     pieces = player.pieces.map { piece ->
                         if (piece.index != pieceIndex) piece else piece.copy(
                             progress = progress,
-                            status = if (progress >= BoardTopology.HOME_PATH_START) {
-                                PieceStatus.HOME_PATH
-                            } else {
-                                PieceStatus.TRACK
+                            status = when {
+                                progress >= BoardTopology.HOME_PROGRESS -> PieceStatus.HOME
+                                progress >= BoardTopology.HOME_PATH_START -> PieceStatus.HOME_PATH
+                                progress >= 0 -> PieceStatus.TRACK
+                                else -> PieceStatus.BASE
                             },
                         )
                     },

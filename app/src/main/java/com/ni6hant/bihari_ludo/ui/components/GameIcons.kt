@@ -33,6 +33,7 @@ enum class RuleIcon {
     HOME_EE,
     CUT_TEE,
     FREEZE,
+    USE_ALL,
     SOUND,
     HAPTICS,
     PLAY,
@@ -115,6 +116,31 @@ fun RulePictogram(
                 gotti(o(0.74f, 0.50f), LudoRed, s * 0.16f, outline)
                 drawLine(LudoRed, o(0.43f, 0.34f), o(0.57f, 0.66f), strokeWidth = s * 0.05f, cap = StrokeCap.Round)
                 drawLine(LudoRed, o(0.57f, 0.34f), o(0.43f, 0.66f), strokeWidth = s * 0.05f, cap = StrokeCap.Round)
+            }
+            RuleIcon.USE_ALL -> {
+                // Three earned values with a check: every roll must be used.
+                repeat(3) { index ->
+                    val x = (0.10f + index * 0.22f) * s
+                    drawRoundRect(
+                        color = Color(0xFFF3E9D6),
+                        topLeft = Offset(x, s * 0.16f),
+                        size = Size(s * 0.17f, s * 0.17f),
+                        cornerRadius = CornerRadius(s * 0.03f),
+                    )
+                    drawRoundRect(
+                        color = outline,
+                        topLeft = Offset(x, s * 0.16f),
+                        size = Size(s * 0.17f, s * 0.17f),
+                        cornerRadius = CornerRadius(s * 0.03f),
+                        style = Stroke(width = s * 0.015f),
+                    )
+                }
+                val check = Path().apply {
+                    moveTo(0.14f * s, 0.62f * s)
+                    lineTo(0.40f * s, 0.86f * s)
+                    lineTo(0.88f * s, 0.30f * s)
+                }
+                drawPath(check, LudoGreen, style = Stroke(width = s * 0.06f, cap = StrokeCap.Round))
             }
             RuleIcon.FREEZE -> {
                 val center = o(0.50f, 0.50f)

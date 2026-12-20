@@ -40,6 +40,8 @@ internal class CaptureResolver(
                         piece.copy(status = PieceStatus.BASE, progress = -1, stackId = null)
                     } else piece
                 },
+                kills = if (owner.id == attacker.id) owner.kills + captured.size else owner.kills,
+                deaths = owner.deaths + captured.count { it.playerId == owner.id },
             )
         }
         // Stacks are rebuilt from positions by StackNormalizer after the
