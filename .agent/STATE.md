@@ -4,7 +4,7 @@
 - Phase: Milestones 0–13 complete (rules, UI, audio, persistence, device validation, post-review correction rounds); release 1.7.0 packaged for Play Store publishing.
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
-- Latest signed release: versionCode 11, versionName 1.9.1 (closed testing); AAB produced and signature-verified.
+- Latest signed release: versionCode 12, versionName 1.9.2 (open testing); AAB produced and signature-verified.
 - Latest tests: engine 70/70, app JVM 51/51, connected Android UI 12/12. Total 133 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
