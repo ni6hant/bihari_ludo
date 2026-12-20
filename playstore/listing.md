@@ -35,7 +35,8 @@ DESIGNED FOR A SHARED PHONE
 FEATURES
 • Four dice profiles, including a Hidden Advantage mode revealed only at the end.
 • Configurable rule toggles for stacking, passing, bonuses, freeze and three-sixes.
-• Sound effects and haptics with in-app volume control.
+• Sound effects and haptics with in-app volume control, plus a settings gear with table backgrounds from real photographs.
+• Fun end-screen stats and twelve collectible medals with funny sounds and spoken lines.
 • Automatic local save and resume, including after the app is closed.
 • Accessible colour-plus-shape indicators and content descriptions.
 

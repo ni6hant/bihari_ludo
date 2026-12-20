@@ -130,6 +130,11 @@ Maintain a table or machine-readable checklist mapping FR/NFR/SEC IDs to impleme
 | 13 App identity + Play Store package | Complete | App id `com.ni6hant.bihari_ludo` (v1.6.0); `playstore/` listing assets, privacy policy, screenshots and publishing checklist; first store AAB/APK at versionCode 8 / 1.7.0 |
 | 14 Use-every-roll + allocation/UX round | Complete | Use-every-roll option, roll-then-allocate sequences, kills/deaths badges, underlined values, home lock, stack break in the home lane, home-drop crash fix; signed APK/AAB at versionCode 9 / 1.8.0 |
 | 15 Six-lock + home geometry round | Complete | Six chains must be rolled out before allocation; five-box home lane with home at the centre marker; V4 snapshots; signed APK/AAB at versionCode 10 / 1.9.0 |
+| 16 Seat blueprint + auto-run | Complete | `BoardTopology.Seat` drives every colour; auto-run covers every no-choice state |
+| 17 Settings, backgrounds and menu | Complete | Gear settings sheet (volume, vibration, background), six owner photos, New Game/Continue at the top, back-gesture lock |
+| 18 Rank system + winner celebration | Complete | Play continues after the first winner; five-second win party, per-colour jingles, "Winner 1st" labels |
+| 19 Achievements + fun stats | Complete | Twelve medals with banner, stings, spoken lines and end-screen recap; six superlatives on the end screen |
+| 20 Visual cue round | Complete | Isometric shivering die, wobbling decision values, slow die fade, larger gottis, pale home pads, free die drag, small-flick rolls |
 
 Latest verification commands:
 

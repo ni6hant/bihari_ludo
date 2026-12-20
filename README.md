@@ -33,14 +33,17 @@ The project started from the specification package in this repository. The Andro
 - Shake/drag only from the active player's base die square; the released die tumbles out over the board and settles, with motion-linked rattle audio and optional haptics.
 - Turn controls sit in the active player's base yard, oriented toward their seat, with earned values in the same square. The turn die is an isometric cube that shivers while it is that player's turn, value chips wobble when a decision is needed, the settled die face is held longer so the last roll stays readable, and the flying die is clamped inside the screen.
 - Home arrivals throw a short centre-square party (rings and confetti) with a fanfare; it never blocks play and any next action cancels it immediately. The final winning gotti celebrates on the summary screen, where it would otherwise be replaced before it could animate.
-- A winning home fanfare plays whenever a gotti reaches home, including the final gotti on the summary screen.\n- When a roll has nothing to run, the last die face and value stay faded in that player's base for a few seconds as a reminder. Once a roll has ended and the player has choices to allocate, the die fades away slowly so the earned values are the focus.\n- Value previews show only the underlined number; the die pickup area is larger than the visible die; while assigning, every active-player piece is highlighted, and dragging a value strengthens exactly its legal targets. Drop zones are padded, largest for home-lane gottis, and home gottis cluster inside a smaller rectangle in their centre triangle.
+- A winning home fanfare plays whenever a gotti reaches home, including the final gotti on the summary screen.
+- When a roll has nothing to run, the last die face and value stay faded in that player's base for a few seconds as a reminder. Once a roll has ended and the player has choices to allocate, the die fades away slowly so the earned values are the focus.
+- Value previews show only the underlined number; the die pickup area is larger than the visible die; while assigning, every active-player piece is highlighted, and dragging a value strengthens exactly its legal targets. Drop zones are padded, largest for home-lane gottis, and home gottis cluster inside a smaller rectangle in their centre triangle.
 - The board is excluded from the system back gesture where Android allows it, and the first back press shows a small "Swipe twice for back button" toast; a second back within two seconds opens the exit menu. The home/recent gesture is system-owned and cannot be disabled by an app.
 - Accepted moves step gotti-by-gotti around the board with a slight tap sound per square; non-active colours fade, the active home yard gets a white highlight, and unusable values are shown in red.
 - A blocked attempt draws a red line and cross on the blocking square with the reason; eliminations slide the gotti back to its base with a funny descending sound plus a centre slash animation and knife swoosh; home arrivals play a centre ring/check with a chime. Three sixes show a loud notice in the player's square with a distinct fail sound. Eliminated gottis return to their own base square.
 - Opening three-roll tries occur only until the first gotti ever leaves the yard; a player later eliminated back to base gets a single roll. Home-ee earned with a 6 is kept behind the six-continue roll and is never lost. A capture always earns exactly one Cut-tee bonus run.
 - Rank system: the game continues after the first player brings all four gottis in, with a five-second party and a colour-specific winning jingle for each finisher; their square shows "Winner 1st" or 2nd/3rd/4th.
 - Achievements: twelve one-time medals per player (First Blood, First Homie, Saved, High Roller, Bad Luck, Triple Trouble, Early Bird, Serial Killer, Punching Bag, Six Addict, Close Call, Untouchable) shown under each player's box, announced with a medal banner, a funny sting and an optional spoken line, and listed on the end screen.
-- End-screen fun stats: top killer, most eliminated, six magnet, void magnet, busiest roller and one magnet (ties share a line, empty categories are hidden). Each finisher takes the next place, the last player still unfinished comes last, and turns skip finished players. The summary lists the final standings. Home gottis are locked winners and can never be moved or targeted again. Player badges show small kill/death counters and a #place once finished.
+- End-screen fun stats: top killer, most eliminated, six magnet, void magnet, busiest roller and one magnet (ties share a line, empty categories are hidden).
+- Home gottis are locked winners and can never be moved or targeted again; player badges show kill/death counters and the finishing place.
 - Seven selectable table backgrounds from the owner's own photographs (mat, blanket, kota stone, gadda, chauki, painted bench) plus the plain default, shown dimmed behind the UI. Vector pictograms accompany rule toggles, player-count choices, sound/haptics options and the start action.
 - Sound/haptics toggles and volume, respecting device capabilities, in a gear-symbol settings sheet in game (volume, vibration and table background).
 - Resume/discard flow for an in-progress game; post-game hidden-assignment disclosure.
@@ -51,8 +54,8 @@ The project started from the specification package in this repository. The Andro
 The build identity is stored in `gradle.properties`:
 
 ```properties
-bihari.versionCode=14
-bihari.versionName=1.10.0
+bihari.versionCode=15
+bihari.versionName=1.11.0
 ```
 
 | Build | versionCode | versionName | Notes |
@@ -70,7 +73,8 @@ bihari.versionName=1.10.0
 | Signed release | 11 | 1.9.1 | Closed testing build |
 | Signed release | 12 | 1.9.2 | Open testing build |
 | Signed release | 13 | 1.9.3 | Production release |
-| Current signed release | 14 | 1.10.0 | Rank system, roll-again lock/reminder, larger gottis, free die drag, small-flick rolls |
+| Signed release | 14 | 1.10.0 | Unreleased: rank system, achievements foundation, visual cues |
+| Current signed release | 15 | 1.11.0 | Achievements with medals/voice, fun stats, backgrounds and settings, New Game/Continue |
 
 The application id is **`com.ni6hant.bihari_ludo`** (namespace and Kotlin package match). Changing an application id creates a new app identity: it installs alongside, and does not share data with, any build made under the old id.
 

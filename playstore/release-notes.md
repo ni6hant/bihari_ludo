@@ -1,14 +1,15 @@
 # Release notes
 
-## 1.10.0 (versionCode 14)
+## 1.11.0 (versionCode 15)
 
-- Rank system: the game continues after the first winner; finishers are placed in order and the last player in comes last. The summary shows final standings.
-- A six must be rolled out before any value is used; trying anyway wiggles the gotti with a roll icon.
-- The die fades away once a roll ends with choices to allocate, and the last unusable roll stays faded in the base as a reminder.
-- Bigger gottis, pale home pads, and a die that can be dragged anywhere on screen.
-- Small quick flicks now roll the die.
-- Tapping a gotti moves it whenever a single value is in hand.
-- Back-gesture lock with a "swipe twice" toast (the board is also excluded from the system back gesture where Android allows).
+- Rank system: play continues after the first winner; finishers are placed in order and the last player in comes last. Final standings on the end screen.
+- Achievements: twelve medals per player (First Blood, First Homie, Saved, High Roller, Bad Luck, Triple Trouble, Early Bird, Serial Killer, Punching Bag, Six Addict, Close Call, Untouchable) with a medal banner, funny stings and spoken lines.
+- Fun stats on the end screen, plus a five-second winner party with a different jingle for each colour.
+- In-game settings gear: volume, vibration and seven table backgrounds made from the owner's own photos.
+- Main menu now leads with New Game and Continue.
+- Isometric shivering turn die, wobbling values, slow die fade, larger gottis, pale home pads and a die you can drag anywhere.
+- Small quick flicks roll the die; tapping a gotti moves it whenever a single value is in hand.
+- Back is always two presses ("Swipe twice for back button") and the board is excluded from the system back gesture where Android allows.
 
 ## 1.9.3 (versionCode 13) - production release
 

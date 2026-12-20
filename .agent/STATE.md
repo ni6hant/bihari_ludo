@@ -1,10 +1,10 @@
 # Agent Implementation State
 
 ## Project status
-- Phase: Milestones 0–13 complete (rules, UI, audio, persistence, device validation, post-review correction rounds); release 1.7.0 packaged for Play Store publishing.
+- Phase: Milestones 0–20 complete (rules, UI, audio, persistence, device validation, post-review correction rounds); release 1.11.0 packaged for Play Store publishing.
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
-- Latest signed release: versionCode 14, versionName 1.10.0; AAB and APK produced and signature-verified.
+- Latest signed release: versionCode 15, versionName 1.11.0; AAB and APK produced and signature-verified.
 - Latest tests: engine 81/81, app JVM 63/63, connected Android UI 25/25. Total 169 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
