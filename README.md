@@ -20,7 +20,7 @@ The project started from the specification package in this repository. The Andro
 
 - 2-4 local players with distinct board colours; colour names are the player identities. Player 1 is Red, 2 players are Red+Yellow, 3 players are RBY only, and 4 players use all colours.
 - Fixed board turn order: **Red → Blue → Yellow → Green**.
-- Double/triple/quadruple stacks that move by face ÷ rank (a double showing 4 moves 2 squares) and still require a divisible value. Stacks never form on star/rest squares and break in the final five home squares, and an opposing higher stack blocks passing (exact landing is allowed and coexists or captures by rank).
+- Double/triple/quadruple stacks that move by face ÷ rank (a double showing 4 moves 2 squares) and still require a divisible value. Stacks never form on star/rest squares and break anywhere in the home lane, and an opposing higher stack blocks passing (exact landing is allowed and coexists or captures by rank).
 - Direction-of-travel arrows for every colour: a diagonal arrow at the ring's inner-corner turn beside each base, and a curved arrow at each arm tip turning from the ring into that colour's home lane. No per-square direction chevrons.
 - Three consecutive sixes with transactional rollback of moves, captures, home arrivals and queued bonuses.
 - Chained dice values accumulate before allocation (roll 6, roll 6, roll 4, then spend them in any order), shown large in the active base and spent by dragging the exact value onto a gotti. A 6 may move an existing gotti instead of bringing one out. Runs auto-apply only when every option is identical; taps never guess between tokens.

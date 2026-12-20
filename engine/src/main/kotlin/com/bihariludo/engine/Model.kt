@@ -60,7 +60,7 @@ data class PieceState(
     val ownerId: Int,
     val index: Int,
     val status: PieceStatus = PieceStatus.BASE,
-    /** -1 in base, 0..50 ring, 51..56 home lane, 57 home. */
+    /** -1 in base, 0..50 ring, 51..55 home lane, 56 home. */
     val progress: Int = -1,
     val stackId: Int? = null,
 ) {
@@ -182,7 +182,7 @@ data class DiceRollRecord(
 )
 
 data class GameState(
-    val stateVersion: Int = 3,
+    val stateVersion: Int = 4,
     val gameId: String,
     val createdAtEpochMillis: Long,
     val players: List<PlayerState>,

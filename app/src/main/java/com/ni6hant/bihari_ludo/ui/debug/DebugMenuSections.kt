@@ -203,7 +203,7 @@ internal fun PieceSection(
         val progressText = when {
             piece.progress < 0 -> "In base"
             piece.progress <= 50 -> "Track progress ${piece.progress}"
-            piece.progress < 57 -> "Home lane ${piece.progress - 51 + 1}"
+            piece.progress < 56 -> "Home lane ${piece.progress - 51 + 1}"
             else -> "Home"
         }
         Text(
@@ -216,8 +216,8 @@ internal fun PieceSection(
             onValueChange = { value ->
                 viewModel.debugSetPieceProgress(player.id, piece.index, value.roundToInt())
             },
-            valueRange = 0f..57f,
-            steps = 56,
+            valueRange = 0f..56f,
+            steps = 55,
         )
         val pakkiProgress = (
             BoardTopology.pakkiIndex(player.color) -
@@ -229,7 +229,7 @@ internal fun PieceSection(
             OutlinedButton(onClick = { viewModel.debugSetPieceProgress(player.id, piece.index, 0) }) { Text("Spawn") }
             OutlinedButton(onClick = { viewModel.debugSetPieceProgress(player.id, piece.index, pakkiProgress) }) { Text("Pakki") }
             OutlinedButton(onClick = { viewModel.debugSetPieceProgress(player.id, piece.index, 51) }) { Text("Home lane") }
-            OutlinedButton(onClick = { viewModel.debugSetPieceProgress(player.id, piece.index, 57) }) { Text("Home") }
+            OutlinedButton(onClick = { viewModel.debugSetPieceProgress(player.id, piece.index, 56) }) { Text("Home") }
             OutlinedButton(onClick = { viewModel.debugStepPiece(player.id, piece.index, -1) }) { Text("−1") }
             OutlinedButton(onClick = { viewModel.debugStepPiece(player.id, piece.index, 1) }) { Text("+1") }
         }

@@ -46,9 +46,9 @@ class DebugGameOpsTest {
         assertEquals(PieceStatus.HOME_PATH, state.player(0).pieces.first { it.index == 0 }.status)
         assertEquals(null, state.player(0).pieces.first { it.index == 0 }.stackId)
 
-        state = DebugGameOps.setPieceProgress(state, 0, 0, 57)
+        state = DebugGameOps.setPieceProgress(state, 0, 0, 56)
         assertEquals(PieceStatus.HOME, state.player(0).pieces.first { it.index == 0 }.status)
-        assertEquals(57, state.player(0).pieces.first { it.index == 0 }.progress)
+        assertEquals(56, state.player(0).pieces.first { it.index == 0 }.progress)
     }
 
     @Test

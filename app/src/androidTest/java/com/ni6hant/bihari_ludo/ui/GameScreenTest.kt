@@ -94,7 +94,7 @@ class GameScreenTest {
                     if (player.id != 0) player
                     else player.copy(
                         pieces = player.pieces.map { piece ->
-                            if (piece.index == 0) piece.copy(status = com.bihariludo.engine.PieceStatus.HOME, progress = 57)
+                            if (piece.index == 0) piece.copy(status = com.bihariludo.engine.PieceStatus.HOME, progress = 56)
                             else piece
                         },
                     )

@@ -7,8 +7,8 @@ data class BoardCell(val row: Int, val col: Int)
  * Standard cross-shaped Ludo topology used by the app.
  *
  * The 52-cell ring runs in play order Red -> Blue -> Yellow -> Green on a
- * 15 x 15 board. Each player walks 51 ring cells (progress 0..50), then six
- * home-lane cells (51..56), then home (57). Start cells are spaced 13 cells apart
+ * 15 x 15 board. Each player walks 51 ring cells (progress 0..50), then five
+ * home-lane cells (51..55), then home (56). Start cells are spaced 13 cells apart
  * and are also safe cells, together with the cell eight steps after every start.
  * This is a documented board convention, not a Bihari-specific rule.
  */
@@ -17,7 +17,13 @@ object BoardTopology {
     const val RING_SIZE = 52
     const val LAST_RING_PROGRESS = 50
     const val HOME_PATH_START = 51
-    const val HOME_PROGRESS = 57
+    /**
+     * Home is progress 56: the home lane is five squares (51..55) and the
+     * 56th step lands in the centre triangle. The lane's last square (55) is
+     * the last box outside the triangle, so a gotti three boxes from home
+     * needs exactly a 3.
+     */
+    const val HOME_PROGRESS = 56
     const val PIECES_PER_PLAYER = 4
 
     /** Fixed board turn order. Player seating is sorted into this order at game start. */
@@ -106,18 +112,15 @@ object BoardTopology {
         }
     }
 
-    /** True where a double/triple/quadruple may exist: non-star ring, or the home-entry square. */
-    fun canFormStack(color: PlayerColor, progress: Int): Boolean = when {
-        progress in 0..LAST_RING_PROGRESS -> {
-            val cell = ringIndexFor(color, progress)
-            cell != null && !isSafeRingIndex(cell)
-        }
-        progress == HOME_PATH_START -> true
-        else -> false
+    /** True where a double/triple/quadruple may exist: a non-star ring square only. */
+    fun canFormStack(color: PlayerColor, progress: Int): Boolean {
+        if (progress !in 0..LAST_RING_PROGRESS) return false
+        val cell = ringIndexFor(color, progress) ?: return false
+        return !isSafeRingIndex(cell)
     }
 
-    /** Progress values of the final five coloured home-lane squares, where stacks break. */
-    val finalHomeLaneProgress: IntRange = (HOME_PATH_START + 1)..(HOME_PROGRESS - 1)
+    /** Progress values of the home lane, where stacks always break. */
+    val homeLaneProgress: IntRange = HOME_PATH_START..(HOME_PROGRESS - 1)
 
     fun isSafe(color: PlayerColor, progress: Int): Boolean {
         val index = ringIndexFor(color, progress) ?: return progress > LAST_RING_PROGRESS
@@ -125,15 +128,15 @@ object BoardTopology {
     }
 
     /**
-     * Six cells leading from just inside the arm tip to the centre. The
-     * tip-middle cell remains part of the shared ring, avoiding a ring/home
-     * overlap.
+     * Five cells leading from just inside the arm tip to the edge of the
+     * centre triangle (rows/cols 13..9 or 1..5). The centre marker cell is
+     * home itself, so no lane box sits inside the triangle.
      */
     fun homeLane(color: PlayerColor): List<BoardCell> = when (color) {
-        PlayerColor.RED -> (13 downTo 8).map { BoardCell(it, 7) }
-        PlayerColor.BLUE -> (13 downTo 8).map { BoardCell(7, it) }
-        PlayerColor.YELLOW -> (1..6).map { BoardCell(it, 7) }
-        PlayerColor.GREEN -> (1..6).map { BoardCell(7, it) }
+        PlayerColor.RED -> (13 downTo 9).map { BoardCell(it, 7) }
+        PlayerColor.BLUE -> (13 downTo 9).map { BoardCell(7, it) }
+        PlayerColor.YELLOW -> (1..5).map { BoardCell(it, 7) }
+        PlayerColor.GREEN -> (1..5).map { BoardCell(7, it) }
     }
 
     /**

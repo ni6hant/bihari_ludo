@@ -85,8 +85,8 @@ class StackSemanticsTest {
     }
 
     @Test
-    fun stackSurvivesOnHomeEntryButBreaksInTheFinalFive() {
-        // Progress 51 is the home-entry square: a stack may stand there.
+    fun stackBreaksEverywhereInTheHomeLane() {
+        // The home lane's five squares are all stack-free, entry square included.
         var entry = newTestState().startTurn(0).withPieces(
             Placement(0, 0, 48),
             Placement(0, 1, 48),
@@ -95,10 +95,10 @@ class StackSemanticsTest {
         entry = entry.apply(entry.actions().single { it.kind == LegalActionKind.MOVE })
         assertTrue(entry.player(0).pieces.take(2).all { it.progress == 51 })
         assertTrue(entry.player(0).pieces.take(2).all { it.status == PieceStatus.HOME_PATH })
-        assertEquals(2, entry.stacks.single { it.ownerId == 0 }.rank)
+        assertTrue(entry.stacks.none { it.ownerId == 0 })
         assertTrue(entry.validate())
 
-        // The final five coloured squares 52..56 break the formation.
+        // And the coloured squares further in.
         var lane = newTestState().startTurn(0).withPieces(
             Placement(0, 0, 50),
             Placement(0, 1, 50),
@@ -206,7 +206,7 @@ class StackSemanticsTest {
     fun sixWithGottiInHomeLaneKeepsTurnAndOffersBothChoices() {
         // Regression for "rolled 6 with a piece inside home, choice vanished":
         // the turn must stay with the roller during allocation.
-        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 51))
+        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 50))
         state = state.roll(6)
         assertEquals(0, state.activePlayerId)
         assertEquals(TurnPhase.AWAITING_ALLOCATION, state.turn.phase)

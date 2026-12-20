@@ -31,8 +31,8 @@ class MovePathTest {
 
     @Test
     fun homeRunEndsAtTheCentreMarker() {
-        val cells = MovePath.cells(PlayerColor.BLUE, fromProgress = 50, toProgress = 57)
-        assertEquals(7, cells.size)
+        val cells = MovePath.cells(PlayerColor.BLUE, fromProgress = 50, toProgress = 56)
+        assertEquals(6, cells.size)
         assertEquals(BoardTopology.homeMarkerCell(PlayerColor.BLUE), cells.last())
         assertTrue(cells.dropLast(1).all { it in BoardTopology.homeLane(PlayerColor.BLUE) })
     }

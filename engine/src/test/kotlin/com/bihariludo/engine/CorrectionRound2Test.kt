@@ -15,7 +15,7 @@ class CorrectionRound2Test {
     @Test
     fun homeWithSixThenUsableTwoKeepsHomeEeBonusRoll() {
         var state = newTestState().startTurn(0).withPieces(
-            Placement(0, 0, 51),
+            Placement(0, 0, 50),
             Placement(0, 1, 10),
         )
         state = state.roll(6)
@@ -48,7 +48,7 @@ class CorrectionRound2Test {
     @Test
     fun homeWithSixWhileTwoStillQueuedKeepsBonusAfterTwoIsSpent() {
         var state = newTestState().startTurn(0).withPieces(
-            Placement(0, 0, 51),
+            Placement(0, 0, 50),
             Placement(0, 1, 10),
         )
         state = state.roll(6)
@@ -75,15 +75,22 @@ class CorrectionRound2Test {
 
     @Test
     fun exactHomeNeedsExactlyThreeAndRemainingSixCanStillEnter() {
-        // Piece is three squares from home (progress 54). A 6 alone overshoots
+        // Piece is three squares from home (progress 53). A 6 alone overshoots
         // and is not legal for it; the exact 3 takes it home, and the queued
         // 6 remains spendable to bring another gotti out.
-        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 54))
+        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 53))
         state = state.roll(6)
         state = state.roll(3)
         assertTrue(
             state.actions().none {
                 it.face == 6 && it.kind == LegalActionKind.MOVE &&
+                    it.targetPieceKeys.contains(PieceKey(0, 0))
+            },
+        )
+        // Exactly 3 is required from here: a 4 would overshoot.
+        assertTrue(
+            state.actions().none {
+                it.face == 4 && it.kind == LegalActionKind.MOVE &&
                     it.targetPieceKeys.contains(PieceKey(0, 0))
             },
         )
@@ -109,8 +116,8 @@ class CorrectionRound2Test {
     @Test
     fun allQueuedValuesCanCarryOnePieceExactlyHome() {
         // Nine squares from home with values 6 and 3: both must be usable on
-        // the same gotti, in either order, landing exactly on 57.
-        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 48))
+        // the same gotti, in either order, landing exactly on home (56).
+        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 47))
         state = state.roll(6)
         state = state.roll(3)
         state = state.apply(
@@ -119,7 +126,7 @@ class CorrectionRound2Test {
                     it.targetPieceKeys.contains(PieceKey(0, 0))
             },
         )
-        assertEquals(51, state.playerPiece(0, 0).progress)
+        assertEquals(50, state.playerPiece(0, 0).progress)
         state = state.apply(
             state.actions().single {
                 it.face == 6 && it.kind == LegalActionKind.MOVE &&

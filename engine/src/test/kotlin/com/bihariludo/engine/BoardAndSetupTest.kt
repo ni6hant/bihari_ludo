@@ -25,7 +25,7 @@ class BoardAndSetupTest {
         assertEquals(8, BoardTopology.safeRingIndices.size)
         assertEquals(8, BoardTopology.safeRingIndices.distinct().size)
         PlayerColor.entries.forEach { color ->
-            assertEquals(6, BoardTopology.homeLane(color).size)
+            assertEquals(5, BoardTopology.homeLane(color).size)
             assertEquals(4, BoardTopology.baseSlots(color).size)
             assertTrue(BoardTopology.homeLane(color).none { it in BoardTopology.ring })
         }

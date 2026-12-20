@@ -26,9 +26,9 @@ class TurnVoidAndCountersTest {
 
     @Test
     fun unusedValueForfeitsTurnWhenOptionIsOnButKeepsEarlierMoves() {
-        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 56))
+        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 55))
         state = stateWithTokens(state, 1, 2, extraRolls = 1)
-        state = state.apply(state.actions().single { it.face == 1 && it.toProgress == 57 })
+        state = state.apply(state.actions().single { it.face == 1 && it.toProgress == 56 })
         assertEquals(PieceStatus.HOME, state.playerPiece(0, 0).status)
 
         // The 2 cannot be used (overshoot): the turn's rolling is forfeited,
@@ -49,9 +49,9 @@ class TurnVoidAndCountersTest {
     @Test
     fun optionOffDiscardsUnusedValueAndKeepsExtraRoll() {
         val settings = RuleSettings(requireAllValuesUsed = false)
-        var state = newTestState(settings).startTurn(0).withPieces(Placement(0, 0, 56))
+        var state = newTestState(settings).startTurn(0).withPieces(Placement(0, 0, 55))
         state = stateWithTokens(state, 1, 2, extraRolls = 1)
-        state = state.apply(state.actions().single { it.face == 1 && it.toProgress == 57 })
+        state = state.apply(state.actions().single { it.face == 1 && it.toProgress == 56 })
         // Option OFF: the dead 2 stays while the extra roll can still be taken.
         assertEquals(0, state.activePlayerId)
         assertEquals(TurnPhase.AWAITING_ROLL, state.turn.phase)
@@ -65,9 +65,9 @@ class TurnVoidAndCountersTest {
         fun onlyOneGotti(): GameState =
             newTestState().startTurn(0).withPieces(
                 Placement(0, 0, 54),
-                Placement(0, 1, 57),
-                Placement(0, 2, 57),
-                Placement(0, 3, 57),
+                Placement(0, 1, 56),
+                Placement(0, 2, 56),
+                Placement(0, 3, 56),
             )
         val on = onlyOneGotti().roll(6)
         assertEquals(1, on.activePlayerId)
@@ -75,9 +75,9 @@ class TurnVoidAndCountersTest {
         val offState = newTestState(RuleSettings(requireAllValuesUsed = false)).startTurn(0)
             .withPieces(
                 Placement(0, 0, 54),
-                Placement(0, 1, 57),
-                Placement(0, 2, 57),
-                Placement(0, 3, 57),
+                Placement(0, 1, 56),
+                Placement(0, 2, 56),
+                Placement(0, 3, 56),
             )
         val off = offState.roll(6)
         assertEquals(0, off.activePlayerId)
@@ -120,7 +120,7 @@ class TurnVoidAndCountersTest {
 
     @Test
     fun homeGottiIsNeverATargetAgain() {
-        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 56))
+        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 55))
         state = stateWithTokens(state, 1)
         state = state.apply(state.actions().single())
         assertEquals(PieceStatus.HOME, state.playerPiece(0, 0).status)

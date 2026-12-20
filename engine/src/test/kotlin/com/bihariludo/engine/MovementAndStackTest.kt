@@ -79,7 +79,7 @@ class MovementAndStackTest {
 
     @Test
     fun exactHomeRollWinsNoOvershootAndQueuesHomeBonus() {
-        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 56))
+        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 55))
         state = state.roll(1)
         state = state.apply(state.actions().single())
         assertEquals(PieceStatus.HOME, state.playerPiece(0, 0).status)
@@ -90,19 +90,19 @@ class MovementAndStackTest {
 
     @Test
     fun overshootIsRejectedAndTurnPasses() {
-        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 56))
+        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 55))
         state = state.roll(2)
-        assertEquals(56, state.playerPiece(0, 0).progress)
+        assertEquals(55, state.playerPiece(0, 0).progress)
         assertEquals(1, state.activePlayerId)
     }
 
     @Test
     fun allPiecesHomeEndsGame() {
         var state = newTestState().startTurn(0).withPieces(
-            Placement(0, 0, 57),
-            Placement(0, 1, 57),
-            Placement(0, 2, 57),
-            Placement(0, 3, 56),
+            Placement(0, 0, 56),
+            Placement(0, 1, 56),
+            Placement(0, 2, 56),
+            Placement(0, 3, 55),
         )
         state = state.roll(1)
         state = state.apply(state.actions().single())

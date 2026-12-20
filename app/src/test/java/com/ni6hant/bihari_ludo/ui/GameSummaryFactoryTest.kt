@@ -68,7 +68,7 @@ class GameSummaryFactoryTest {
         return started.copy(
             players = started.players.map { player ->
                 player.copy(pieces = player.pieces.map { piece ->
-                    piece.copy(status = PieceStatus.HOME, progress = 57, stackId = null)
+                    piece.copy(status = PieceStatus.HOME, progress = 56, stackId = null)
                 })
             },
             activePlayerId = 0,

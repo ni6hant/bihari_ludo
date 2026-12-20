@@ -21,7 +21,7 @@ Bihari Ludo is a native Android board game of Ludo played by the Bihari house ru
 
 THE BIHARI RULES, NOT A SIMPLIFIED CLONE
 • Gottis of the same colour stack into doubles, triples and quadruples. A stack moves by the roll divided by its size, and only on values divisible by it.
-• Stacks never form on star squares and break automatically on stars and inside the final five coloured home squares.
+• Stacks never form on star squares and break automatically on stars and inside the home lane.
 • Higher opposing stacks block the path; landing exactly on them is allowed, and same-colour gottis can pass their own stack or merge into a bigger one.
 • Home-ee and Cut-tee bonus runs, killer freeze, three-sixes forfeiture, exact home entry, and a Use-every-roll option that voids a turn with an unusable value.
 • Stack sizes, lower-rank passing, three-sixes forfeiture, Home-ee, Cut-tee and killer freeze are configurable before the game.

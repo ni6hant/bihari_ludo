@@ -71,7 +71,7 @@ class BlockedPathDetectorTest {
     fun homeGottiExplainsItCannotMoveInsteadOfCrashing() {
         // Regression: dropping a value on a gotti that already reached home
         // used to build an empty path and call last() on it.
-        val state = withPiece(newState(), 0, 0, 57)
+        val state = withPiece(newState(), 0, 0, 56)
         val blocked = BlockedPathDetector.detect(state, tokenFace = 1, pieceKey = PieceKey(0, 0), id = 5)
         assertTrue(blocked?.reason?.contains("reached home") == true)
         assertEquals(1, blocked?.cells?.size)

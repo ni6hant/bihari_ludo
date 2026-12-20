@@ -128,7 +128,7 @@ class SixOpeningBonusTest {
 
     @Test
     fun homeWithSixKeepsSequenceThenStartsHomeEeBonus() {
-        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 51))
+        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 50))
         state = state.roll(6)
         state = state.apply(state.actions().single { it.kind == LegalActionKind.MOVE })
         assertEquals(PieceStatus.HOME, state.playerPiece(0, 0).status)
@@ -143,7 +143,7 @@ class SixOpeningBonusTest {
 
     @Test
     fun homeWithNonSixStartsOneHomeEeBonus() {
-        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 56))
+        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 55))
         state = state.roll(1)
         state = state.apply(state.actions().single())
         assertTrue(state.turn.pendingBonuses.isEmpty())
