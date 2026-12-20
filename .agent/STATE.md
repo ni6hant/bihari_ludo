@@ -5,7 +5,7 @@
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
 - Latest signed release: versionCode 14, versionName 1.10.0; AAB and APK produced and signature-verified.
-- Latest tests: engine 72/72, app JVM 57/57, connected Android UI 15/15. Total 144 tests, 0 failures.
+- Latest tests: engine 72/72, app JVM 57/57, connected Android UI 18/18. Total 147 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
