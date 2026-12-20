@@ -1,5 +1,15 @@
 # Release notes
 
+## 1.10.0 (versionCode 14)
+
+- Rank system: the game continues after the first winner; finishers are placed in order and the last player in comes last. The summary shows final standings.
+- A six must be rolled out before any value is used; trying anyway wiggles the gotti with a roll icon.
+- The die fades away once a roll ends with choices to allocate, and the last unusable roll stays faded in the base as a reminder.
+- Bigger gottis, pale home pads, and a die that can be dragged anywhere on screen.
+- Small quick flicks now roll the die.
+- Tapping a gotti moves it whenever a single value is in hand.
+- Back-gesture lock with a "swipe twice" toast (the board is also excluded from the system back gesture where Android allows).
+
 ## 1.9.3 (versionCode 13) - production release
 
 - Stable release of the Bihari Ludo rules set: divided stack movement, star and home-lane stack breaks, rank blocking with exact landing, Home-ee and Cut-tee, killer freeze, three-sixes forfeiture and exact home entry.

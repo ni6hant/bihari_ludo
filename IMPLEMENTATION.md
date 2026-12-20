@@ -103,7 +103,7 @@ Follow milestones in dependency order. Each milestone is independently verifiabl
 | Dice profiles | Unit/statistical | Weight ordering, deterministic seeded behaviour, hidden assignment |
 | Gesture | Unit/UI/device | Threshold, motion features, no duplicate roll, responsiveness |
 | Audio/haptics | Instrumented/manual | Start/stop, mute, lifecycle cleanup, device fallback |
-| UI allocation | Compose UI | Multiple legal actions and single actions both require manual allocation; no re-roll while values are pending |
+| UI allocation | Compose UI | Manual allocation for every value; six sequences may be rolled completely first (6, 6, 4); a run auto-applies only when every allocation is identical |
 | Persistence | Unit/instrumented | Round-trip and corrupt-state recovery |
 | Security/privacy | Review | No unnecessary network permission, no hidden assignment leak |
 
@@ -120,7 +120,7 @@ Maintain a table or machine-readable checklist mapping FR/NFR/SEC IDs to impleme
 | 3 Bihari rules engine | Complete | Stack/block/stamp, six rollback, allocation, bonuses, freeze, opening tests |
 | 4 Dice profiles/gesture pipeline | Complete | Four profiles, hidden assignment, seeded outcome and gesture tests |
 | 5 Audio/haptics/dice UX | Complete | SoundPool rattle/tap/knife/home sounds, lifecycle stop/release, base-die gesture, held settled face, board die overlay |
-| 6 Game UI/manual allocation | Complete | Setup, seat-oriented base console, board with per-colour direction arrows, large draggable value chips (any order), blocked-path overlay, centre celebrations, manual-only allocation (no auto-apply, no re-roll while values wait), rules dialog |
+| 6 Game UI/manual allocation | Complete | Setup, seat-oriented base console, board with per-colour direction arrows, large draggable value chips (any order), blocked-path overlay, centre celebrations, manual allocation with six accumulation and identical-outcome auto-run, rules dialog |
 | 7 Persistence/lifecycle/summary | Complete | V5 snapshot, corruption handling, resume/discard, hidden summary, final standings |
 | 8 Integration/device/hardening | Complete | API 36 install/run, process-death resume, Compose UI tests including drag-to-gotti |
 | 9 Final verification/checkpoint | Complete | Documentation and local Git checkpoints; no critical defect known |

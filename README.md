@@ -48,8 +48,8 @@ The project started from the specification package in this repository. The Andro
 The build identity is stored in `gradle.properties`:
 
 ```properties
-bihari.versionCode=13
-bihari.versionName=1.9.3
+bihari.versionCode=14
+bihari.versionName=1.10.0
 ```
 
 | Build | versionCode | versionName | Notes |
@@ -66,7 +66,8 @@ bihari.versionName=1.9.3
 | Signed release | 10 | 1.9.0 | Sixes must be rolled out before any value is assigned; five-box home lane |
 | Signed release | 11 | 1.9.1 | Closed testing build |
 | Signed release | 12 | 1.9.2 | Open testing build |
-| Current signed release | 13 | 1.9.3 | Production release |
+| Signed release | 13 | 1.9.3 | Production release |
+| Current signed release | 14 | 1.10.0 | Rank system, roll-again lock/reminder, larger gottis, free die drag, small-flick rolls |
 
 The application id is **`com.ni6hant.bihari_ludo`** (namespace and Kotlin package match). Changing an application id creates a new app identity: it installs alongside, and does not share data with, any build made under the old id.
 
