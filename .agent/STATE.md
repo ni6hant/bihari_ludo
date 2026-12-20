@@ -5,7 +5,7 @@
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
 - Latest signed release: versionCode 13, versionName 1.9.3 (production); AAB and APK produced and signature-verified.
-- Latest tests: engine 72/72, app JVM 56/56, connected Android UI 15/15. Total 143 tests, 0 failures.
+- Latest tests: engine 72/72, app JVM 57/57, connected Android UI 15/15. Total 144 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
@@ -48,6 +48,7 @@
   - 2026 fifth correction round (versionCode 9 / 1.8.0): new **Use every roll** option (ON by default) forfeits the rest of the turn when an earned value has no legal move (earlier moves stand; earned Home-ee/Cut-tee still settle); six sequences roll completely and values are allocated in any order (6, 6, 4); a run auto-applies only when every legal allocation is identical; underlined value numbers; kill/death counters on player badges; home gottis are locked winners; the home lane breaks stacks; fixed a crash when assigning a value to a gotti already home.
   - Home geometry corrected: the home lane is five squares (progress 51..55) and home is progress 56 at the centre marker, so a gotti three boxes from home needs exactly a 3 (previously six lane squares with two boxes drawn inside the triangle, which needed a 4). State version bumped to 4 (`BIHARI_LUDO_STATE_V4`) because progress values changed. Demonstrated on the phone: a Red gotti at home lane 3 went home with a 3 and started its Home-ee run.
   - 2026 sixth round (versionCode 10 / 1.9.0): a rolled 6 locks allocation completely (`legalActions` is empty while `consecutiveSixes > 0`) - the player must keep rolling until a non-6 ends the chain or the third six voids the turn, then assign every accumulated value in any order; the UI shows "Six! Roll again before using any value."
+  - Small flicks roll: a short but fast flick passes the gesture filter (new `flickMinPathLength`/`flickMinPeakSpeed` in `GestureConfig`) while taps and slow short drags stay rejected; unit-tested.
   - Roll-again reminder (no version change): trying to spend a value while a six chain is open wiggles the targeted gotti with a pulsing roll icon and the hint "Six! Roll again before using any value."; chips stay draggable and the active player's gottis tappable during the chain; connected test `tryingToMoveDuringASixChainShowsTheRollReminder`.
   - Rank system (no version change): play continues after the first winner; finishers are recorded in `GameState.ranking` (winner first), turns skip them, badges show their place, and the last unfinished player is ranked last when only one remains. Summary shows final standings. State version bumped to 5 (`BIHARI_LUDO_STATE_V5`) for the new field.\n  - Winning home fanfare (no version change): a gotti reaching home plays the home chime, and the final winning gotti plays it on the summary screen (previously the game screen was replaced in the same frame, so the last gotti was silent). SummaryScreen now takes soundEnabled/volume.
   - Faded last-roll reminder (no version change): when a roll ends with no value to run and the turn passes, the rolled die face and value chip stay faded in the roller's base for ~3s (`FadedLastRoll`); connected test `fadedLastRollShowsInTheRollersBase`.
@@ -91,7 +92,7 @@
 - Commands:
   - `.\gradlew.bat --offline :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest`
   - `.\gradlew.bat --offline :app:connectedDebugAndroidTest`
-- Results: BUILD SUCCESSFUL; engine 72, app JVM 56, connected UI 15; all passed.
+- Results: BUILD SUCCESSFUL; engine 72, app JVM 57, connected UI 15; all passed.
 - Full gameplay on device: an automated adb run played a complete 2-player game on the API 36 device - 186 rolls (Red 97 / 12 sixes, Yellow 89 / 16 sixes), 0 voided by three sixes, ending on the summary "Red wins!" with no crash or stuck state. The device USB link dropped once mid-game and the saved in-memory game was resumed after reconnect. Automation script: `tools/playthrough.ps1`.
 - Device: installed/launched on API 36; base-console die and value flow inspected; six entry placed the gotti on spawn without advancing six; per-colour direction arrows (no per-square chevrons), held last-roll face and rotated home triangles inspected; rules dialog; save/resume across force-stop; no fatal/SoundPool errors. Connected run required uninstalling a release-signed build left on the device (signature mismatch blocks reinstall of the debug build).
 - Release build check: the signed release APK shows no Debug entry on setup or in-game (the debug sandbox is `BuildConfig.DEBUG`-gated only).

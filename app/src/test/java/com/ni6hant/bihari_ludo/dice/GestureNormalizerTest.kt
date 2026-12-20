@@ -25,6 +25,22 @@ class GestureNormalizerTest {
     }
 
     @Test
+    fun smallQuickFlickIsAcceptedButShortSlowDragIsNot() {
+        // 20px in 10ms steps: well below minPathLength (60) but a real flick.
+        val flick = GestureNormalizer.normalize(
+            listOf(MotionSample(0, 0f, 0f), MotionSample(10, 20f, 0f), MotionSample(20, 40f, 0f)),
+            config,
+        )
+        assertTrue(flick is GestureNormalization.Accepted)
+        // Same distance, much slower: still rejected as too short.
+        val slow = GestureNormalizer.normalize(
+            listOf(MotionSample(0, 0f, 0f), MotionSample(300, 20f, 0f), MotionSample(600, 40f, 0f)),
+            config,
+        )
+        assertEquals(GestureNormalization.Rejected(GestureRejection.TOO_SHORT), slow)
+    }
+
+    @Test
     fun tapAndTinyJitterAreRejected() {
         val tap = GestureNormalizer.normalize(
             listOf(MotionSample(0, 10f, 10f), MotionSample(40, 10f, 10f), MotionSample(80, 10f, 10f)),

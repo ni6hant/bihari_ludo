@@ -21,6 +21,9 @@ data class GestureConfig(
     val minSamples: Int = 3,
     val maxDurationMs: Long = 1_800,
     val minPeakSpeed: Float = 0.35f,
+    /** A short but fast flick is accepted even below [minPathLength]. */
+    val flickMinPathLength: Float = 40f,
+    val flickMinPeakSpeed: Float = 0.7f,
 )
 
 enum class GestureRejection {
@@ -89,7 +92,9 @@ object GestureNormalizer {
                 previousAngle = angle
             }
         }
-        if (path < config.minPathLength) {
+        // A quick flick counts even when it is short; taps and tiny jitter do not.
+        val isFlick = path >= config.flickMinPathLength && peakSpeed >= config.flickMinPeakSpeed
+        if (path < config.minPathLength && !isFlick) {
             return GestureNormalization.Rejected(GestureRejection.TOO_SHORT)
         }
         if (peakSpeed < config.minPeakSpeed) {

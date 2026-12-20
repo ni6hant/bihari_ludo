@@ -33,6 +33,9 @@ fun rememberDiceGestureConfig(): GestureConfig {
                 minSamples = 3,
                 maxDurationMs = 1_800,
                 minPeakSpeed = 0.18.dp.toPx(),
+                // A small quick flick rolls too.
+                flickMinPathLength = 10.dp.toPx(),
+                flickMinPeakSpeed = 0.35.dp.toPx(),
             )
         }
     }
