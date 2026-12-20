@@ -198,10 +198,15 @@ internal fun DrawScope.drawBoard(
     val topRight = Offset(9f * cell, 6f * cell)
     val bottomRight = Offset(9f * cell, 9f * cell)
     val bottomLeft = Offset(6f * cell, 9f * cell)
-    fun homeColor(color: PlayerColor): Color = when {
-        color == activeColor -> color.ludoColor(dark).copy(alpha = 0.90f)
-        color in activeColors -> color.ludoColor(dark).copy(alpha = 0.45f)
-        else -> color.ludoColor(dark).copy(alpha = 0.28f)
+    // Very light home pads: gottis waiting in the centre must be easy to
+    // count, so the triangle is a pale pastel instead of competing with them.
+    fun homeColor(color: PlayerColor): Color {
+        val pale = androidx.compose.ui.graphics.lerp(color.ludoColor(dark), Color.White, 0.74f)
+        return when {
+            color == activeColor -> pale
+            color in activeColors -> pale.copy(alpha = 0.82f)
+            else -> pale.copy(alpha = 0.55f)
+        }
     }
     drawTriangle(topLeft, topRight, center, homeColor(PlayerColor.YELLOW))
     drawTriangle(topRight, bottomRight, center, homeColor(PlayerColor.BLUE))
