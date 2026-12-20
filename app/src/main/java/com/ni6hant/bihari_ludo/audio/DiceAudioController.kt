@@ -44,12 +44,15 @@ class DiceAudioController(context: Context) {
     private var returnLoaded = false
     @Volatile
     private var failLoaded = false
+    @Volatile
+    private var partyLoaded = false
     private var soundId = 0
     private var tapSoundId = 0
     private var knifeSoundId = 0
     private var homeSoundId = 0
     private var returnSoundId = 0
     private var failSoundId = 0
+    private var partySoundId = 0
     private var streamId = 0
     private var volume = 0.7f
     private var focusHeld = false
@@ -61,6 +64,7 @@ class DiceAudioController(context: Context) {
         homeSoundId = soundPool.load(context, R.raw.home_chime, 1)
         returnSoundId = soundPool.load(context, R.raw.return_slide, 1)
         failSoundId = soundPool.load(context, R.raw.three_sixes_fail, 1)
+        partySoundId = soundPool.load(context, R.raw.home_party, 1)
         soundPool.setOnLoadCompleteListener { pool, id, status ->
             when (id) {
                 soundId -> rattleLoaded = status == 0
@@ -69,6 +73,7 @@ class DiceAudioController(context: Context) {
                 homeSoundId -> homeLoaded = status == 0
                 returnSoundId -> returnLoaded = status == 0
                 failSoundId -> failLoaded = status == 0
+                partySoundId -> partyLoaded = status == 0
             }
         }
     }
@@ -128,6 +133,13 @@ class DiceAudioController(context: Context) {
         if (!returnLoaded) return
         if (!focusHeld) requestFocus()
         soundPool.play(returnSoundId, volume, volume, 1, 0, 1f)
+    }
+
+    /** Party fanfare when a gotti reaches home. */
+    fun playParty() {
+        if (!partyLoaded) return
+        if (!focusHeld) requestFocus()
+        soundPool.play(partySoundId, volume, volume, 1, 0, 1f)
     }
 
     /** Distinct fail buzz when three consecutive sixes void a sequence. */

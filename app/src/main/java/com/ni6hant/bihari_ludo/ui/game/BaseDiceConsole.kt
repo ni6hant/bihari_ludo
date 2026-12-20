@@ -244,12 +244,15 @@ fun BaseDiceConsole(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {                    val face = when {
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    val face = when {
                         dragging -> (((abs(drag.x) + abs(drag.y)) / 7f).toInt() % 6) + 1
                         else -> game.turn.lastRoll
                     }
-                    DieFace(
+                    IsometricDie(
                         face = face,
+                        shivering = state.canRoll,
+                        rotationZ = rotation,
                         highlightFace = when (game.settings.diceProfile) {
                             DiceProfile.RED_SIX -> 6
                             DiceProfile.RED_ONE -> 1
@@ -257,22 +260,8 @@ fun BaseDiceConsole(
                         },
                         modifier = Modifier
                             .fillMaxSize()
-                            .alpha(consoleDieAlpha)
-                            .graphicsLayer { rotationZ = rotation },
-                        background = ConsoleDieColor,
-                        pipColor = ConsolePipColor,
+                            .alpha(consoleDieAlpha),
                     )
-                    if (face == null) {
-                        Text(
-                            "?",
-                            color = ConsolePipColor,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 16.sp,
-                            modifier = Modifier
-                                .alpha(consoleDieAlpha)
-                                .graphicsLayer { rotationZ = rotation },
-                        )
-                    }
                 }
             }
             Spacer(Modifier.height(3.dp))

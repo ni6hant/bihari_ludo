@@ -199,6 +199,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun rollDice(features: GestureFeatures) {
         val state = currentGame ?: return
         if (_uiState.value.moveTrail != null) return
+        clearCelebration()
         clearFadedLastRoll()
         if (!projector.canRoll(state)) {
             setHint("Wait for the current value to be used.")
@@ -255,6 +256,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun onValueDropped(tokenId: Int, pieceKey: PieceKey) {
         val state = currentGame ?: return
         if (_uiState.value.moveTrail != null) return
+        clearCelebration()
         val piece = state.players.flatMap { it.pieces }.firstOrNull { it.key == pieceKey } ?: return
         if (state.turn.consecutiveSixes > 0) {
             // A six is still open: nothing may move until the player rolls again.
@@ -286,6 +288,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun onPieceTapped(pieceKey: PieceKey) {
         val state = currentGame ?: return
         if (_uiState.value.moveTrail != null) return
+        clearCelebration()
         val piece = state.players.flatMap { it.pieces }.firstOrNull { it.key == pieceKey } ?: return
         if (state.turn.consecutiveSixes > 0) {
             showRollReminder(pieceKey)
@@ -370,10 +373,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         _uiState.update { it.copy(celebration = event) }
         celebrationJob = viewModelScope.launch {
-            delay(1_700)
+            // Home parties last longer, but any player action cancels them.
+            delay(if (type == CelebrationType.HOME) 2_800 else 1_700)
             if (_uiState.value.celebration?.id == event.id) {
                 _uiState.update { it.copy(celebration = null) }
             }
+        }
+    }
+
+    /** The celebration never blocks play: any action clears it at once. */
+    private fun clearCelebration() {
+        celebrationJob?.cancel()
+        celebrationJob = null
+        if (_uiState.value.celebration != null) {
+            _uiState.update { it.copy(celebration = null) }
         }
     }
 

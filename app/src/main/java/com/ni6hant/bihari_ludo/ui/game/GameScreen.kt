@@ -117,7 +117,7 @@ fun GameScreen(
         if (!state.soundEnabled) return@LaunchedEffect
         when (event.type) {
             com.ni6hant.bihari_ludo.ui.CelebrationType.CAPTURE -> audio.playKnife()
-            com.ni6hant.bihari_ludo.ui.CelebrationType.HOME -> audio.playHome()
+            com.ni6hant.bihari_ludo.ui.CelebrationType.HOME -> audio.playParty()
         }
     }
     DisposableEffect(lifecycleOwner, audio) {

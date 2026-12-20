@@ -413,9 +413,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBlockedPath(blo
 @Composable
 private fun CelebrationArt(event: BoardCelebration, dark: Boolean) {
     val progress = remember(event.id) { Animatable(0f) }
+    val duration = if (event.type == CelebrationType.HOME) 2_800 else 950
     LaunchedEffect(event.id) {
         progress.snapTo(0f)
-        progress.animateTo(1f, tween(durationMillis = 950))
+        progress.animateTo(1f, tween(durationMillis = duration))
     }
     val actor = event.playerColor.ludoColor(dark)
     Canvas(Modifier.fillMaxSize()) {
@@ -447,23 +448,36 @@ private fun CelebrationArt(event: BoardCelebration, dark: Boolean) {
                 cap = StrokeCap.Round,
             )
         } else {
-            // Rising gold ring with a home check mark.
-            drawCircle(
-                color = Color(0xFFFFC107).copy(alpha = fade),
-                radius = cellSize * (0.30f + t * 0.85f),
-                center = center,
-                style = Stroke(width = cellSize * 0.12f),
+            // Home party: staggered rings plus confetti bursting from the centre.
+            repeat(3) { ringIndex ->
+                val ringT = ((t + ringIndex * 0.28f) % 1f)
+                drawCircle(
+                    color = Color(0xFFFFC107).copy(alpha = (1f - ringT) * 0.9f),
+                    radius = cellSize * (0.18f + ringT * 0.85f),
+                    center = center,
+                    style = Stroke(width = cellSize * 0.10f),
+                )
+            }
+            val palette = listOf(
+                Color(0xFFFFC107), Color(0xFF4CAF50), Color(0xFF2196F3),
+                Color(0xFFE91E63), Color(0xFFFF5722), Color.White,
             )
+            repeat(26) { index ->
+                val angle = index * 2.399f + event.id * 0.7f
+                val speed = 0.55f + (index % 5) * 0.12f
+                val dx = kotlin.math.cos(angle) * speed * t
+                val dy = kotlin.math.sin(angle) * speed * t + 1.1f * t * t
+                drawCircle(
+                    color = palette[index % palette.size].copy(alpha = (1f - t).coerceAtLeast(0f)),
+                    radius = cellSize * 0.045f,
+                    center = Offset(center.x + cellSize * dx, center.y + cellSize * dy),
+                )
+            }
             drawCircle(
-                color = actor.copy(alpha = 0.85f * fade),
-                radius = cellSize * 0.34f,
+                color = actor.copy(alpha = (1f - t).coerceAtLeast(0f)),
+                radius = cellSize * (0.22f - t * 0.12f),
                 center = center,
             )
-            val checkMid = Offset(center.x - cellSize * 0.08f, center.y + cellSize * 0.06f)
-            val checkStart = Offset(center.x - cellSize * 0.28f, center.y - cellSize * 0.02f)
-            val checkEnd = Offset(center.x + cellSize * 0.30f, center.y - cellSize * 0.26f)
-            drawLine(Color.White.copy(alpha = fade), checkStart, checkMid, cellSize * 0.13f, StrokeCap.Round)
-            drawLine(Color.White.copy(alpha = fade), checkMid, checkEnd, cellSize * 0.13f, StrokeCap.Round)
         }
     }
 }

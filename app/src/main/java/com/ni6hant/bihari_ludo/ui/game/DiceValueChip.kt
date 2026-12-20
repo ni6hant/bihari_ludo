@@ -73,6 +73,17 @@ internal fun DiceValueChip(
         ),
         label = "value-blink-alpha",
     )
+    // A quick wobble when this value needs a decision, so it is obvious the
+    // game is waiting for the player.
+    val wobble by rememberInfiniteTransition(label = "value-wobble").animateFloat(
+        initialValue = -4f,
+        targetValue = 4f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 95),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "value-wobble-angle",
+    )
     var dragOffset by remember(token.id) { mutableStateOf(Offset.Zero) }
     var dragging by remember(token.id) { mutableStateOf(false) }
     var rootTopLeft by remember(token.id) { mutableStateOf(Offset.Zero) }
@@ -85,6 +96,7 @@ internal fun DiceValueChip(
             .graphicsLayer {
                 translationX = dragOffset.x
                 translationY = dragOffset.y
+                rotationZ = if (needsDecision) wobble else 0f
                 shadowElevation = if (dragging) 12f else 0f
             }
             .alpha(if (needsDecision) blink.value else if (hasAction) 1f else 0.55f)
