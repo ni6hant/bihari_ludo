@@ -77,19 +77,19 @@ internal fun RulesCard(
         Column {
             SettingSwitch(
                 "Double stacks (2)",
-                "Two pieces move as a formation; only even values.",
+                "Two pieces move as a formation by half the value; only even values.",
                 RuleIcon.STACK_DOUBLE,
                 settings.allowDoubleStack,
             ) { onChange { it.copy(allowDoubleStack = value(it.allowDoubleStack)) } }
             SettingSwitch(
                 "Triple stacks (3)",
-                "Three pieces move only on values divisible by three.",
+                "Three pieces move by a third of the value; it must be divisible by three.",
                 RuleIcon.STACK_TRIPLE,
                 settings.allowTripleStack,
             ) { onChange { it.copy(allowTripleStack = value(it.allowTripleStack)) } }
             SettingSwitch(
                 "Quadruple stacks (4)",
-                "Four pieces move only on values divisible by four.",
+                "Four pieces move by a quarter of the value; it must be divisible by four.",
                 RuleIcon.STACK_QUAD,
                 settings.allowQuadStack,
             ) { onChange { it.copy(allowQuadStack = value(it.allowQuadStack)) } }

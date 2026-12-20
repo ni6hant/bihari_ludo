@@ -27,3 +27,6 @@ secrets.properties
 
 # Generated local diagnostics
 *.log
+
+# Local store artifacts (uploaded to Play / attached to GitHub releases)
+playstore/artifacts/

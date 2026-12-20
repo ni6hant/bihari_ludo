@@ -46,8 +46,8 @@ The project started from the specification package in this repository. The Andro
 The build identity is stored in `gradle.properties`:
 
 ```properties
-bihari.versionCode=7
-bihari.versionName=1.6.0
+bihari.versionCode=8
+bihari.versionName=1.7.0
 ```
 
 | Build | versionCode | versionName | Notes |
@@ -58,7 +58,8 @@ bihari.versionName=1.6.0
 | Signed release | 4 | 1.3.0 | Home/dice/opening/bonus corrections and animations |
 | Signed release | 5 | 1.4.0 | Value-chip contrast, manual-only allocation, yard slots inside base |
 | Signed release | 6 | 1.5.0 | Direction-of-travel arrows for every colour |
-| Current signed release | 7 | 1.6.0 | App id renamed to `com.ni6hant.bihari_ludo` |
+| Signed release | 7 | 1.6.0 | App id renamed to `com.ni6hant.bihari_ludo` |
+| Current signed release | 8 | 1.7.0 | First Play Store release package |
 
 The application id is **`com.ni6hant.bihari_ludo`** (namespace and Kotlin package match). Changing an application id creates a new app identity: it installs alongside, and does not share data with, any build made under the old id.
 
@@ -117,6 +118,7 @@ app/                    Android app, Compose UI, dice/gesture pipeline, persiste
   src/test/...          JVM tests for dice, gesture and snapshot behaviour
   src/androidTest/...   Compose UI instrumentation tests
 engine/                 Pure-Kotlin board topology, rules engine and unit tests
+playstore/              Listing copy, privacy policy, graphics, screenshots, publishing checklist
 docs/                   Implementation conventions and rule interpretations
 gradle/                 Wrapper and version configuration
 .agent/STATE.md         Persistent implementation checkpoint
@@ -138,6 +140,7 @@ gradle/                 Wrapper and version configuration
 | [docs/IMPLEMENTATION_NOTES.md](docs/IMPLEMENTATION_NOTES.md) | Shipped rule, board, dice, audio and persistence interpretations |
 | [docs/TRACEABILITY.md](docs/TRACEABILITY.md) | FR/NFR/SEC implementation evidence and known limitations |
 | [AGENT_PROMPT.md](AGENT_PROMPT.md) | Operational instructions used to build the project |
+| [playstore/README.md](playstore/README.md) | Play Store publishing package and checklist |
 | [.agent/STATE.md](.agent/STATE.md) | Latest implementation checkpoint and verification evidence |
 
 ## Rules and open decisions
