@@ -165,18 +165,14 @@ internal fun DrawScope.drawBoard(
         BoardTopology.homeLane(color).forEachIndexed { index, laneCell ->
             val topLeft = Offset(laneCell.col * cell, laneCell.row * cell)
             val inset = cell * 0.055f
+            // All five lane squares are coloured, strongest nearest home, so
+            // the path to the centre reads as a lane rather than plain squares.
             val laneAlpha = when {
-                current -> 0.26f + index * 0.05f
-                inGame -> 0.12f
-                else -> 0.08f
+                current -> 0.34f + index * 0.07f
+                inGame -> 0.22f + index * 0.03f
+                else -> 0.12f
             }
-            // Index 0 is the white home-entry square (where stacks may still
-            // exist); indices 1..5 are the final five coloured squares.
-            val laneFill = when {
-                index == 0 -> surfaceVariant.copy(alpha = 0.55f)
-                inGame -> ludo.copy(alpha = laneAlpha)
-                else -> outline.copy(alpha = laneAlpha)
-            }
+            val laneFill = if (inGame) ludo.copy(alpha = laneAlpha) else outline.copy(alpha = laneAlpha)
             drawRoundRect(
                 color = laneFill,
                 topLeft = topLeft + Offset(inset, inset),
