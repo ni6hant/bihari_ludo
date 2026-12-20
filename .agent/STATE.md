@@ -4,7 +4,7 @@
 - Phase: Milestones 0–8 complete plus post-review UX/rule refinements; Milestone 9 documentation refresh and local checkpoint.
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
-- Latest signed release: versionCode 5, versionName 1.4.0; APK and AAB produced and signature-verified.
+- Latest signed release: versionCode 7, versionName 1.6.0; APK and AAB produced and signature-verified.
 - Latest tests: engine 61/61, app JVM 47/47, connected Android UI 12/12. Total 120 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
@@ -43,6 +43,7 @@
   - 2026 second correction round (versionCode 4 / 1.3.0): value previews show numbers only (no pips); die pickup area enlarged to 56dp around a 40dp die; assignment highlighting (all active pieces soft, legal pieces strong, dragged value's targets strongest); padded drop zones, largest for home-lane gottis; home gottis cluster inside a smaller rectangle in their triangle; eliminated gottis slide back to base over ~0.5s with a descending slide sound; three-sixes notice for ~1s in the player's square with a fail buzz; opening three-roll tries only until the first gotti ever leaves the yard (never restored after elimination); exact home entry (a 6 cannot overshoot; leftover values stay spendable); Home-ee kept behind the six-continue roll (regression: home with 6 then roll 2 no longer loses the bonus roll); exactly one Cut-tee per capture regardless of stack ranks; flying die clamped inside the screen.
   - 2026 third correction round (versionCode 5 / 1.4.0): value previews render as ivory chips with a dark number (a themed dark background had made them look blank); auto-apply removed and re-rolls refused while an earned value is usable (`GameUiProjector.canRoll` requires `AWAITING_ROLL`); yard gotti slots moved inside each base's inner rounded square and every slot of an in-play colour is always tinted with that colour.
   - 2026 fourth correction round (versionCode 6 / 1.5.0): direction-of-travel arrows mirrored for every colour — a diagonal arrow at the ring's inner-corner turn beside each base and a curved arrow at each arm tip turning into that colour's home lane (replacing the single straight home-entry arrows); `BoardTopology.cornerTurnIndex` derives the nearest diagonal ring turn per base.
+  - App identity renamed to `com.ni6hant.bihari_ludo` (namespace, applicationId and Kotlin package; versionCode 7 / 1.6.0) to match the ni6hant.com owner. The engine module keeps its `com.bihariludo.engine` package. Old-id installs on a device are separate apps with separate saved games.
 
 ## Current task
 - No active feature task; the app is feature-complete and the local checkpoint is current.

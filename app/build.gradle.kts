@@ -15,11 +15,11 @@ plugins {
 }
 
 android {
-    namespace = "com.bihariludo.app"
+    namespace = "com.ni6hant.bihari_ludo"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.bihariludo.app"
+        applicationId = "com.ni6hant.bihari_ludo"
         minSdk = 26
         targetSdk = 36
         versionCode = providers.gradleProperty("bihari.versionCode").get().toInt()

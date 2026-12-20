@@ -46,8 +46,8 @@ The project started from the specification package in this repository. The Andro
 The build identity is stored in `gradle.properties`:
 
 ```properties
-bihari.versionCode=6
-bihari.versionName=1.5.0
+bihari.versionCode=7
+bihari.versionName=1.6.0
 ```
 
 | Build | versionCode | versionName | Notes |
@@ -57,7 +57,10 @@ bihari.versionName=1.5.0
 | Signed release | 3 | 1.2.0 | Stack/drag/blocked-path correction round |
 | Signed release | 4 | 1.3.0 | Home/dice/opening/bonus corrections and animations |
 | Signed release | 5 | 1.4.0 | Value-chip contrast, manual-only allocation, yard slots inside base |
-| Current signed release | 6 | 1.5.0 | Direction-of-travel arrows for every colour |
+| Signed release | 6 | 1.5.0 | Direction-of-travel arrows for every colour |
+| Current signed release | 7 | 1.6.0 | App id renamed to `com.ni6hant.bihari_ludo` |
+
+The application id is **`com.ni6hant.bihari_ludo`** (namespace and Kotlin package match). Changing an application id creates a new app identity: it installs alongside, and does not share data with, any build made under the old id.
 
 **Every Play Store upload must increase `versionCode`.** Update `bihari.versionCode` and `bihari.versionName` in `gradle.properties`, add the new row to this table, then rebuild. Play rejects a bundle whose `versionCode` is not higher than every previously uploaded build.
 
@@ -101,7 +104,7 @@ Install and launch the debug build:
 
 ```powershell
 adb install -r app\build\outputs\apk\debug\app-debug.apk
-adb shell am start -n com.bihariludo.app/.MainActivity
+adb shell am start -n com.ni6hant.bihari_ludo/.MainActivity
 ```
 
 The debug APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
