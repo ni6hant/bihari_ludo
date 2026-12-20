@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ni6hant.bihari_ludo.ui.FadedLastRoll
 import com.ni6hant.bihari_ludo.ui.RollReminder
+import com.ni6hant.bihari_ludo.ui.components.PartyConfetti
 import com.ni6hant.bihari_ludo.ui.BlockedPath
 import com.ni6hant.bihari_ludo.ui.BoardCelebration
 import com.ni6hant.bihari_ludo.ui.CelebrationType
@@ -412,73 +413,43 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBlockedPath(blo
 
 @Composable
 private fun CelebrationArt(event: BoardCelebration, dark: Boolean) {
+    if (event.type == CelebrationType.HOME) {
+        // Home party: shared confetti overlay, purely decorative.
+        PartyConfetti(Modifier.fillMaxSize(), seed = event.id, durationMillis = 2_800)
+        return
+    }
     val progress = remember(event.id) { Animatable(0f) }
-    val duration = if (event.type == CelebrationType.HOME) 2_800 else 950
     LaunchedEffect(event.id) {
         progress.snapTo(0f)
-        progress.animateTo(1f, tween(durationMillis = duration))
+        progress.animateTo(1f, tween(durationMillis = 950))
     }
-    val actor = event.playerColor.ludoColor(dark)
     Canvas(Modifier.fillMaxSize()) {
         val cellSize = size.width / 3f
         val center = Offset(size.width / 2f, size.height / 2f)
         val t = progress.value
         val fade = 1f - t * t
-        if (event.type == CelebrationType.CAPTURE) {
-            // Expanding ring with a knife slash across the centre squares.
-            drawCircle(
-                color = Color(0xFFD32F2F).copy(alpha = fade),
-                radius = cellSize * (0.35f + t * 0.95f),
-                center = center,
-                style = Stroke(width = cellSize * 0.12f),
-            )
-            val slashLen = cellSize * (0.45f + t * 0.75f)
-            drawLine(
-                color = Color.White.copy(alpha = fade),
-                start = Offset(center.x - slashLen, center.y + slashLen * 0.7f),
-                end = Offset(center.x + slashLen, center.y - slashLen * 0.7f),
-                strokeWidth = cellSize * 0.16f,
-                cap = StrokeCap.Round,
-            )
-            drawLine(
-                color = Color(0xFFD32F2F).copy(alpha = fade),
-                start = Offset(center.x - slashLen * 0.8f, center.y - slashLen * 0.55f),
-                end = Offset(center.x + slashLen * 0.8f, center.y + slashLen * 0.55f),
-                strokeWidth = cellSize * 0.12f,
-                cap = StrokeCap.Round,
-            )
-        } else {
-            // Home party: staggered rings plus confetti bursting from the centre.
-            repeat(3) { ringIndex ->
-                val ringT = ((t + ringIndex * 0.28f) % 1f)
-                drawCircle(
-                    color = Color(0xFFFFC107).copy(alpha = (1f - ringT) * 0.9f),
-                    radius = cellSize * (0.18f + ringT * 0.85f),
-                    center = center,
-                    style = Stroke(width = cellSize * 0.10f),
-                )
-            }
-            val palette = listOf(
-                Color(0xFFFFC107), Color(0xFF4CAF50), Color(0xFF2196F3),
-                Color(0xFFE91E63), Color(0xFFFF5722), Color.White,
-            )
-            repeat(26) { index ->
-                val angle = index * 2.399f + event.id * 0.7f
-                val speed = 0.55f + (index % 5) * 0.12f
-                val dx = kotlin.math.cos(angle) * speed * t
-                val dy = kotlin.math.sin(angle) * speed * t + 1.1f * t * t
-                drawCircle(
-                    color = palette[index % palette.size].copy(alpha = (1f - t).coerceAtLeast(0f)),
-                    radius = cellSize * 0.045f,
-                    center = Offset(center.x + cellSize * dx, center.y + cellSize * dy),
-                )
-            }
-            drawCircle(
-                color = actor.copy(alpha = (1f - t).coerceAtLeast(0f)),
-                radius = cellSize * (0.22f - t * 0.12f),
-                center = center,
-            )
-        }
+        // Expanding ring with a knife slash across the centre squares.
+        drawCircle(
+            color = Color(0xFFD32F2F).copy(alpha = fade),
+            radius = cellSize * (0.35f + t * 0.95f),
+            center = center,
+            style = Stroke(width = cellSize * 0.12f),
+        )
+        val slashLen = cellSize * (0.45f + t * 0.75f)
+        drawLine(
+            color = Color.White.copy(alpha = fade),
+            start = Offset(center.x - slashLen, center.y + slashLen * 0.7f),
+            end = Offset(center.x + slashLen, center.y - slashLen * 0.7f),
+            strokeWidth = cellSize * 0.16f,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = Color(0xFFD32F2F).copy(alpha = fade),
+            start = Offset(center.x - slashLen * 0.8f, center.y - slashLen * 0.55f),
+            end = Offset(center.x + slashLen * 0.8f, center.y + slashLen * 0.55f),
+            strokeWidth = cellSize * 0.12f,
+            cap = StrokeCap.Round,
+        )
     }
 }
 

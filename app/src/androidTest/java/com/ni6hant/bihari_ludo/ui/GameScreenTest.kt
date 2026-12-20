@@ -143,6 +143,20 @@ class GameScreenTest {
     }
 
     @Test
+    fun homeCelebrationShowsInCentreSquares() {
+        showGame(
+            state = initialState(),
+            canRoll = false,
+            celebration = com.ni6hant.bihari_ludo.ui.BoardCelebration(
+                id = 2,
+                type = com.ni6hant.bihari_ludo.ui.CelebrationType.HOME,
+                playerColor = PlayerColor.RED,
+            ),
+        )
+        compose.onNodeWithContentDescription("Gotti reached home").assertExists()
+    }
+
+    @Test
     fun captureCelebrationShowsInCentreSquares() {
         showGame(
             state = initialState(),

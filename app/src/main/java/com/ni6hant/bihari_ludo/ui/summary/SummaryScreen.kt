@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -61,7 +62,7 @@ fun SummaryScreen(
     DisposableEffect(soundEnabled) {
         var released = false
         val player = if (soundEnabled) {
-            MediaPlayer.create(context, R.raw.home_chime)
+            MediaPlayer.create(context, R.raw.home_party)
         } else {
             null
         }
@@ -75,9 +76,10 @@ fun SummaryScreen(
             if (!released) player?.release()
         }
     }
+    Box(modifier.fillMaxSize()) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
+        modifier = Modifier
+            .fillMaxSize()
             .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
@@ -260,6 +262,16 @@ fun SummaryScreen(
             Text("New game", style = MaterialTheme.typography.titleMedium)
         }
         Spacer(Modifier.height(18.dp))
+    }
+        // Win party across the top: purely decorative, never blocks the list.
+        com.ni6hant.bihari_ludo.ui.components.PartyConfetti(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(320.dp),
+            seed = summary.totalRolls.toLong(),
+            durationMillis = 3_200,
+        )
     }
 }
 
