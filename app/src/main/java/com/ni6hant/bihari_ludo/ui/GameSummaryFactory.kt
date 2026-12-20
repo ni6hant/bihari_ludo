@@ -52,6 +52,10 @@ object GameSummaryFactory {
                 Placement(index + 1, player.name, player.color)
             },
             funStats = funStats(state),
+            achievements = state.ranking.map { id ->
+                val player = state.player(id)
+                PlayerAchievements(player.id, player.name, player.color, player.achievements)
+            },
         )
     }
 

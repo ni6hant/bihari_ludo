@@ -57,6 +57,22 @@ data class FunStat(
     val detail: String,
 )
 
+/** Medal banner shown briefly when a player earns an achievement. */
+data class AchievementToast(
+    val id: Long,
+    val playerName: String,
+    val playerColor: PlayerColor,
+    val achievement: com.bihariludo.engine.Achievement,
+)
+
+/** A player's medals for the end screen. */
+data class PlayerAchievements(
+    val playerId: Int,
+    val name: String,
+    val color: PlayerColor,
+    val achievements: List<com.bihariludo.engine.Achievement>,
+)
+
 data class MoveTrail(
     val playerColor: PlayerColor,
     val pieceKeys: Set<PieceKey>,
@@ -151,6 +167,8 @@ data class GameSummary(
     val placements: List<Placement> = emptyList(),
     /** Fun superlatives shown on the end screen. */
     val funStats: List<FunStat> = emptyList(),
+    /** Medals per player, in finishing order. */
+    val achievements: List<PlayerAchievements> = emptyList(),
 )
 
 data class GameUiState(
@@ -178,6 +196,7 @@ data class GameUiState(
     val threeSixesNotice: ThreeSixesNotice? = null,
     val fadedLastRoll: FadedLastRoll? = null,
     val rollReminder: RollReminder? = null,
+    val achievementToast: AchievementToast? = null,
     val showSettings: Boolean = false,
     /** Chosen table background id (see GameBackground). */
     val background: String = "default",

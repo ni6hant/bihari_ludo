@@ -7,6 +7,22 @@ enum class DiceProfile { BALANCED, RED_SIX, RED_ONE, HIDDEN_ADVANTAGE }
 
 enum class HiddenRole { ADVANTAGED, DISADVANTAGED, NEUTRAL }
 
+/** One-time medals a player can earn during a game. */
+enum class Achievement {
+    FIRST_BLOOD,
+    FIRST_HOMIE,
+    SAVED,
+    HIGH_ROLLER,
+    BAD_LUCK,
+    TRIPLE_TROUBLE,
+    EARLY_BIRD,
+    SERIAL_KILLER,
+    PUNCHING_BAG,
+    SIX_ADDICT,
+    CLOSE_CALL,
+    UNTOUCHABLE,
+}
+
 data class HiddenRoleEntry(val playerId: Int, val role: HiddenRole)
 
 /**
@@ -75,6 +91,8 @@ data class PlayerState(
     val kills: Int = 0,
     /** Times this player's gottis have been eliminated (shown on the player badge). */
     val deaths: Int = 0,
+    /** Medals earned this game, in earning order. */
+    val achievements: List<Achievement> = emptyList(),
 ) {
     val piecesHome: Int get() = pieces.count { it.status == PieceStatus.HOME }
 }
@@ -155,6 +173,7 @@ enum class GameEventType {
     OPENING,
     TURN_PASSED,
     GAME_OVER,
+    ACHIEVEMENT,
     INFO,
 }
 
@@ -181,7 +200,7 @@ data class DiceRollRecord(
 )
 
 data class GameState(
-    val stateVersion: Int = 6,
+    val stateVersion: Int = 7,
     val gameId: String,
     val createdAtEpochMillis: Long,
     val players: List<PlayerState>,

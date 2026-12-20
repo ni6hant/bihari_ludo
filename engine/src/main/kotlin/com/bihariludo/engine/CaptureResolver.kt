@@ -48,6 +48,15 @@ internal class CaptureResolver(
         // move, so a defeated stack disappears and a surviving higher stack
         // that an attacker merely landed on (co-existence) is kept intact.
         var current = state.copy(players = players)
+        current = Achievements.firstInGame(current, attacker.id, Achievement.FIRST_BLOOD)
+        if (current.player(attacker.id).kills >= 3) {
+            current = Achievements.award(current, attacker.id, Achievement.SERIAL_KILLER)
+        }
+        state.players.filter { it.id != attacker.id }.forEach { victim ->
+            if (current.player(victim.id).deaths >= 3) {
+                current = Achievements.award(current, victim.id, Achievement.PUNCHING_BAG)
+            }
+        }
         val message = "${attacker.name} captured ${captured.size} piece(s)."
         current = GameEvents.append(
             current,

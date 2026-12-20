@@ -42,6 +42,12 @@ class GameSummaryFactoryTest {
         assertEquals("1", summary.funStats.first { it.title == "Six magnet" }.detail.split(" ").first())
         // Nothing to brag about when nobody was eliminated.
         assertTrue(summary.funStats.none { it.title == "Top killer" })
+        // Medals are carried into the summary per player.
+        assertEquals(
+            listOf(com.bihariludo.engine.Achievement.FIRST_HOMIE),
+            summary.achievements.first { it.playerId == 0 }.achievements,
+        )
+        assertTrue(summary.achievements.first { it.playerId == 1 }.achievements.isEmpty())
     }
 
     @Test
@@ -77,9 +83,16 @@ class GameSummaryFactoryTest {
         ) as Transition.Applied).state
         return started.copy(
             players = started.players.map { player ->
-                player.copy(pieces = player.pieces.map { piece ->
-                    piece.copy(status = PieceStatus.HOME, progress = 56, stackId = null)
-                })
+                player.copy(
+                    pieces = player.pieces.map { piece ->
+                        piece.copy(status = PieceStatus.HOME, progress = 56, stackId = null)
+                    },
+                    achievements = if (player.id == 0) {
+                        listOf(com.bihariludo.engine.Achievement.FIRST_HOMIE)
+                    } else {
+                        emptyList()
+                    },
+                )
             },
             activePlayerId = 0,
             phase = GamePhase.GAME_OVER,

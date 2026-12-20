@@ -14,7 +14,7 @@ The project started from the specification package in this repository. The Andro
 - Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
 - Versioned local game persistence with engine validation and corrupt-snapshot preservation.
 - Verified on the connected Xiaomi M2101K6P (Android API 36) during development.
-- Latest verification: **74 engine tests, 63 app JVM tests, 23 connected UI tests - 160 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
+- Latest verification: **81 engine tests, 63 app JVM tests, 25 connected UI tests - 169 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
 
 ## Features
 
@@ -39,6 +39,7 @@ The project started from the specification package in this repository. The Andro
 - A blocked attempt draws a red line and cross on the blocking square with the reason; eliminations slide the gotti back to its base with a funny descending sound plus a centre slash animation and knife swoosh; home arrivals play a centre ring/check with a chime. Three sixes show a loud notice in the player's square with a distinct fail sound. Eliminated gottis return to their own base square.
 - Opening three-roll tries occur only until the first gotti ever leaves the yard; a player later eliminated back to base gets a single roll. Home-ee earned with a 6 is kept behind the six-continue roll and is never lost. A capture always earns exactly one Cut-tee bonus run.
 - Rank system: the game continues after the first player brings all four gottis in, with a five-second party and a colour-specific winning jingle for each finisher; their square shows "Winner 1st" or 2nd/3rd/4th.
+- Achievements: twelve one-time medals per player (First Blood, First Homie, Saved, High Roller, Bad Luck, Triple Trouble, Early Bird, Serial Killer, Punching Bag, Six Addict, Close Call, Untouchable) shown under each player's box, announced with a medal banner, a funny sting and an optional spoken line, and listed on the end screen.
 - End-screen fun stats: top killer, most eliminated, six magnet, void magnet, busiest roller and one magnet (ties share a line, empty categories are hidden). Each finisher takes the next place, the last player still unfinished comes last, and turns skip finished players. The summary lists the final standings. Home gottis are locked winners and can never be moved or targeted again. Player badges show small kill/death counters and a #place once finished.
 - Seven selectable table backgrounds from the owner's own photographs (mat, blanket, kota stone, gadda, chauki, painted bench) plus the plain default, shown dimmed behind the UI. Vector pictograms accompany rule toggles, player-count choices, sound/haptics options and the start action.
 - Sound/haptics toggles and volume, respecting device capabilities, in a gear-symbol settings sheet in game (volume, vibration and table background).

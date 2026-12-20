@@ -4,7 +4,7 @@ package com.bihariludo.engine
 internal object GameStateValidator {
     fun validate(state: GameState): List<String> {
         val errors = mutableListOf<String>()
-        if (state.stateVersion != 6) errors += "Unsupported state version ${state.stateVersion}"
+        if (state.stateVersion != 7) errors += "Unsupported state version ${state.stateVersion}"
         if (state.players.size !in 2..4) errors += "Player count must be 2..4"
         if (state.players.map { it.id }.distinct().size != state.players.size) errors += "Duplicate player ids"
         if (state.players.map { it.color }.distinct().size != state.players.size) errors += "Duplicate player colours"
@@ -15,6 +15,9 @@ internal object GameStateValidator {
         for (player in state.players) {
             if (player.pieces.size != BoardTopology.PIECES_PER_PLAYER) {
                 errors += "Player ${player.id} must have four pieces"
+            }
+            if (player.achievements.distinct().size != player.achievements.size) {
+                errors += "Player ${player.id} has duplicate achievements"
             }
             for (piece in player.pieces) {
                 if (piece.ownerId != player.id) errors += "Piece owner mismatch for ${piece.key}"

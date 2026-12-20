@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +54,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ni6hant.bihari_ludo.audio.DiceAudioController
 import com.ni6hant.bihari_ludo.dice.GestureFeatures
 import com.ni6hant.bihari_ludo.ui.GameUiState
+import com.ni6hant.bihari_ludo.ui.info
 import com.ni6hant.bihari_ludo.ui.theme.displayName
 import com.ni6hant.bihari_ludo.ui.theme.ludoColor
 import com.bihariludo.engine.GameState
@@ -116,6 +118,46 @@ fun GameScreen(
             com.ni6hant.bihari_ludo.ui.CelebrationType.WIN -> audio.playWin(event.playerColor)
         }
     }
+    // Medal banner: a funny sting plus an optional spoken line.
+    var ttsReady by remember { mutableStateOf(false) }
+    val ttsHolder = remember { arrayOfNulls<android.speech.tts.TextToSpeech>(1) }
+    DisposableEffect(state.soundEnabled) {
+        if (state.soundEnabled) {
+            val engine = android.speech.tts.TextToSpeech(context) { status ->
+                ttsReady = status == android.speech.tts.TextToSpeech.SUCCESS
+            }
+            ttsHolder[0] = engine
+            onDispose {
+                ttsReady = false
+                ttsHolder[0] = null
+                runCatching { engine.stop() }
+                runCatching { engine.shutdown() }
+            }
+        } else {
+            onDispose { }
+        }
+    }
+    LaunchedEffect(state.achievementToast?.id, ttsReady) {
+        val toast = state.achievementToast ?: return@LaunchedEffect
+        if (!state.soundEnabled) return@LaunchedEffect
+        val info = toast.achievement.info()
+        when (info.sound) {
+            com.ni6hant.bihari_ludo.ui.MedalSound.FANFARE -> audio.playMedalFanfare()
+            com.ni6hant.bihari_ludo.ui.MedalSound.POP -> audio.playMedalPop()
+            com.ni6hant.bihari_ludo.ui.MedalSound.WAH -> audio.playMedalWah()
+        }
+        if (ttsReady) {
+            runCatching {
+                ttsHolder[0]?.speak(
+                    "${info.title}! ${info.line}",
+                    android.speech.tts.TextToSpeech.QUEUE_FLUSH,
+                    null,
+                    "medal-${toast.id}",
+                )
+            }
+        }
+    }
+
     DisposableEffect(lifecycleOwner, audio) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) audio.stopRattle()
@@ -217,6 +259,16 @@ fun GameScreen(
                     )
                 },
             )
+            // Medal banner: floats over the top of the board area, never
+            // blocking a tap (no pointer input).
+            state.achievementToast?.let { toast ->
+                AchievementBanner(
+                    toast = toast,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 6.dp),
+                )
+            }
         }
     }
 
@@ -366,6 +418,21 @@ private fun PlayerBadge(
             ) {
                 KillDeathCounter(kills = player.kills, deaths = player.deaths, tint = color)
             }
+            if (player.achievements.isNotEmpty()) {
+                Spacer(Modifier.height(3.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    player.achievements.take(6).forEach { achievement ->
+                        MedalDot(achievement = achievement, tint = color, size = 12.dp)
+                    }
+                    if (player.achievements.size > 6) {
+                        Text(
+                            "+${player.achievements.size - 6}",
+                            fontSize = 8.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
             if (destroyedFaces.isNotEmpty()) {
                 Spacer(Modifier.height(3.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -397,4 +464,68 @@ internal fun ordinal(rank: Int): String = when {
     rank % 10 == 2 -> "${rank}nd"
     rank % 10 == 3 -> "${rank}rd"
     else -> "${rank}th"
+}
+
+/** Tiny gold medal with the achievement glyph, used on badges and banners. */
+@Composable
+internal fun MedalDot(
+    achievement: com.bihariludo.engine.Achievement,
+    tint: Color,
+    size: androidx.compose.ui.unit.Dp = 12.dp,
+) {
+    val info = achievement.info()
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(Color(0xFFFFC107))
+            .border(1.dp, tint, CircleShape)
+            .semantics { contentDescription = info.title },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            info.glyph,
+            fontSize = (size.value * 0.55f).sp,
+            fontWeight = FontWeight.Black,
+            color = Color(0xFF2A211B),
+        )
+    }
+}
+
+/** Medal banner shown briefly when a player earns an achievement. */
+@Composable
+internal fun AchievementBanner(
+    toast: com.ni6hant.bihari_ludo.ui.AchievementToast,
+    modifier: Modifier = Modifier,
+) {
+    val dark = isSystemInDarkTheme()
+    val accent = toast.playerColor.ludoColor(dark)
+    val info = toast.achievement.info()
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(2.dp, accent),
+        shadowElevation = 6.dp,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MedalDot(achievement = toast.achievement, tint = accent, size = 24.dp)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(
+                    "${info.title} · ${toast.playerName}",
+                    fontWeight = FontWeight.Black,
+                    color = accent,
+                )
+                Text(
+                    info.line,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }

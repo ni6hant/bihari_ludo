@@ -5,7 +5,7 @@
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
 - Latest signed release: versionCode 14, versionName 1.10.0; AAB and APK produced and signature-verified.
-- Latest tests: engine 74/74, app JVM 63/63, connected Android UI 23/23. Total 160 tests, 0 failures.
+- Latest tests: engine 81/81, app JVM 63/63, connected Android UI 25/25. Total 169 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
@@ -48,6 +48,7 @@
   - 2026 fifth correction round (versionCode 9 / 1.8.0): new **Use every roll** option (ON by default) forfeits the rest of the turn when an earned value has no legal move (earlier moves stand; earned Home-ee/Cut-tee still settle); six sequences roll completely and values are allocated in any order (6, 6, 4); a run auto-applies only when every legal allocation is identical; underlined value numbers; kill/death counters on player badges; home gottis are locked winners; the home lane breaks stacks; fixed a crash when assigning a value to a gotti already home.
   - Home geometry corrected: the home lane is five squares (progress 51..55) and home is progress 56 at the centre marker, so a gotti three boxes from home needs exactly a 3 (previously six lane squares with two boxes drawn inside the triangle, which needed a 4). State version bumped to 4 (`BIHARI_LUDO_STATE_V4`) because progress values changed. Demonstrated on the phone: a Red gotti at home lane 3 went home with a 3 and started its Home-ee run.
   - 2026 sixth round (versionCode 10 / 1.9.0): a rolled 6 locks allocation completely (`legalActions` is empty while `consecutiveSixes > 0`) - the player must keep rolling until a non-6 ends the chain or the third six voids the turn, then assign every accumulated value in any order; the UI shows "Six! Roll again before using any value."
+  - Achievements: 12 one-time medals per player awarded in the engine (`PlayerState.achievements`, state V7) with tests: First Blood, First Homie, Saved, High Roller, Bad Luck, Triple Trouble, Early Bird, Serial Killer, Punching Bag, Six Addict, Close Call, Untouchable. UI shows medal dots under each base box, a non-blocking banner with a funny sting and TTS line, and a Medals card on the end screen.
   - End-screen fun stats: top killer, most eliminated, six magnet, void magnet, busiest roller and one magnet, computed in `GameSummaryFactory` (ties share a line, empty categories hidden).
   - Winner celebration: a player who brings all four gottis in gets a five-second centre party with a colour-specific winning jingle (four melodies for Red/Green/Yellow/Blue); their player square shows "Winner 1st" (or 2nd/3rd/4th), cancelled by the next action.
   - Fixed: the blocked-path cross for another player's gotti was drawn using the active player's colour mapping, putting it on a random square; it now uses the gotti owner's colour (regression test added).

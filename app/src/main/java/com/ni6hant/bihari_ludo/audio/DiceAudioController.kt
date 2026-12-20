@@ -47,6 +47,15 @@ class DiceAudioController(context: Context) {
     private var failLoaded = false
     @Volatile
     private var partyLoaded = false
+    private var medalFanfareId = 0
+    private var medalPopId = 0
+    private var medalWahId = 0
+    @Volatile
+    private var medalFanfareLoaded = false
+    @Volatile
+    private var medalPopLoaded = false
+    @Volatile
+    private var medalWahLoaded = false
     private val winSoundIds = mutableMapOf<PlayerColor, Int>()
     private val winLoaded = mutableMapOf<PlayerColor, Boolean>()
     private var soundId = 0
@@ -72,6 +81,9 @@ class DiceAudioController(context: Context) {
         winSoundIds[PlayerColor.GREEN] = soundPool.load(context, R.raw.win_green, 1)
         winSoundIds[PlayerColor.YELLOW] = soundPool.load(context, R.raw.win_yellow, 1)
         winSoundIds[PlayerColor.BLUE] = soundPool.load(context, R.raw.win_blue, 1)
+        medalFanfareId = soundPool.load(context, R.raw.medal_fanfare, 1)
+        medalPopId = soundPool.load(context, R.raw.medal_pop, 1)
+        medalWahId = soundPool.load(context, R.raw.medal_wah, 1)
         soundPool.setOnLoadCompleteListener { pool, id, status ->
             when (id) {
                 soundId -> rattleLoaded = status == 0
@@ -81,6 +93,9 @@ class DiceAudioController(context: Context) {
                 returnSoundId -> returnLoaded = status == 0
                 failSoundId -> failLoaded = status == 0
                 partySoundId -> partyLoaded = status == 0
+                medalFanfareId -> medalFanfareLoaded = status == 0
+                medalPopId -> medalPopLoaded = status == 0
+                medalWahId -> medalWahLoaded = status == 0
                 else -> winSoundIds.entries.firstOrNull { it.value == id }?.let { winLoaded[it.key] = status == 0 }
             }
         }
@@ -149,6 +164,13 @@ class DiceAudioController(context: Context) {
         if (!focusHeld) requestFocus()
         soundPool.play(partySoundId, volume, volume, 1, 0, 1f)
     }
+
+    /** Funny sting for an earned medal. */
+    fun playMedalFanfare() { if (medalFanfareLoaded) soundPool.play(medalFanfareId, volume, volume, 1, 0, 1f) }
+
+    fun playMedalPop() { if (medalPopLoaded) soundPool.play(medalPopId, volume, volume, 1, 0, 1f) }
+
+    fun playMedalWah() { if (medalWahLoaded) soundPool.play(medalWahId, volume, volume, 1, 0, 1f) }
 
     /** Winning jingle, a different melody for each colour. */
     fun playWin(color: PlayerColor) {

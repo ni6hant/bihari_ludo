@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.bihariludo.engine.PlayerColor
 import com.ni6hant.bihari_ludo.R
 import com.ni6hant.bihari_ludo.ui.GameSummary
+import com.ni6hant.bihari_ludo.ui.info
 import com.ni6hant.bihari_ludo.ui.label
 import com.ni6hant.bihari_ludo.ui.components.RulePictogram
 import com.ni6hant.bihari_ludo.ui.ruleLines
@@ -178,6 +179,39 @@ fun SummaryScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+            }
+        }
+
+        if (summary.achievements.any { it.achievements.isNotEmpty() }) {
+            SectionCard("Medals", "Fun awards earned during the game") {
+                summary.achievements.filter { it.achievements.isNotEmpty() }.forEach { entry ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(entry.color.ludoColor(dark)),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            entry.name,
+                            Modifier.width(78.dp),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Column(Modifier.weight(1f)) {
+                            entry.achievements.forEach { achievement ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    com.ni6hant.bihari_ludo.ui.game.MedalDot(achievement, entry.color.ludoColor(dark), 14.dp)
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        achievement.info().title,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

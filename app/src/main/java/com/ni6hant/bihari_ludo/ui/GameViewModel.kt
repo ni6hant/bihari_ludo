@@ -19,6 +19,7 @@ import com.ni6hant.bihari_ludo.dice.EntropySource
 import com.ni6hant.bihari_ludo.dice.GestureFeatures
 import com.ni6hant.bihari_ludo.dice.HiddenAssignmentFactory
 import com.ni6hant.bihari_ludo.dice.SecureEntropySource
+import com.bihariludo.engine.Achievement
 import com.bihariludo.engine.BoardTopology
 import com.bihariludo.engine.BonusType
 import com.bihariludo.engine.GameEngine
@@ -32,6 +33,7 @@ import com.bihariludo.engine.PieceKey
 import com.bihariludo.engine.PieceStatus
 import com.bihariludo.engine.PlayerColor
 import com.bihariludo.engine.PlayerConfig
+import com.bihariludo.engine.PlayerState
 import com.bihariludo.engine.RollMetadata
 import com.bihariludo.engine.RuleSettings
 import com.bihariludo.engine.Transition
@@ -78,6 +80,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var nextReturnId = 1L
     private var nextNoticeId = 1L
     private var nextFadedId = 1L
+    private var nextAchievementToastId = 1L
+    private var achievementJob: Job? = null
+    private val achievementQueue = ArrayDeque<Pair<PlayerState, Achievement>>()
     private var nextReminderId = 1L
 
     init {
@@ -238,6 +243,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     // leave a faded reminder of the value in the roller's base.
                     showFadedLastRoll(state.activePlayer.color, face)
                 }
+                showAchievements(state, transition.state)
                 updateGame(transition.state)
             }
         }
@@ -479,6 +485,35 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (_uiState.value.fadedLastRoll?.id == faded.id) {
                 _uiState.update { it.copy(fadedLastRoll = null) }
             }
+        }
+    }
+
+    /** Queues medal banners for anything newly earned and shows them one by one. */
+    private fun showAchievements(before: GameState, after: GameState) {
+        val earned = after.players.flatMap { player ->
+            val previous = before.players.firstOrNull { it.id == player.id }?.achievements ?: emptyList()
+            player.achievements.filter { it !in previous }.map { player to it }
+        }
+        if (earned.isEmpty()) return
+        achievementQueue.addAll(earned)
+        if (achievementJob?.isActive != true) showNextAchievement()
+    }
+
+    private fun showNextAchievement() {
+        val next = achievementQueue.removeFirstOrNull() ?: return
+        val toast = AchievementToast(
+            id = nextAchievementToastId++,
+            playerName = next.first.name,
+            playerColor = next.first.color,
+            achievement = next.second,
+        )
+        _uiState.update { it.copy(achievementToast = toast) }
+        achievementJob = viewModelScope.launch {
+            delay(2_600)
+            if (_uiState.value.achievementToast?.id == toast.id) {
+                _uiState.update { it.copy(achievementToast = null) }
+            }
+            showNextAchievement()
         }
     }
 
@@ -897,6 +932,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showDestroyed(DestroyedValueDetector.detect(state, transition.state, action.tokenId))
                 showCelebration(state, transition.state)
                 showReturning(state, transition.state)
+                showAchievements(state, transition.state)
                 updateGame(transition.state)
             }
         }

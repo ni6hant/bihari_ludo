@@ -121,6 +121,7 @@ class GameEngine(
         }
 
         // This roll consumes one previously earned extra roll, if any.
+        val extraBefore = current.turn.extraRollsAvailable
         if (current.turn.extraRollsAvailable > 0) {
             current = current.copy(
                 turn = current.turn.copy(extraRollsAvailable = current.turn.extraRollsAvailable - 1),
@@ -161,6 +162,8 @@ class GameEngine(
                     playerId,
                     "Three consecutive sixes. The whole sequence is void.",
                 )
+                // Awarded after the rollback so it survives it.
+                current = Achievements.award(current, playerId, Achievement.TRIPLE_TROUBLE)
                 return Transition.Applied(turnManager.passTurn(current))
             }
             current = current.copy(
@@ -184,7 +187,31 @@ class GameEngine(
             current = appendEvent(current, GameEventType.ROLL, playerId, "$playerName rolled $face.")
         }
 
+        current = awardRollMedals(current, playerId, face, extraBefore)
         return Transition.Applied(turnManager.settleSequence(current, ::legalActions))
+    }
+
+    /** Medals tied to what was just rolled. */
+    private fun awardRollMedals(
+        state: GameState,
+        playerId: Int,
+        face: Int,
+        extraBefore: Int,
+    ): GameState {
+        var current = state
+        val recent = current.rollHistory.filter { it.playerId == playerId }.takeLast(3).map { it.face }
+        if (recent == listOf(6, 6, 5)) {
+            current = Achievements.award(current, playerId, Achievement.HIGH_ROLLER)
+        }
+        if (face == 1 && extraBefore > 0) {
+            // A one on a bonus/continue roll: the worst possible bonus.
+            current = Achievements.award(current, playerId, Achievement.BAD_LUCK)
+        }
+        val sixes = current.rollHistory.count { it.playerId == playerId && it.face == 6 && !it.voidedByThreeSixes }
+        if (sixes >= 5) {
+            current = Achievements.award(current, playerId, Achievement.SIX_ADDICT)
+        }
+        return current
     }
 
     fun applyAction(state: GameState, action: LegalAction): Transition {
@@ -207,6 +234,16 @@ class GameEngine(
         )
         current = StackNormalizer.normalize(current)
 
+        // "Saved": a capture was available but was not taken.
+        val threatened = legal.filter { it.kind == LegalActionKind.MOVE }
+            .flatMap { capturableOwners(state, it) }
+            .distinct()
+        if (threatened.isNotEmpty() && capturableOwners(state, action).isEmpty()) {
+            threatened.forEach { victimId ->
+                current = Achievements.award(current, victimId, Achievement.SAVED)
+            }
+        }
+
         val finished = current.player(player.id)
         if (finished.pieces.all { it.status == PieceStatus.HOME }) {
             current = recordFinish(current, finished)
@@ -226,6 +263,9 @@ class GameEngine(
         val ranking = state.ranking + player.id
         val place = ranking.size
         var current = state.copy(ranking = ranking)
+        if (player.deaths == 0) {
+            current = Achievements.award(current, player.id, Achievement.UNTOUCHABLE)
+        }
         current = appendEvent(
             current,
             GameEventType.INFO,
@@ -322,6 +362,7 @@ class GameEngine(
         }
         var current = state.copy(players = updatedPlayers)
         current = appendEvent(current, GameEventType.MOVE, player.id, "${player.name} moved a piece out of the yard.")
+        current = Achievements.firstInGame(current, player.id, Achievement.EARLY_BIRD)
         return current
     }
 
@@ -380,8 +421,13 @@ class GameEngine(
 
         if (to == BoardTopology.HOME_PROGRESS) {
             current = appendEvent(current, GameEventType.HOME, player.id, "${player.name} brought a piece home.")
+            current = Achievements.firstInGame(current, player.id, Achievement.FIRST_HOMIE)
             if (current.settings.homeBonusEnabled) current = queueBonus(current, BonusType.HOME_EE)
         } else {
+            if (to == BoardTopology.HOME_PROGRESS - 1) {
+                // One square from home: a close call worth a medal.
+                current = Achievements.award(current, player.id, Achievement.CLOSE_CALL)
+            }
             current = appendEvent(
                 current,
                 GameEventType.MOVE,
@@ -390,6 +436,22 @@ class GameEngine(
             )
         }
         return current
+    }
+
+    /** Owners whose gottis stand where [action] would land and could be cut. */
+    private fun capturableOwners(state: GameState, action: LegalAction): List<Int> {
+        if (action.kind != LegalActionKind.MOVE) return emptyList()
+        val to = action.toProgress
+        if (to > BoardTopology.LAST_RING_PROGRESS) return emptyList()
+        val player = state.activePlayer
+        val cell = BoardTopology.ringIndexFor(player.color, to) ?: return emptyList()
+        if (BoardTopology.isSafeRingIndex(cell)) return emptyList()
+        return state.players.filter { it.id != player.id }.filter { owner ->
+            owner.pieces.any { piece ->
+                piece.status == PieceStatus.TRACK &&
+                    BoardTopology.ringIndexFor(owner.color, piece.progress) == cell
+            } || state.stacks.any { it.ownerId == owner.id && it.cell == cell }
+        }.map { it.id }
     }
 
     private fun queueBonus(state: GameState, type: BonusType): GameState {

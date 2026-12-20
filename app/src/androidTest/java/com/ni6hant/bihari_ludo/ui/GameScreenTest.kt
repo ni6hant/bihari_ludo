@@ -155,6 +155,37 @@ class GameScreenTest {
     }
 
     @Test
+    fun achievementBannerShowsMedalAndTitle() {
+        showGame(
+            state = initialState(),
+            canRoll = false,
+            achievementToast = com.ni6hant.bihari_ludo.ui.AchievementToast(
+                id = 1,
+                playerName = "Red",
+                playerColor = PlayerColor.RED,
+                achievement = com.bihariludo.engine.Achievement.FIRST_BLOOD,
+            ),
+        )
+        compose.onNodeWithText("First Blood · Red").assertExists()
+        compose.onNodeWithText("First cut of the game!").assertExists()
+    }
+
+    @Test
+    fun playerBadgeShowsEarnedMedals() {
+        val state = initialState().let { game ->
+            game.copy(
+                players = game.players.map { player ->
+                    if (player.id == 0) {
+                        player.copy(achievements = listOf(com.bihariludo.engine.Achievement.FIRST_BLOOD))
+                    } else player
+                },
+            )
+        }
+        showGame(state = state, canRoll = false)
+        compose.onNodeWithContentDescription("First Blood").assertExists()
+    }
+
+    @Test
     fun winCelebrationShowsInCentreSquares() {
         showGame(
             state = initialState(),
@@ -305,6 +336,7 @@ class GameScreenTest {
         threeSixesNotice: com.ni6hant.bihari_ludo.ui.ThreeSixesNotice? = null,
         fadedLastRoll: com.ni6hant.bihari_ludo.ui.FadedLastRoll? = null,
         rollReminder: com.ni6hant.bihari_ludo.ui.RollReminder? = null,
+        achievementToast: com.ni6hant.bihari_ludo.ui.AchievementToast? = null,
         onRoll: (GestureFeatures) -> Unit = {},
         onValueDropped: (Int, PieceKey) -> Unit = { _, _ -> },
         onPieceTapped: (PieceKey) -> Unit = {},
@@ -324,6 +356,7 @@ class GameScreenTest {
                         threeSixesNotice = threeSixesNotice,
                         fadedLastRoll = fadedLastRoll,
                         rollReminder = rollReminder,
+                        achievementToast = achievementToast,
                         canRoll = canRoll,
                         soundEnabled = false,
                         hapticsEnabled = false,
