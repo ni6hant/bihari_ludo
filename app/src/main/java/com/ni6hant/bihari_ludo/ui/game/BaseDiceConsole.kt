@@ -64,6 +64,7 @@ private val ConsolePipColor = Color(0xFF2A211B)
 private data class FlyingDie(
     val id: Int,
     val direction: Offset,
+    val startOffset: Offset = Offset.Zero,
     val offset: Offset = Offset.Zero,
     val face: Int? = null,
     val rotation: Float = 0f,
@@ -92,10 +93,12 @@ fun BaseDiceConsole(
 ) {
     val accent = color.ludoColor(isSystemInDarkTheme())
     val density = LocalDensity.current
-    val maxDrag = with(density) { 12.dp.toPx() }
     val gestureConfig = rememberDiceGestureConfig()
     var drag by remember { mutableStateOf(Offset.Zero) }
+    var releaseDrag by remember { mutableStateOf(Offset.Zero) }
     var lastDelta by remember { mutableStateOf(Offset.Zero) }
+    var dieTopLeft by remember { mutableStateOf(Offset.Zero) }
+    var dieSizePx by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     var dragging by remember { mutableStateOf(false) }
     var flight by remember { mutableStateOf<FlyingDie?>(null) }
     var flightId by remember { mutableIntStateOf(0) }
@@ -129,8 +132,8 @@ fun BaseDiceConsole(
         val desiredTravel = with(density) { 150.dp.toPx() }
         val margin = with(density) { 20.dp.toPx() }
         val centre = Offset(
-            consoleRootTopLeft.x + consoleSizePx.width / 2f,
-            consoleRootTopLeft.y + consoleSizePx.height / 2f,
+            consoleRootTopLeft.x + consoleSizePx.width / 2f + current.startOffset.x,
+            consoleRootTopLeft.y + consoleSizePx.height / 2f + current.startOffset.y,
         )
         val screenWidth = with(density) { configuration.screenWidthDp.dp.toPx() }
         val screenHeight = with(density) { configuration.screenHeightDp.dp.toPx() }
@@ -144,7 +147,7 @@ fun BaseDiceConsole(
             val t = (step + 1) / 12f
             val eased = 1f - (1f - t) * (1f - t)
             flight = flight?.copy(
-                offset = direction * travel * eased,
+                offset = current.startOffset + direction * travel * eased,
                 face = if (step < 11) ((finalFace + step * 2) % 6) + 1 else finalFace,
                 rotation = (1f - eased) * 540f,
             )
@@ -179,6 +182,10 @@ fun BaseDiceConsole(
                 modifier = Modifier
                     .size(56.dp)
                     .testTag("base_dice")
+                    .onGloballyPositioned { coords ->
+                        dieTopLeft = coords.positionInRoot()
+                        dieSizePx = coords.size
+                    }
                     .graphicsLayer {
                         translationX = drag.x
                         translationY = drag.y
@@ -198,15 +205,27 @@ fun BaseDiceConsole(
                         onGestureStart = {
                             dragging = true
                             drag = Offset.Zero
+                            releaseDrag = Offset.Zero
                             lastDelta = Offset.Zero
                             flight = null
                         },
                         onDelta = { delta ->
                             lastDelta = delta
+                            // The die leaves its base square and follows the
+                            // finger anywhere on screen; only the screen edge
+                            // stops it.
+                            val margin = with(density) { 4.dp.toPx() }
+                            val screenWidth = with(density) { configuration.screenWidthDp.dp.toPx() }
+                            val screenHeight = with(density) { configuration.screenHeightDp.dp.toPx() }
+                            val minX = margin - dieTopLeft.x
+                            val maxX = screenWidth - margin - dieSizePx.width - dieTopLeft.x
+                            val minY = margin - dieTopLeft.y
+                            val maxY = screenHeight - margin - dieSizePx.height - dieTopLeft.y
                             drag = Offset(
-                                (drag.x + delta.x).coerceIn(-maxDrag, maxDrag),
-                                (drag.y + delta.y).coerceIn(-maxDrag, maxDrag),
+                                (drag.x + delta.x).coerceIn(minX, maxX),
+                                (drag.y + delta.y).coerceIn(minY, maxY),
                             )
+                            releaseDrag = drag
                         },
                         onGestureEnd = {
                             dragging = false
@@ -217,6 +236,7 @@ fun BaseDiceConsole(
                             flight = FlyingDie(
                                 id = flightId,
                                 direction = flickDirection(color, lastDelta),
+                                startOffset = releaseDrag,
                             )
                             onRoll(features)
                         },
