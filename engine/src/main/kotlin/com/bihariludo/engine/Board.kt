@@ -82,6 +82,30 @@ object BoardTopology {
     fun homeEntryCell(color: PlayerColor): BoardCell =
         ring[ringIndexFor(color, LAST_RING_PROGRESS)!!]
 
+    /**
+     * Ring index of the diagonal inner-corner turn closest to [color]'s base.
+     * The ring has exactly four diagonal transitions (one per base corner);
+     * this returns the cell just before the turn so the direction arrow can be
+     * drawn from [ring] of this index to the next ring cell.
+     */
+    fun cornerTurnIndex(color: PlayerColor): Int {
+        val origin = baseOrigin(color)
+        return (0 until RING_SIZE).minBy { index ->
+            val before = ring[index]
+            val after = ring[(index + 1) % RING_SIZE]
+            val isTurn = before.row != after.row && before.col != after.col
+            if (!isTurn) {
+                Int.MAX_VALUE
+            } else {
+                val midRow = (before.row + after.row) / 2f
+                val midCol = (before.col + after.col) / 2f
+                val dRow = midRow - (origin.row + 2.5f)
+                val dCol = midCol - (origin.col + 2.5f)
+                (dRow * dRow + dCol * dCol).toInt()
+            }
+        }
+    }
+
     /** True where a double/triple/quadruple may exist: non-star ring, or the home-entry square. */
     fun canFormStack(color: PlayerColor, progress: Int): Boolean = when {
         progress in 0..LAST_RING_PROGRESS -> {

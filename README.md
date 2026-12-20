@@ -12,14 +12,14 @@ The project started from the specification package in this repository. The Andro
 - Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
 - Versioned local game persistence with engine validation and corrupt-snapshot preservation.
 - Verified on the connected Xiaomi M2101K6P (Android API 36) during development.
-- Latest verification: **60 engine tests, 47 app JVM tests, 12 connected UI tests - 119 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
+- Latest verification: **61 engine tests, 47 app JVM tests, 12 connected UI tests - 120 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
 
 ## Features
 
 - 2-4 local players with distinct board colours; colour names are the player identities. Player 1 is Red, 2 players are Red+Yellow, 3 players are RBY only, and 4 players use all colours.
 - Fixed board turn order: **Red → Blue → Yellow → Green**.
 - Double/triple/quadruple stacks that move by face ÷ rank (a double showing 4 moves 2 squares) and still require a divisible value. Stacks never form on star/rest squares, break automatically there and in the final five coloured home squares, and an opposing higher stack blocks passing (exact landing is allowed and coexists or captures by rank).
-- Four large home-entry arrows (one per colour, at its arm tip) and no per-square direction chevrons.
+- Direction-of-travel arrows for every colour: a diagonal arrow at the ring's inner-corner turn beside each base, and a curved arrow at each arm tip turning from the ring into that colour's home lane. No per-square direction chevrons.
 - Three consecutive sixes with transactional rollback of moves, captures, home arrivals and queued bonuses.
 - Chained dice values shown large in the active base and spent by dragging the exact value onto a gotti, in any order (a later value may be used before a 6, and a 6 may move an existing gotti instead of bringing one out). Nothing is auto-applied, the next roll waits until pending values are used, and taps never guess between tokens.
 - Home-ee and Cut-tee bonus queues, retaining sequence values when earned with a six. A stacked formation cutting another stack earns a double Cut-tee.
@@ -44,8 +44,8 @@ The project started from the specification package in this repository. The Andro
 The build identity is stored in `gradle.properties`:
 
 ```properties
-bihari.versionCode=5
-bihari.versionName=1.4.0
+bihari.versionCode=6
+bihari.versionName=1.5.0
 ```
 
 | Build | versionCode | versionName | Notes |
@@ -54,7 +54,8 @@ bihari.versionName=1.4.0
 | Signed release | 2 | 1.1.0 | Signed APK + AAB for Play Store |
 | Signed release | 3 | 1.2.0 | Stack/drag/blocked-path correction round |
 | Signed release | 4 | 1.3.0 | Home/dice/opening/bonus corrections and animations |
-| Current signed release | 5 | 1.4.0 | Value-chip contrast, manual-only allocation, yard slots inside base |
+| Signed release | 5 | 1.4.0 | Value-chip contrast, manual-only allocation, yard slots inside base |
+| Current signed release | 6 | 1.5.0 | Direction-of-travel arrows for every colour |
 
 **Every Play Store upload must increase `versionCode`.** Update `bihari.versionCode` and `bihari.versionName` in `gradle.properties`, add the new row to this table, then rebuild. Play rejects a bundle whose `versionCode` is not higher than every previously uploaded build.
 

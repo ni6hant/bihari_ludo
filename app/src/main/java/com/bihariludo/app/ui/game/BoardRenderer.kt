@@ -5,9 +5,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.bihariludo.app.ui.theme.ludoColor
+import com.bihariludo.engine.BoardCell
 import com.bihariludo.engine.BoardTopology
 import com.bihariludo.engine.PlayerColor
 import kotlin.math.PI
@@ -124,42 +126,36 @@ internal fun DrawScope.drawBoard(
         }
     }
 
-    // Four home-entry arrows only: one large arrow on each colour's tip
-    // square (progress 50), pointing into that colour's home lane. There are
-    // deliberately no direction chevrons on ordinary ring squares.
+    // Direction-of-travel arrows, mirrored for every colour:
+    // 1. a diagonal arrow at the ring's inner-corner turn beside each base,
+    // 2. a curved arrow at each arm tip turning from the ring into that
+    //    colour's home lane (always a right turn off the clockwise ring).
+    // Ordinary ring squares carry no per-square chevrons.
     PlayerColor.entries.forEach { color ->
-        val entry = BoardTopology.homeEntryCell(color)
-        val firstLane = BoardTopology.homeLane(color).first()
-        val center = Offset((entry.col + 0.5f) * cell, (entry.row + 0.5f) * cell)
-        val target = Offset((firstLane.col + 0.5f) * cell, (firstLane.row + 0.5f) * cell)
-        val dx = target.x - center.x
-        val dy = target.y - center.y
-        val length = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
-        val ux = dx / length
-        val uy = dy / length
-        val px = -uy
-        val py = ux
         val alpha = when {
             color == activeColor -> 0.95f
-            color in activeColors -> 0.65f
-            else -> 0.30f
+            color in activeColors -> 0.60f
+            else -> 0.28f
         }
         val arrowColor = color.ludoColor(dark).copy(alpha = alpha)
-        val tip = Offset(center.x + ux * cell * 0.40f, center.y + uy * cell * 0.40f)
-        val wingL = Offset(center.x - ux * cell * 0.08f + px * cell * 0.32f, center.y - uy * cell * 0.08f + py * cell * 0.32f)
-        val wingR = Offset(center.x - ux * cell * 0.08f - px * cell * 0.32f, center.y - uy * cell * 0.08f - py * cell * 0.32f)
-        val shaftBack = Offset(center.x - ux * cell * 0.34f, center.y - uy * cell * 0.34f)
-        val shaftL = Offset(shaftBack.x + px * cell * 0.11f, shaftBack.y + py * cell * 0.11f)
-        val shaftR = Offset(shaftBack.x - px * cell * 0.11f, shaftBack.y - py * cell * 0.11f)
-        val arrow = Path().apply {
-            moveTo(tip.x, tip.y)
-            lineTo(wingL.x, wingL.y)
-            lineTo(shaftL.x, shaftL.y)
-            lineTo(shaftR.x, shaftR.y)
-            lineTo(wingR.x, wingR.y)
-            close()
-        }
-        drawPath(arrow, arrowColor)
+        val cornerIndex = BoardTopology.cornerTurnIndex(color)
+        drawArrowLine(
+            start = cellCenter(BoardTopology.ring[cornerIndex], cell),
+            end = cellCenter(BoardTopology.ring[(cornerIndex + 1) % BoardTopology.RING_SIZE], cell),
+            color = arrowColor,
+            head = cell * 0.24f,
+            stroke = cell * 0.06f,
+        )
+        val tipIndex = (BoardTopology.startIndex(color) + BoardTopology.LAST_RING_PROGRESS) %
+            BoardTopology.RING_SIZE
+        drawTurnArrow(
+            incoming = cellCenter(BoardTopology.ring[(tipIndex - 1 + BoardTopology.RING_SIZE) % BoardTopology.RING_SIZE], cell),
+            tip = cellCenter(BoardTopology.ring[tipIndex], cell),
+            lane = cellCenter(BoardTopology.homeLane(color).first(), cell),
+            color = arrowColor,
+            head = cell * 0.24f,
+            stroke = cell * 0.06f,
+        )
     }
 
     PlayerColor.entries.forEach { color ->
@@ -227,6 +223,64 @@ private fun DrawScope.drawTriangle(a: Offset, b: Offset, c: Offset, color: Color
         close()
     }
     drawPath(path, color)
+}
+
+private fun DrawScope.cellCenter(boardCell: BoardCell, cell: Float): Offset =
+    Offset((boardCell.col + 0.5f) * cell, (boardCell.row + 0.5f) * cell)
+
+private fun DrawScope.drawArrowHead(tip: Offset, from: Offset, color: Color, head: Float) {
+    val dx = tip.x - from.x
+    val dy = tip.y - from.y
+    val length = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+    val ux = dx / length
+    val uy = dy / length
+    val px = -uy
+    val py = ux
+    val path = Path().apply {
+        moveTo(tip.x, tip.y)
+        lineTo(tip.x - ux * head + px * head * 0.62f, tip.y - uy * head + py * head * 0.62f)
+        lineTo(tip.x - ux * head - px * head * 0.62f, tip.y - uy * head - py * head * 0.62f)
+        close()
+    }
+    drawPath(path, color)
+}
+
+/** Straight travel arrow between two ring squares. */
+private fun DrawScope.drawArrowLine(
+    start: Offset,
+    end: Offset,
+    color: Color,
+    head: Float,
+    stroke: Float,
+) {
+    val dx = end.x - start.x
+    val dy = end.y - start.y
+    val length = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+    val unit = Offset(dx / length, dy / length)
+    drawLine(color, start, end - unit * head * 0.75f, stroke, StrokeCap.Round)
+    drawArrowHead(end, start, color, head)
+}
+
+/** Curved arrow from the incoming ring square, turning at the tip into the home lane. */
+private fun DrawScope.drawTurnArrow(
+    incoming: Offset,
+    tip: Offset,
+    lane: Offset,
+    color: Color,
+    head: Float,
+    stroke: Float,
+) {
+    val start = incoming + (tip - incoming) * 0.20f
+    val end = tip + (lane - tip) * 0.68f
+    val path = Path().apply {
+        moveTo(start.x, start.y)
+        quadraticTo(tip.x, tip.y, end.x, end.y)
+    }
+    drawPath(path, color, style = Stroke(width = stroke, cap = StrokeCap.Round))
+    val tangent = end - tip
+    val length = tangent.getDistance().coerceAtLeast(0.001f)
+    val unit = Offset(tangent.x / length, tangent.y / length)
+    drawArrowHead(end + unit * head * 0.6f, tip, color, head)
 }
 
 private fun DrawScope.drawStar(center: Offset, outer: Float, inner: Float, color: Color) {

@@ -32,6 +32,33 @@ class BoardAndSetupTest {
     }
 
     @Test
+    fun cornerTurnArrowsSitBesideEachBaseAndHomeTurnIsAtTheArmTip() {
+        // Each base has exactly one diagonal ring turn next to it, and the
+        // arrow points clockwise from ring[index] to ring[index + 1].
+        val expected = mapOf(
+            PlayerColor.GREEN to 4,
+            PlayerColor.YELLOW to 17,
+            PlayerColor.BLUE to 30,
+            PlayerColor.RED to 43,
+        )
+        expected.forEach { (color, index) ->
+            assertEquals(color.name, index, BoardTopology.cornerTurnIndex(color))
+            val before = BoardTopology.ring[index]
+            val after = BoardTopology.ring[(index + 1) % BoardTopology.RING_SIZE]
+            assertTrue(before.row != after.row && before.col != after.col)
+        }
+        // The turn-in arrow at the arm tip leads directly into the home lane.
+        PlayerColor.entries.forEach { color ->
+            val tipIndex = (BoardTopology.startIndex(color) + BoardTopology.LAST_RING_PROGRESS) %
+                BoardTopology.RING_SIZE
+            val tip = BoardTopology.ring[tipIndex]
+            val lane = BoardTopology.homeLane(color).first()
+            val manhattan = kotlin.math.abs(tip.row - lane.row) + kotlin.math.abs(tip.col - lane.col)
+            assertEquals(color.name, 1, manhattan)
+        }
+    }
+
+    @Test
     fun gamesStartForTwoThreeAndFourPlayers() {
         for (count in 2..4) {
             val state = newTestState(playerCount = count)
