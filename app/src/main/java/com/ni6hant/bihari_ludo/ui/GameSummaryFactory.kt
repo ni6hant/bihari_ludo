@@ -51,6 +51,31 @@ object GameSummaryFactory {
                 val player = state.player(id)
                 Placement(index + 1, player.name, player.color)
             },
+            funStats = funStats(state),
+        )
+    }
+
+    /**
+     * Superlatives for the end screen. Ties share the line, and a category
+     * with nothing to brag about is left out.
+     */
+    private fun funStats(state: GameState): List<FunStat> {
+        val rollsFor = { playerId: Int -> state.rollHistory.filter { it.playerId == playerId } }
+        fun leaders(title: String, unit: String, values: List<Pair<com.bihariludo.engine.PlayerState, Int>>): FunStat? {
+            val max = values.maxOfOrNull { it.second } ?: 0
+            if (max <= 0) return null
+            val top = values.filter { it.second == max }
+            val holder = top.joinToString(" & ") { it.first.name }
+            return FunStat(title, holder, top.first().first.color, "$max $unit")
+        }
+
+        return listOfNotNull(
+            leaders("Top killer", "gottis eliminated", state.players.map { it to it.kills }),
+            leaders("Most eliminated", "times cut", state.players.map { it to it.deaths }),
+            leaders("Six magnet", "sixes", state.players.map { it to rollsFor(it.id).count { r -> r.face == 6 } }),
+            leaders("Void magnet", "rolls voided", state.players.map { it to rollsFor(it.id).count { r -> r.voidedByThreeSixes } }),
+            leaders("Busiest roller", "rolls", state.players.map { it to rollsFor(it.id).size }),
+            leaders("One magnet", "ones", state.players.map { it to rollsFor(it.id).count { r -> r.face == 1 } }),
         )
     }
 }

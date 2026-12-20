@@ -152,6 +152,37 @@ fun SummaryScreen(
             }
         }
 
+        if (summary.funStats.isNotEmpty()) {
+            SectionCard("Fun stats", "Bragging rights from this game") {
+                summary.funStats.forEach { stat ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        stat.holderColor?.let { color ->
+                            Box(
+                                Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(color.ludoColor(dark)),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stat.title,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(stat.holder, fontWeight = FontWeight.SemiBold)
+                        }
+                        Text(
+                            stat.detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
         if (summary.hiddenProfileUsed) {
             SectionCard("Hidden Advantage revealed", "Only shown after the game") {
                 if (summary.hiddenDisclosure.isEmpty()) {

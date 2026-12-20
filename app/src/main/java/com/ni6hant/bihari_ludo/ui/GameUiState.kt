@@ -49,6 +49,14 @@ data class PlayerRollStats(
     val voided: Int,
 )
 
+/** One bragging-rights line on the end screen. */
+data class FunStat(
+    val title: String,
+    val holder: String,
+    val holderColor: PlayerColor?,
+    val detail: String,
+)
+
 data class MoveTrail(
     val playerColor: PlayerColor,
     val pieceKeys: Set<PieceKey>,
@@ -141,6 +149,8 @@ data class GameSummary(
     val playerRolls: List<PlayerRollStats>,
     /** Finishing order: winner first, last player who never got all gottis in last. */
     val placements: List<Placement> = emptyList(),
+    /** Fun superlatives shown on the end screen. */
+    val funStats: List<FunStat> = emptyList(),
 )
 
 data class GameUiState(

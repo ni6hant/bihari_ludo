@@ -36,6 +36,12 @@ class GameSummaryFactoryTest {
         assertEquals(listOf(1, 2), summary.placements.map { it.rank })
         assertEquals(listOf("Red", "Blue"), summary.placements.map { it.name })
         assertEquals(PlayerColor.RED, summary.placements.first().color)
+        // Fun stats come from the recorded rolls.
+        assertEquals("Red", summary.funStats.first { it.title == "Six magnet" }.holder)
+        assertEquals("Blue", summary.funStats.first { it.title == "Void magnet" }.holder)
+        assertEquals("1", summary.funStats.first { it.title == "Six magnet" }.detail.split(" ").first())
+        // Nothing to brag about when nobody was eliminated.
+        assertTrue(summary.funStats.none { it.title == "Top killer" })
     }
 
     @Test

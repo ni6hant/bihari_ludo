@@ -34,6 +34,10 @@ class SummaryScreenTest {
             voidedRolls = 1,
             faceCounts = listOf(1, 2, 3, 2, 1, 1),
             playerRolls = emptyList(),
+            funStats = listOf(
+                FunStat("Top killer", "Red", PlayerColor.RED, "3 gottis eliminated"),
+                FunStat("Most eliminated", "Blue", PlayerColor.BLUE, "2 times cut"),
+            ),
         )
         compose.setContent {
             BihariLudoTheme {
@@ -43,5 +47,8 @@ class SummaryScreenTest {
         compose.onNodeWithText("Hidden Advantage revealed").assertIsDisplayed()
         compose.onNodeWithText("Advantaged (higher six chance)").assertIsDisplayed()
         compose.onNodeWithText("Disadvantaged (lower six chance)").assertIsDisplayed()
+        compose.onNodeWithText("Fun stats").assertExists()
+        compose.onNodeWithText("Top killer").assertExists()
+        compose.onNodeWithText("3 gottis eliminated").assertExists()
     }
 }
