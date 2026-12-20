@@ -80,6 +80,9 @@ class GameEngine(
     fun legalActions(state: GameState): List<LegalAction> {
         if (state.phase != GamePhase.PLAYING) return emptyList()
         if (state.turn.phase == TurnPhase.GAME_OVER) return emptyList()
+        // A rolled 6 keeps the sequence open: nothing may be moved until the
+        // player rolls again (to a non-6 or the third six that voids it).
+        if (state.turn.consecutiveSixes > 0) return emptyList()
         val player = state.activePlayer
         val actions = mutableListOf<LegalAction>()
         for (token in state.turn.tokens) {

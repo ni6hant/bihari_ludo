@@ -8,16 +8,13 @@ import org.junit.Test
 
 class SixOpeningBonusTest {
     @Test
-    fun threeConsecutiveSixesRollBackMovementAndForfeitTurn() {
+    fun threeConsecutiveSixesForfeitTheTurnBeforeAnyAllocation() {
         var state = newTestState()
         state = state.roll(6)
         assertTrue(state.player(0).openingPrivilegeConsumed)
-        state = state.apply(state.actions().first { it.kind == LegalActionKind.ENTER_BASE })
+        assertTrue(state.actions().isEmpty())
         state = state.roll(6)
-        state = state.apply(
-            state.actions().first { it.kind == LegalActionKind.MOVE && it.targetPieceKeys.contains(PieceKey(0, 0)) },
-        )
-        assertTrue(state.player(0).pieces.any { it.progress > 0 })
+        assertTrue(state.actions().isEmpty())
         state = state.roll(6)
 
         assertEquals(1, state.activePlayerId)
@@ -31,36 +28,24 @@ class SixOpeningBonusTest {
     }
 
     @Test
-    fun threeSixesRollsBackCaptureAndCancelsCutTeeBonus() {
+    fun allocationIsLockedUntilTheSixChainEnds() {
         val settings = RuleSettings(freezeKiller = false)
-        val captureCell = (BoardTopology.startIndex(PlayerColor.RED) + 6) % BoardTopology.RING_SIZE
-        var state = newTestState(settings).startTurn(0).withPieces(
-            Placement(0, 0, 0),
-            Placement(1, 0, progressAtCell(PlayerColor.GREEN, captureCell)),
-        )
+        var state = newTestState(settings).startTurn(0).withPieces(Placement(0, 0, 10))
         state = state.roll(6)
-        state = state.apply(state.actions().first { it.kind == LegalActionKind.MOVE })
-        assertEquals(PieceStatus.BASE, state.playerPiece(1, 0).status)
-
-        state = state.roll(6)
-        state = state.apply(
-            state.actions().first { it.kind == LegalActionKind.MOVE && it.targetPieceKeys.contains(PieceKey(0, 0)) },
-        )
-        state = state.roll(6)
-
-        assertEquals(progressAtCell(PlayerColor.GREEN, captureCell), state.playerPiece(1, 0).progress)
-        assertEquals(0, state.playerPiece(0, 0).progress)
-        assertTrue(state.turn.pendingBonuses.isEmpty())
-        assertEquals(1, state.activePlayerId)
+        assertTrue(state.actions().isEmpty())
+        assertEquals(TurnPhase.AWAITING_ROLL, state.turn.phase)
+        // The next non-six ends the chain and releases every value at once.
+        state = state.roll(4)
+        assertEquals(TurnPhase.AWAITING_ALLOCATION, state.turn.phase)
+        assertEquals(listOf(6, 4), state.turn.tokens.map { it.face })
+        assertTrue(state.actions().isNotEmpty())
     }
 
     @Test
     fun nonSixBreaksSixStreakAndBaseline() {
         var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 0))
         state = state.roll(6)
-        state = state.apply(state.actions().first { it.kind == LegalActionKind.MOVE })
         state = state.roll(6)
-        state = state.apply(state.actions().first { it.kind == LegalActionKind.MOVE })
         state = state.roll(5)
 
         assertEquals(0, state.turn.consecutiveSixes)
@@ -112,6 +97,7 @@ class SixOpeningBonusTest {
         assertFalse(state.turn.openingAttemptActive)
         assertTrue(state.player(0).openingPrivilegeConsumed)
         assertEquals(listOf(6), state.turn.tokens.map { it.face })
+        state = state.roll(1)
         state = state.apply(state.actions().first { it.kind == LegalActionKind.ENTER_BASE })
 
         val reset = state.copy(
@@ -130,12 +116,14 @@ class SixOpeningBonusTest {
     fun homeWithSixKeepsSequenceThenStartsHomeEeBonus() {
         var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 50))
         state = state.roll(6)
-        state = state.apply(state.actions().single { it.kind == LegalActionKind.MOVE })
+        state = state.roll(2)
+        state = state.apply(
+            state.actions().single {
+                it.face == 6 && it.kind == LegalActionKind.MOVE
+            },
+        )
         assertEquals(PieceStatus.HOME, state.playerPiece(0, 0).status)
-        assertEquals(1, state.turn.pendingBonuses.size)
-        assertEquals(1, state.turn.extraRollsAvailable)
-
-        state = state.roll(1)
+        // The leftover 2 cannot be used, but the Home-ee run still starts.
         assertTrue(state.turn.pendingBonuses.isEmpty())
         assertEquals(1, state.turn.extraRollsAvailable)
         assertTrue(state.turn.message.contains("Home-ee"))

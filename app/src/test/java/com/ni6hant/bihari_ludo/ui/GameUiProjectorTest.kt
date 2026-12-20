@@ -32,8 +32,9 @@ class GameUiProjectorTest {
     fun cannotRollWhileAValueWaitsWithoutExtraRoll() {
         val initial = newState()
         var state = (engine.roll(initial, 6) as Transition.Applied).state
-        state = (engine.applyAction(state, engine.legalActions(state).first()) as Transition.Applied).state
-        state = (engine.roll(state, 4) as Transition.Applied).state
+        state = (engine.roll(state, 1) as Transition.Applied).state
+        state = (engine.applyAction(state, engine.legalActions(state).first { it.face == 6 }) as Transition.Applied).state
+        // The remaining 1 is usable by the entered gotti and no extra roll is left.
         assertTrue(state.turn.tokens.isNotEmpty())
         assertTrue(state.turn.extraRollsAvailable == 0)
         assertFalse(projector.canRoll(state))

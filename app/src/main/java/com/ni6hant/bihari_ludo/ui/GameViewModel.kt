@@ -684,10 +684,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persist(state)
         val projection = projector.project(state)
         // Surface a just-started bonus run so its extra roll is never missed
-        // (e.g. Home-ee queued behind a six-continue roll).
+        // (e.g. Home-ee queued behind a six-continue roll), and tell the
+        // player that a rolled 6 must be rolled out before allocating.
         val bonusHint = state.turn.message.takeIf {
             state.turn.tokens.isEmpty() && state.turn.extraRollsAvailable > 0 && it.contains("bonus run")
         }
+        val sixChainHint = "Six! Roll again before using any value.".takeIf {
+            state.turn.tokens.isNotEmpty() && state.turn.consecutiveSixes > 0
+        }
+        val hint = sixChainHint ?: bonusHint
         _uiState.update {
             it.copy(
                 screen = if (state.phase == GamePhase.GAME_OVER) AppScreen.SUMMARY else AppScreen.GAME,
@@ -699,7 +704,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 },
                 canRoll = projection.canRoll,
                 summary = projection.summary,
-                diceHint = bonusHint,
+                diceHint = hint,
                 blockedPath = null,
             )
         }

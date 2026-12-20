@@ -80,6 +80,16 @@ internal class TurnManager(
     ): GameState {
         if (input.phase == GamePhase.GAME_OVER) return input
         var state = input
+        if (state.turn.tokens.isNotEmpty() && state.turn.consecutiveSixes > 0) {
+            // Sixes must be rolled out first: allocation is locked until a
+            // non-6 ends the chain (or the third six voids it).
+            return state.copy(
+                turn = state.turn.copy(
+                    phase = TurnPhase.AWAITING_ROLL,
+                    message = "Six! Roll again before using any value.",
+                ),
+            )
+        }
         val actions = legalActions(state)
         if (state.turn.tokens.isNotEmpty()) {
             if (actions.isNotEmpty()) {

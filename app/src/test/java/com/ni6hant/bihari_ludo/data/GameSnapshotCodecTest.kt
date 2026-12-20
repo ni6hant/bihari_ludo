@@ -8,6 +8,7 @@ import com.bihariludo.engine.HiddenRole
 import com.bihariludo.engine.HiddenRoleEntry
 import com.bihariludo.engine.LegalActionKind
 import com.bihariludo.engine.NewGameConfig
+import com.bihariludo.engine.PieceKey
 import com.bihariludo.engine.PlayerColor
 import com.bihariludo.engine.PlayerConfig
 import com.bihariludo.engine.RuleSettings
@@ -105,31 +106,34 @@ class GameSnapshotCodecTest {
             ),
         ) as Transition.Applied).state
 
-        // Two gottis sharing the spawn star are singles, never a stack, so
-        // build the double on a plain square at progress 9, let turns pass
-        // through Green's opening attempts, then end inside a six streak so
-        // a rollback baseline is present alongside the stack.
+        // Start a six chain (captures a rollback baseline), then place a valid
+        // double on a plain ring square directly, so the snapshot has a
+        // baseline, a stack, pending tokens and the hidden assignment.
         state = rollApplied(state, 6)
-        state = applyFirst(state) { it.kind == LegalActionKind.ENTER_BASE }
-        state = rollApplied(state, 6)
-        state = applyFirst(state) {
-            it.kind == LegalActionKind.MOVE && it.targetPieceKeys.any { key -> key.pieceIndex == 0 }
-        }
-        state = rollApplied(state, 3)
-        state = applyFirst(state) { it.kind == LegalActionKind.MOVE }
-        repeat(3) { state = rollApplied(state, 1) }
-        state = rollApplied(state, 6)
-        state = applyFirst(state) { it.kind == LegalActionKind.ENTER_BASE }
-        state = rollApplied(state, 6)
-        state = applyFirst(state) {
-            it.kind == LegalActionKind.MOVE && it.targetPieceKeys.any { key -> key.pieceIndex == 1 }
-        }
-        state = rollApplied(state, 3)
-        state = applyFirst(state) {
-            it.kind == LegalActionKind.MOVE && it.targetPieceKeys.any { key -> key.pieceIndex == 1 }
-        }
-        repeat(3) { state = rollApplied(state, 1) }
-        state = rollApplied(state, 6)
+        val cell = com.bihariludo.engine.BoardTopology.ringIndexFor(PlayerColor.RED, 10)!!
+        state = state.copy(
+            players = state.players.map { player ->
+                if (player.id != 0) player else player.copy(
+                    pieces = player.pieces.map { piece ->
+                        if (piece.index in 0..1) {
+                            piece.copy(
+                                status = com.bihariludo.engine.PieceStatus.TRACK,
+                                progress = 10,
+                                stackId = 1,
+                            )
+                        } else piece
+                    },
+                )
+            },
+            stacks = listOf(
+                com.bihariludo.engine.StackState(
+                    id = 1,
+                    ownerId = 0,
+                    cell = cell,
+                    pieceKeys = listOf(PieceKey(0, 0), PieceKey(0, 1)),
+                ),
+            ),
+        )
         return state
     }
 

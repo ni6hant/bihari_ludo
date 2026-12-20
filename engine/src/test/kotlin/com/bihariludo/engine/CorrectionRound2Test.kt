@@ -19,21 +19,22 @@ class CorrectionRound2Test {
             Placement(0, 1, 10),
         )
         state = state.roll(6)
+        state = state.roll(2)
         state = state.apply(
             state.actions().single {
-                it.kind == LegalActionKind.MOVE && it.targetPieceKeys.contains(PieceKey(0, 0))
+                it.face == 6 && it.kind == LegalActionKind.MOVE &&
+                    it.targetPieceKeys.contains(PieceKey(0, 0))
             },
         )
         assertEquals(PieceStatus.HOME, state.playerPiece(0, 0).status)
         assertEquals(0, state.activePlayerId)
-        // Six-continue is available now; Home-ee is queued behind it.
-        assertEquals(1, state.turn.extraRollsAvailable)
+        // Home-ee is queued while the rolled 2 can still be used.
         assertEquals(1, state.turn.pendingBonuses.size)
 
-        state = state.roll(2)
         state = state.apply(
             state.actions().single {
-                it.kind == LegalActionKind.MOVE && it.targetPieceKeys.contains(PieceKey(0, 1))
+                it.face == 2 && it.kind == LegalActionKind.MOVE &&
+                    it.targetPieceKeys.contains(PieceKey(0, 1))
             },
         )
         assertEquals(12, state.playerPiece(0, 1).progress)
@@ -185,12 +186,12 @@ class CorrectionRound2Test {
             Placement(1, 2, greenProgress),
         )
         triple = triple.roll(6)
-        triple = triple.apply(triple.actions().single { it.kind == LegalActionKind.MOVE })
+        triple = triple.roll(1) // six chain ends before allocation
+        triple = triple.apply(
+            triple.actions().single { it.kind == LegalActionKind.MOVE && it.face == 6 },
+        )
         assertTrue(triple.player(1).pieces.take(3).all { it.status == PieceStatus.BASE })
-        // The six-continue roll is spent first; the single Cut-tee waits behind it.
-        assertEquals(1, triple.turn.pendingBonuses.size)
-        assertEquals(1, triple.turn.extraRollsAvailable)
-        triple = triple.roll(2) // unusable from base, so the queued bonus then starts
+        // The leftover 1 is unusable, so the single Cut-tee starts.
         assertTrue(triple.turn.pendingBonuses.isEmpty())
         assertEquals(1, triple.turn.extraRollsAvailable)
         assertTrue(triple.turn.message.contains("Cut-tee"))

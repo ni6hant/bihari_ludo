@@ -129,6 +129,7 @@ Maintain a table or machine-readable checklist mapping FR/NFR/SEC IDs to impleme
 | 12 Direction arrows + release | Complete | Per-colour diagonal ring-turn and curved home-lane arrows; signed APK/AAB at versionCode 6 / 1.5.0 |
 | 13 App identity + Play Store package | Complete | App id `com.ni6hant.bihari_ludo` (v1.6.0); `playstore/` listing assets, privacy policy, screenshots and publishing checklist; first store AAB/APK at versionCode 8 / 1.7.0 |
 | 14 Use-every-roll + allocation/UX round | Complete | Use-every-roll option, roll-then-allocate sequences, kills/deaths badges, underlined values, home lock, stack break in the home lane, home-drop crash fix; signed APK/AAB at versionCode 9 / 1.8.0 |
+| 15 Six-lock + home geometry round | Complete | Six chains must be rolled out before allocation; five-box home lane with home at the centre marker; V4 snapshots; signed APK/AAB at versionCode 10 / 1.9.0 |
 
 Latest verification commands:
 
@@ -138,4 +139,4 @@ Latest verification commands:
 .\gradlew.bat --offline :app:assembleRelease :app:bundleRelease
 ```
 
-Latest recorded result: **132 tests, 0 failures** (69 engine, 51 app JVM, 12 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).
+Latest recorded result: **133 tests, 0 failures** (70 engine, 51 app JVM, 12 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).

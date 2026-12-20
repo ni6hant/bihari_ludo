@@ -11,8 +11,10 @@ class MovementAndStackTest {
     fun sixBringsPieceOutOfBase() {
         var state = newTestState().startTurn(0)
         state = state.roll(6)
-        val enter = state.actions().first { it.kind == LegalActionKind.ENTER_BASE }
-        state = state.apply(enter)
+        // A six must be rolled out first; allocation is locked.
+        assertTrue(state.actions().isEmpty())
+        state = state.roll(1)
+        state = state.apply(state.actions().first { it.kind == LegalActionKind.ENTER_BASE })
         val piece = state.playerPiece(0, 0)
         assertEquals(PieceStatus.TRACK, piece.status)
         assertEquals(0, piece.progress)
@@ -30,10 +32,10 @@ class MovementAndStackTest {
     fun sixUsedForEntryDoesNotAlsoAdvanceSix() {
         var state = newTestState().startTurn(0)
         state = state.roll(6)
+        state = state.roll(1)
         state = state.apply(state.actions().first { it.kind == LegalActionKind.ENTER_BASE })
         assertEquals(0, state.playerPiece(0, 0).progress)
 
-        state = state.roll(1)
         val move = state.actions().first {
             it.kind == LegalActionKind.MOVE && it.targetPieceKeys.contains(PieceKey(0, 0))
         }
@@ -45,16 +47,15 @@ class MovementAndStackTest {
     fun secondSixCanBringAnotherGottiOutInsteadOfMovingTheFirst() {
         var state = newTestState().startTurn(0)
         state = state.roll(6)
-        state = state.apply(state.actions().first { it.kind == LegalActionKind.ENTER_BASE })
         state = state.roll(6)
+        state = state.roll(1)
+        assertEquals(listOf(6, 6, 1), state.turn.tokens.map { it.face })
 
         assertTrue(state.actions().any { it.kind == LegalActionKind.ENTER_BASE })
-        assertTrue(
-            state.actions().any {
-                it.kind == LegalActionKind.MOVE && it.targetPieceKeys.contains(PieceKey(0, 0))
-            },
-        )
         state = state.apply(state.actions().first { it.kind == LegalActionKind.ENTER_BASE })
+        state = state.apply(state.actions().first { it.kind == LegalActionKind.ENTER_BASE })
+        assertEquals(PieceStatus.TRACK, state.playerPiece(0, 0).status)
+        assertEquals(0, state.playerPiece(0, 0).progress)
         assertEquals(PieceStatus.TRACK, state.playerPiece(0, 1).status)
         assertEquals(0, state.playerPiece(0, 1).progress)
     }

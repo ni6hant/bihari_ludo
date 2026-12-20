@@ -253,6 +253,10 @@ class GameScreenTest {
         ),
     ) as Transition.Applied).state
 
-    private fun stateWithSix(): GameState =
-        (engine.roll(initialState(), 6) as Transition.Applied).state
+    private fun stateWithSix(): GameState {
+        // A six must be rolled out before allocation, so finish the chain
+        // with a non-six before using it.
+        val rolled = (engine.roll(initialState(), 6) as Transition.Applied).state
+        return (engine.roll(rolled, 1) as Transition.Applied).state
+    }
 }

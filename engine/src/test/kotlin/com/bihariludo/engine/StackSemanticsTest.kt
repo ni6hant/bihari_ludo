@@ -70,7 +70,8 @@ class StackSemanticsTest {
             Placement(0, 2, 10),
         )
         state = state.roll(6)
-        val move = state.actions().single { it.kind == LegalActionKind.MOVE }
+        state = state.roll(1) // six chain must end before allocating
+        val move = state.actions().single { it.kind == LegalActionKind.MOVE && it.face == 6 }
         assertEquals(12, move.toProgress) // 6 / 3 = 2 squares
         state = state.apply(move)
         assertTrue(state.player(0).pieces.take(3).all { it.progress == 12 })
@@ -114,10 +115,10 @@ class StackSemanticsTest {
     fun stackBreaksEverywhereInTheHomeLane() {
         // The home lane's five squares are all stack-free, entry square included.
         var entry = newTestState().startTurn(0).withPieces(
-            Placement(0, 0, 48),
-            Placement(0, 1, 48),
+            Placement(0, 0, 49),
+            Placement(0, 1, 49),
         )
-        entry = entry.roll(6) // double moves 3 -> 51
+        entry = entry.roll(4) // double moves 2 -> 51
         entry = entry.apply(entry.actions().single { it.kind == LegalActionKind.MOVE })
         assertTrue(entry.player(0).pieces.take(2).all { it.progress == 51 })
         assertTrue(entry.player(0).pieces.take(2).all { it.status == PieceStatus.HOME_PATH })
@@ -211,6 +212,7 @@ class StackSemanticsTest {
     fun sixCanMoveAnExistingGottiInsteadOfBringingOneOut() {
         var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 10))
         state = state.roll(6)
+        state = state.roll(1) // chain ends; every value is now assignable
         assertEquals(0, state.activePlayerId)
         assertEquals(TurnPhase.AWAITING_ALLOCATION, state.turn.phase)
         assertTrue(state.actions().any { it.kind == LegalActionKind.ENTER_BASE })
@@ -221,7 +223,8 @@ class StackSemanticsTest {
         )
         state = state.apply(
             state.actions().single {
-                it.kind == LegalActionKind.MOVE && it.targetPieceKeys.contains(PieceKey(0, 0))
+                it.face == 6 && it.kind == LegalActionKind.MOVE &&
+                    it.targetPieceKeys.contains(PieceKey(0, 0))
             },
         )
         assertEquals(16, state.playerPiece(0, 0).progress)
@@ -229,11 +232,14 @@ class StackSemanticsTest {
     }
 
     @Test
-    fun sixWithGottiInHomeLaneKeepsTurnAndOffersBothChoices() {
+    fun sixRollsOutFirstThenOffersBothChoicesForAHomeLaneGotti() {
         // Regression for "rolled 6 with a piece inside home, choice vanished":
-        // the turn must stay with the roller during allocation.
+        // once the six chain ends, the turn stays with the roller and both the
+        // base entry and the home-lane move are offered.
         var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 50))
         state = state.roll(6)
+        assertEquals(TurnPhase.AWAITING_ROLL, state.turn.phase)
+        state = state.roll(1)
         assertEquals(0, state.activePlayerId)
         assertEquals(TurnPhase.AWAITING_ALLOCATION, state.turn.phase)
         assertTrue(state.actions().any { it.kind == LegalActionKind.ENTER_BASE })
@@ -244,7 +250,8 @@ class StackSemanticsTest {
         )
         state = state.apply(
             state.actions().single {
-                it.kind == LegalActionKind.MOVE && it.targetPieceKeys.contains(PieceKey(0, 0))
+                it.face == 6 && it.kind == LegalActionKind.MOVE &&
+                    it.targetPieceKeys.contains(PieceKey(0, 0))
             },
         )
         assertEquals(PieceStatus.HOME, state.playerPiece(0, 0).status)

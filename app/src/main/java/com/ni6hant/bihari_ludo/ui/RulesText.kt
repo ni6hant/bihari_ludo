@@ -44,6 +44,12 @@ fun RuleSettings.ruleLines(): List<RuleLine> = listOf(
         RuleIcon.PASS,
     ),
     RuleLine(
+        "Six rolls continue",
+        "A rolled 6 cannot be used yet: keep rolling until a non-6 ends the chain (or three sixes void it), then assign every value in any order.",
+        true,
+        RuleIcon.THREE_SIXES,
+    ),
+    RuleLine(
         "Use every roll",
         "ON (default): all earned values must be used on gottis. If one cannot be used, the whole turn is null and void, like three sixes.",
         requireAllValuesUsed,

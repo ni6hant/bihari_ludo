@@ -59,29 +59,27 @@ class TurnVoidAndCountersTest {
     }
 
     @Test
-    fun optionOnForfeitsWhenTheOnlyGottiCannotUseTheValue() {
-        // One gotti at 54 and every other gotti home; a 6 overshoots. With the
-        // option ON the turn is forfeited instead of taking the extra six roll.
-        fun onlyOneGotti(): GameState =
-            newTestState().startTurn(0).withPieces(
-                Placement(0, 0, 54),
-                Placement(0, 1, 56),
-                Placement(0, 2, 56),
-                Placement(0, 3, 56),
-            )
-        val on = onlyOneGotti().roll(6)
+    fun optionOnForfeitsUnusedValueWhileOptionOffDiscardsIt() {
+        fun oneGottiNearHome(state: GameState): GameState = state.startTurn(0).withPieces(
+            Placement(0, 0, 54),
+            Placement(0, 1, 56),
+            Placement(0, 2, 56),
+            Placement(0, 3, 56),
+        )
+        // Roll a 6 (chain open) then a 1: only the 1 is usable from 54.
+        var on = oneGottiNearHome(newTestState())
+        on = on.roll(6)
+        on = on.roll(1)
+        on = on.apply(on.actions().single { it.face == 1 })
         assertEquals(1, on.activePlayerId)
+        assertTrue(on.events.any { it.message.contains("null and void") })
 
-        val offState = newTestState(RuleSettings(requireAllValuesUsed = false)).startTurn(0)
-            .withPieces(
-                Placement(0, 0, 54),
-                Placement(0, 1, 56),
-                Placement(0, 2, 56),
-                Placement(0, 3, 56),
-            )
-        val off = offState.roll(6)
-        assertEquals(0, off.activePlayerId)
-        assertEquals(TurnPhase.AWAITING_ROLL, off.turn.phase)
+        var off = oneGottiNearHome(newTestState(RuleSettings(requireAllValuesUsed = false)))
+        off = off.roll(6)
+        off = off.roll(1)
+        off = off.apply(off.actions().single { it.face == 1 })
+        assertEquals(1, off.activePlayerId)
+        assertTrue(off.events.none { it.message.contains("null and void") })
     }
 
     @Test

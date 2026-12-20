@@ -13,13 +13,14 @@ class ManualAllocationAndDeterminismTest {
         state = state.roll(6)
         assertTrue(state.player(0).pieces.all { it.status == PieceStatus.BASE })
         state = state.roll(6)
-        assertEquals(listOf(6, 6), state.turn.tokens.map { it.face })
         assertTrue(state.player(0).pieces.all { it.status == PieceStatus.BASE })
+        state = state.roll(1) // ends the six chain: all values become allocatable
+        assertEquals(listOf(6, 6, 1), state.turn.tokens.map { it.face })
         assertTrue(state.actions().size >= 2)
 
         val first = state.actions().first()
         state = state.apply(first)
-        assertEquals(1, state.turn.tokens.size)
+        assertEquals(2, state.turn.tokens.size)
         assertEquals(1, state.player(0).pieces.count { it.status == PieceStatus.TRACK })
 
         val rejected = testEngine.applyAction(state, first)
@@ -48,8 +49,8 @@ class ManualAllocationAndDeterminismTest {
     @Test
     fun transitionsAreDeterministic() {
         val initial = newTestState().startTurn(0).withPieces(Placement(0, 0, 0))
-        val a = initial.roll(6)
-        val b = initial.roll(6)
+        val a = initial.roll(3)
+        val b = initial.roll(3)
         assertEquals(a, b)
         val actionA = a.actions().first()
         val actionB = b.actions().first()
