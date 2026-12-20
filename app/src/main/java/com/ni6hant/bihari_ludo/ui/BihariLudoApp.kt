@@ -53,6 +53,10 @@ fun BihariLudoApp(viewModel: GameViewModel = viewModel()) {
                             onHapticsChange = viewModel::setHapticsEnabled,
                             onVolumeChange = viewModel::setVolume,
                             onStart = viewModel::startGame,
+                            onContinue = viewModel::resumeSavedGame,
+                            onDiscardSaved = viewModel::discardSavedGame,
+                            canContinue = state.resumePrompt?.canResume == true,
+                            savedGameMessage = state.resumePrompt?.message,
                         )
                         AppScreen.GAME -> GameScreen(
                             state = state,
@@ -96,16 +100,6 @@ fun BihariLudoApp(viewModel: GameViewModel = viewModel()) {
                             onHapticsChange = viewModel::setHapticsEnabled,
                             onVolumeChange = viewModel::setVolume,
                         )
-                    }
-
-                    if (state.screen == AppScreen.SETUP) {
-                        state.resumePrompt?.let { prompt ->
-                            ResumeDialog(
-                                prompt = prompt,
-                                onResume = viewModel::resumeSavedGame,
-                                onDiscard = viewModel::discardSavedGame,
-                            )
-                        }
                     }
 
                     if (BuildConfig.DEBUG && state.debug.menuOpen) {

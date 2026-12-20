@@ -74,6 +74,10 @@ fun SetupScreen(
     onHapticsChange: (Boolean) -> Unit,
     onVolumeChange: (Float) -> Unit,
     onStart: () -> Unit,
+    onContinue: () -> Unit = {},
+    onDiscardSaved: () -> Unit = {},
+    canContinue: Boolean = false,
+    savedGameMessage: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val setup = state.setup
@@ -87,6 +91,48 @@ fun SetupScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         HeroHeader()
+        // Primary actions stay at the top: no scrolling needed to start or
+        // resume. Every option below stays available for fine-tuning.
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(
+                onClick = onStart,
+                modifier = Modifier.weight(1f).height(54.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                RulePictogram(
+                    RuleIcon.PLAY,
+                    Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("New Game", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            androidx.compose.material3.OutlinedButton(
+                onClick = onContinue,
+                enabled = canContinue,
+                modifier = Modifier.weight(1f).height(54.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Text(
+                    "Continue",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+        if (savedGameMessage != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    savedGameMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                androidx.compose.material3.TextButton(onClick = onDiscardSaved) {
+                    Text("Discard")
+                }
+            }
+        }
         PlayerCountCard(count = setup.playerCount, onChange = onPlayerCountChange)
         PlayersCard(colors = setup.players.map { it.color }, dark = dark)
         RulesCard(settings = setup.settings, onChange = onSettingsChange)
@@ -108,19 +154,6 @@ fun SetupScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
-        }
-        Button(
-            onClick = onStart,
-            modifier = Modifier.fillMaxWidth().height(54.dp),
-            shape = RoundedCornerShape(16.dp),
-        ) {
-            RulePictogram(
-                RuleIcon.PLAY,
-                Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onPrimary,
-            )
-            Spacer(Modifier.width(8.dp))
-            Text("Start local game", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         Text(
             "Offline pass-and-play · 2–4 players · no accounts, ads or network",

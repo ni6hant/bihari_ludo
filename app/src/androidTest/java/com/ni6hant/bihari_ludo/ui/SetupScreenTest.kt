@@ -1,6 +1,7 @@
 package com.ni6hant.bihari_ludo.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +19,51 @@ import org.junit.runner.RunWith
 class SetupScreenTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @Test
+    fun topActionsStartOrContinueWithoutScrolling() {
+        var started = false
+        var continued = false
+        compose.setContent {
+            BihariLudoTheme {
+                SetupScreen(
+                    state = GameUiState(),
+                    onPlayerCountChange = {},
+                    onSettingsChange = {},
+                    onSoundChange = {},
+                    onHapticsChange = {},
+                    onVolumeChange = {},
+                    onStart = { started = true },
+                    onContinue = { continued = true },
+                    canContinue = true,
+                )
+            }
+        }
+        compose.onNodeWithText("New Game").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Continue").assertIsDisplayed().performClick()
+        compose.runOnIdle {
+            assertEquals(true, started)
+            assertEquals(true, continued)
+        }
+    }
+
+    @Test
+    fun continueIsDisabledWithoutASavedGame() {
+        compose.setContent {
+            BihariLudoTheme {
+                SetupScreen(
+                    state = GameUiState(),
+                    onPlayerCountChange = {},
+                    onSettingsChange = {},
+                    onSoundChange = {},
+                    onHapticsChange = {},
+                    onVolumeChange = {},
+                    onStart = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Continue").assertIsNotEnabled()
+    }
 
     @Test
     fun defaultsAreVisibleAndPlayerCountDispatches() {
