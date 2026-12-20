@@ -139,4 +139,4 @@ Latest verification commands:
 .\gradlew.bat --offline :app:assembleRelease :app:bundleRelease
 ```
 
-Latest recorded result: **142 tests, 0 failures** (72 engine, 56 app JVM, 14 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).
+Latest recorded result: **143 tests, 0 failures** (72 engine, 56 app JVM, 15 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).

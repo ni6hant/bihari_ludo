@@ -1,6 +1,10 @@
 package com.ni6hant.bihari_ludo.ui.game
 
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -12,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,10 +29,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -37,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ni6hant.bihari_ludo.ui.FadedLastRoll
+import com.ni6hant.bihari_ludo.ui.RollReminder
 import com.ni6hant.bihari_ludo.ui.BlockedPath
 import com.ni6hant.bihari_ludo.ui.BoardCelebration
 import com.ni6hant.bihari_ludo.ui.CelebrationType
@@ -79,6 +87,7 @@ fun LudoBoard(
     returningGottis: List<ReturningGotti> = emptyList(),
     threeSixesNotice: ThreeSixesNotice? = null,
     fadedLastRoll: FadedLastRoll? = null,
+    rollReminder: RollReminder? = null,
     onValueDropped: (tokenId: Int, pieceKey: PieceKey) -> Unit = { _, _ -> },
     baseConsole: @Composable (PlayerColor, Modifier, (Int, Offset) -> Unit, (Int?) -> Unit) -> Unit = { _, _, _, _ -> },
 ) {
@@ -185,11 +194,19 @@ fun LudoBoard(
                                 }
                             },
                     ) {
-                        PieceToken(
-                            token = token,
-                            active = token.isGhost || token.owner == state.activePlayer.color,
-                            onClick = { onPieceTapped(token.primary) },
-                        )
+                        if (rollReminder != null && rollReminder.pieceKey in token.keys) {
+                            RemindedPiece(
+                                token = token,
+                                active = token.isGhost || token.owner == state.activePlayer.color,
+                                onClick = { onPieceTapped(token.primary) },
+                            )
+                        } else {
+                            PieceToken(
+                                token = token,
+                                active = token.isGhost || token.owner == state.activePlayer.color,
+                                onClick = { onPieceTapped(token.primary) },
+                            )
+                        }
                     }
                 }
             }
@@ -447,13 +464,55 @@ private fun CelebrationArt(event: BoardCelebration, dark: Boolean) {
     }
 }
 
-private fun offsetFraction(index: Int, count: Int): Pair<Float, Float> = when (count) {
-    1 -> 0f to 0f
+private fun offsetFraction(index: Int, count: Int): Pair<Float, Float> = when (count) {    1 -> 0f to 0f
     2 -> if (index == 0) -0.17f to -0.17f else 0.17f to 0.17f
     3 -> listOf(0f to -0.18f, -0.18f to 0.15f, 0.18f to 0.15f)[index]
     4 -> listOf(-0.17f to -0.17f, 0.17f to -0.17f, -0.17f to 0.17f, 0.17f to 0.17f)[index]
     else -> {
         val angle = (2 * PI * index / count).toFloat()
         (cos(angle) * 0.18f) to (sin(angle) * 0.18f)
+    }
+}
+
+/**
+ * The gotti the player tried to use while a six chain is open: it wiggles and
+ * carries a pulsing roll icon until they roll again.
+ */
+@Composable
+private fun RemindedPiece(token: BoardToken, active: Boolean, onClick: () -> Unit) {
+    val transition = rememberInfiniteTransition(label = "roll-reminder")
+    val angle by transition.animateFloat(
+        initialValue = -14f,
+        targetValue = 14f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 110), repeatMode = RepeatMode.Reverse),
+        label = "roll-reminder-wiggle",
+    )
+    val pulse by transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 420), repeatMode = RepeatMode.Reverse),
+        label = "roll-reminder-pulse",
+    )
+    Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = angle }) {
+        PieceToken(token = token, active = active, onClick = onClick)
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 7.dp, y = (-9).dp)
+                .alpha(pulse)
+                .size(15.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFF3E9D6))
+                .border(1.dp, Color(0xFF2A211B), CircleShape)
+                .semantics { contentDescription = "Roll again before moving" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "\u21BB",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Black,
+                color = Color(0xFF2A211B),
+            )
+        }
     }
 }

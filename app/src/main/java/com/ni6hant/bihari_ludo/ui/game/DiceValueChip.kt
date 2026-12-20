@@ -60,6 +60,9 @@ internal fun DiceValueChip(
     onDraggingChanged: (Int?) -> Unit = {},
 ) {
     val hasAction = state.legalActions.any { it.tokenId == token.id }
+    // While a six chain is open nothing is legal, but the chip stays draggable
+    // so a drop on a gotti can explain that another roll is required.
+    val chainOpen = (state.game?.turn?.consecutiveSixes ?: 0) > 0
     val needsDecision = hasAction && state.legalActions.size > 1
     val blink = rememberInfiniteTransition(label = "value-blink").animateFloat(
         initialValue = 0.45f,
@@ -99,8 +102,8 @@ internal fun DiceValueChip(
                 contentDescription = "Dice value ${token.face}" +
                     if (hasAction) ", drag onto a gotti to use it" else ", no legal move"
             }
-            .pointerInput(token.id, hasAction) {
-                if (!hasAction) return@pointerInput
+            .pointerInput(token.id, hasAction, chainOpen) {
+                if (!hasAction && !chainOpen) return@pointerInput
                 detectDragGestures(
                     onDragStart = {
                         dragging = true

@@ -71,12 +71,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var returnJob: Job? = null
     private var threeSixesJob: Job? = null
     private var fadedJob: Job? = null
+    private var reminderJob: Job? = null
     private var autoRunJob: Job? = null
     private var nextCelebrationId = 1L
     private var nextBlockedId = 1L
     private var nextReturnId = 1L
     private var nextNoticeId = 1L
     private var nextFadedId = 1L
+    private var nextReminderId = 1L
 
     init {
         preferences = preferenceStore.load()
@@ -245,6 +247,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val state = currentGame ?: return
         if (_uiState.value.moveTrail != null) return
         val piece = state.players.flatMap { it.pieces }.firstOrNull { it.key == pieceKey } ?: return
+        if (state.turn.consecutiveSixes > 0) {
+            // A six is still open: nothing may move until the player rolls again.
+            showRollReminder(pieceKey)
+            setHint("Six! Roll again before using any value.")
+            return
+        }
         val action = _uiState.value.legalActions.firstOrNull {
             it.tokenId == tokenId && it.matches(piece)
         }
@@ -270,6 +278,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val state = currentGame ?: return
         if (_uiState.value.moveTrail != null) return
         val piece = state.players.flatMap { it.pieces }.firstOrNull { it.key == pieceKey } ?: return
+        if (state.turn.consecutiveSixes > 0) {
+            showRollReminder(pieceKey)
+            setHint("Six! Roll again before using any value.")
+            return
+        }
         val actions = _uiState.value.legalActions
         // With a single value in hand there is nothing to choose between, so
         // tapping a gotti that can use it always moves it.
@@ -428,6 +441,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         fadedJob = null
         if (_uiState.value.fadedLastRoll != null) {
             _uiState.update { it.copy(fadedLastRoll = null) }
+        }
+    }
+
+    /** Wiggles the gotti the player tried to use while a six is still open. */
+    private fun showRollReminder(pieceKey: PieceKey) {
+        val state = currentGame ?: return
+        val piece = state.players.flatMap { it.pieces }.firstOrNull { it.key == pieceKey } ?: return
+        reminderJob?.cancel()
+        val reminder = RollReminder(
+            id = nextReminderId++,
+            pieceKey = pieceKey,
+            playerColor = state.player(piece.ownerId).color,
+        )
+        _uiState.update { it.copy(rollReminder = reminder) }
+        reminderJob = viewModelScope.launch {
+            delay(1_600)
+            if (_uiState.value.rollReminder?.id == reminder.id) {
+                _uiState.update { it.copy(rollReminder = null) }
+            }
         }
     }
 

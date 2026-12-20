@@ -204,6 +204,7 @@ fun GameScreen(
                 returningGottis = state.returningGottis,
                 threeSixesNotice = state.threeSixesNotice,
                 fadedLastRoll = state.fadedLastRoll,
+                rollReminder = state.rollReminder,
                 onValueDropped = onValueDropped,
                 baseConsole = { color, consoleModifier, onValueDragEnd, onTokenDragChanged ->
                     BaseDiceConsole(

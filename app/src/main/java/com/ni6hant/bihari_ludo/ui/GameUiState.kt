@@ -96,6 +96,16 @@ data class FadedLastRoll(
     val face: Int,
 )
 
+/**
+ * Shown on a gotti the player tried to use while a six chain is still open:
+ * the gotti wiggles with a pulsing roll icon until they roll again.
+ */
+data class RollReminder(
+    val id: Long,
+    val pieceKey: PieceKey,
+    val playerColor: PlayerColor,
+)
+
 /** Red line/cross drawn over a path that cannot be taken, with the reason. */
 data class BlockedPath(
     val id: Long,
@@ -157,6 +167,7 @@ data class GameUiState(
     val returningGottis: List<ReturningGotti> = emptyList(),
     val threeSixesNotice: ThreeSixesNotice? = null,
     val fadedLastRoll: FadedLastRoll? = null,
+    val rollReminder: RollReminder? = null,
 )
 
 val DiceProfile.shortLabel: String

@@ -50,6 +50,8 @@ internal data class BoardToken(
     val isGhost: Boolean = false,
     /** 0 none, 1 active player's piece while assigning, 2 legal for some value, 3 legal for the dragged value. */
     val highlightLevel: Int = 0,
+    /** Tappable only to show the "roll again" reminder while a six chain is open. */
+    val reminderTarget: Boolean = false,
 )
 
 /**
@@ -92,7 +94,7 @@ internal fun PieceToken(token: BoardToken, active: Boolean, onClick: () -> Unit)
             .background(color)
             .border(borderWidth, borderColor, CircleShape)
             .testTag("piece_token_${token.primary.playerId}_${token.primary.pieceIndex}")
-            .clickable(enabled = token.actionable, onClick = onClick)
+            .clickable(enabled = token.actionable || token.reminderTarget, onClick = onClick)
             .semantics {
                 contentDescription = buildString {
                     append(token.owner.displayName())
@@ -150,6 +152,7 @@ internal fun boardTokens(
     val frozen = state.turn.frozenPieceKeys
     val hiddenKeys = (moveTrail?.pieceKeys ?: emptySet()) + returningKeys
     val assigning = state.turn.tokens.isNotEmpty()
+    val chainOpen = state.turn.consecutiveSixes > 0
     fun highlightLevel(
         ownerId: Int,
         keys: Set<PieceKey>,
@@ -222,6 +225,7 @@ internal fun boardTokens(
                         },
                         isBase = true,
                         inHomeLane = false,
+                        reminderTarget = chainOpen && player.id == state.activePlayerId,
                         highlightLevel = highlightLevel(
                             player.id,
                             setOf(piece.key),
@@ -245,6 +249,7 @@ internal fun boardTokens(
                         actionable = actions.any { it.kind == LegalActionKind.MOVE && piece.key in it.targetPieceKeys },
                         isBase = false,
                         inHomeLane = false,
+                        reminderTarget = chainOpen && player.id == state.activePlayerId,
                         highlightLevel = highlightLevel(
                             player.id,
                             setOf(piece.key),
@@ -267,6 +272,7 @@ internal fun boardTokens(
                         actionable = actions.any { it.kind == LegalActionKind.MOVE && piece.key in it.targetPieceKeys },
                         isBase = false,
                         inHomeLane = true,
+                        reminderTarget = chainOpen && player.id == state.activePlayerId,
                         highlightLevel = highlightLevel(
                             player.id,
                             setOf(piece.key),

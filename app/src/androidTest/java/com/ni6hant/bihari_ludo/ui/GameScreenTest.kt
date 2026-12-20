@@ -191,6 +191,20 @@ class GameScreenTest {
     }
 
     @Test
+    fun tryingToMoveDuringASixChainShowsTheRollReminder() {
+        showGame(
+            state = initialState(),
+            canRoll = true,
+            rollReminder = com.ni6hant.bihari_ludo.ui.RollReminder(
+                id = 1,
+                pieceKey = PieceKey(0, 0),
+                playerColor = PlayerColor.RED,
+            ),
+        )
+        compose.onNodeWithContentDescription("Roll again before moving").assertExists()
+    }
+
+    @Test
     fun fadedLastRollShowsInTheRollersBase() {
         showGame(
             state = initialState(),
@@ -233,6 +247,7 @@ class GameScreenTest {
         returningGottis: List<com.ni6hant.bihari_ludo.ui.ReturningGotti> = emptyList(),
         threeSixesNotice: com.ni6hant.bihari_ludo.ui.ThreeSixesNotice? = null,
         fadedLastRoll: com.ni6hant.bihari_ludo.ui.FadedLastRoll? = null,
+        rollReminder: com.ni6hant.bihari_ludo.ui.RollReminder? = null,
         onRoll: (GestureFeatures) -> Unit = {},
         onValueDropped: (Int, PieceKey) -> Unit = { _, _ -> },
         onPieceTapped: (PieceKey) -> Unit = {},
@@ -250,6 +265,7 @@ class GameScreenTest {
                         returningGottis = returningGottis,
                         threeSixesNotice = threeSixesNotice,
                         fadedLastRoll = fadedLastRoll,
+                        rollReminder = rollReminder,
                         canRoll = canRoll,
                         soundEnabled = false,
                         hapticsEnabled = false,
