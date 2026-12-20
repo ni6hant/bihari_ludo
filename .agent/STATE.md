@@ -4,8 +4,8 @@
 - Phase: Milestones 0–8 complete plus post-review UX/rule refinements; Milestone 9 documentation refresh and local checkpoint.
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
-- Latest signed release: versionCode 4, versionName 1.3.0; APK and AAB produced and signature-verified.
-- Latest tests: engine 60/60, app JVM 44/44, connected Android UI 12/12. Total 116 tests, 0 failures.
+- Latest signed release: versionCode 5, versionName 1.4.0; APK and AAB produced and signature-verified.
+- Latest tests: engine 60/60, app JVM 47/47, connected Android UI 12/12. Total 119 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
@@ -41,6 +41,7 @@
   - Release signing configured from local `keystore.properties`; signed APK and AAB generated for versionCode 2 / versionName 1.1.0. Version identity is centralised in `gradle.properties` and documented in README.
   - 2026 Play Store correction round (versionCode 3 / 1.2.0): slight tap sound per gotti step; per-square chevrons removed, four coloured home-entry arrows at the arm tips only; settled die face held ~2s; earned values shown large (up to three across) and spent by dragging the exact chip onto a gotti in any order (select-then-tap removed — its first-matching-token preselection caused the reported Yellow 6-6-4 backward move; regression test spends the 4 first); stacks move face ÷ rank with divisibility preserved, never form on spawn/Pakki stars, break automatically on stars and in the final five coloured home squares (progress 51 may hold a stack, `StackState.cell = -1`); opposing higher stacks block passing with exact-landing coexistence/capture and resuming block after they move, same-colour pass-over and rank-raising merges; a 6 optionally enters base or moves an out gotti (turn never silently leaves allocation — regression tests cover a gotti in the home lane); cut-tee eliminations return to the eliminated gotti's own base square and show a centre slash animation + knife sound, home arrivals a centre ring/check + chime; blocked attempts draw a red path line + cross with the reason (`BlockedPathDetector`).
   - 2026 second correction round (versionCode 4 / 1.3.0): value previews show numbers only (no pips); die pickup area enlarged to 56dp around a 40dp die; assignment highlighting (all active pieces soft, legal pieces strong, dragged value's targets strongest); padded drop zones, largest for home-lane gottis; home gottis cluster inside a smaller rectangle in their triangle; eliminated gottis slide back to base over ~0.5s with a descending slide sound; three-sixes notice for ~1s in the player's square with a fail buzz; opening three-roll tries only until the first gotti ever leaves the yard (never restored after elimination); exact home entry (a 6 cannot overshoot; leftover values stay spendable); Home-ee kept behind the six-continue roll (regression: home with 6 then roll 2 no longer loses the bonus roll); exactly one Cut-tee per capture regardless of stack ranks; flying die clamped inside the screen.
+  - 2026 third correction round (versionCode 5 / 1.4.0): value previews render as ivory chips with a dark number (a themed dark background had made them look blank); auto-apply removed and re-rolls refused while an earned value is usable (`GameUiProjector.canRoll` requires `AWAITING_ROLL`); yard gotti slots moved inside each base's inner rounded square and every slot of an in-play colour is always tinted with that colour.
 
 ## Current task
 - No active feature task; the app is feature-complete and the local checkpoint is current.

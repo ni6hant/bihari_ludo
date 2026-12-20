@@ -79,10 +79,12 @@ internal fun DrawScope.drawBoard(
         }
         BoardTopology.baseSlots(color).forEach { slot ->
             val center = Offset((slot.col + 0.5f) * cell, (slot.row + 0.5f) * cell)
-            drawCircle(Color.White.copy(alpha = if (current) 0.95f else 0.65f), radius = cell * 0.34f, center = center)
+            drawCircle(Color.White.copy(alpha = if (current) 0.95f else 0.75f), radius = cell * 0.34f, center = center)
+            // Every slot of a colour in play carries that colour, occupied or
+            // not, so no slot ever looks uncoloured.
             drawCircle(
-                color = if (inGame) ludo.copy(alpha = if (current) 1f else 0.55f) else outline.copy(alpha = 0.4f),
-                radius = cell * 0.25f,
+                color = if (inGame) ludo.copy(alpha = if (current) 1f else 0.85f) else outline.copy(alpha = 0.4f),
+                radius = cell * 0.26f,
                 center = center,
             )
         }

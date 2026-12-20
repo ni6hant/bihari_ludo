@@ -86,7 +86,9 @@ internal fun DiceValueChip(
             .alpha(if (needsDecision) blink.value else if (hasAction) 1f else 0.55f)
             .shadow(if (dragging) 8.dp else 1.dp, shape)
             .clip(shape)
-            .background(if (hasAction) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant)
+            // Always an ivory die face, never the dark app surface: the value
+            // number is dark, so a themed dark background made it invisible.
+            .background(if (hasAction) Color(0xFFF3E9D6) else MaterialTheme.colorScheme.surfaceVariant)
             .border(
                 width = 2.dp,
                 color = if (hasAction) accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),

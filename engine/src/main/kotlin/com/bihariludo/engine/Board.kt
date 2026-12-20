@@ -112,14 +112,18 @@ object BoardTopology {
         PlayerColor.GREEN -> (1..6).map { BoardCell(7, it) }
     }
 
-    /** Four yard slots used to show pieces that are still in the base. */
+    /**
+     * Four yard slots used to show pieces that are still in the base. They sit
+     * one cell inside the base's inner rounded square (rather than on the
+     * outer edge), so gottis wait inside the yard's inner rectangle.
+     */
     fun baseSlots(color: PlayerColor): List<BoardCell> {
         val origin = baseOrigin(color)
         return listOf(
-            BoardCell(origin.row, origin.col),
-            BoardCell(origin.row, origin.col + 5),
-            BoardCell(origin.row + 5, origin.col),
-            BoardCell(origin.row + 5, origin.col + 5),
+            BoardCell(origin.row + 1, origin.col + 1),
+            BoardCell(origin.row + 1, origin.col + 4),
+            BoardCell(origin.row + 4, origin.col + 1),
+            BoardCell(origin.row + 4, origin.col + 4),
         )
     }
 

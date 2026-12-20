@@ -63,7 +63,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var preferences = UserPreferences()
     private var currentGame: GameState? = null
     private var savedGame: GameState? = null
-    private var autoJob: Job? = null
     private var destroyedJob: Job? = null
     private var moveAnimationJob: Job? = null
     private var celebrationJob: Job? = null
@@ -185,7 +184,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun rollDice(features: GestureFeatures) {
         val state = currentGame ?: return
         if (_uiState.value.moveTrail != null) return
-        cancelAutoApply()
         if (!projector.canRoll(state)) {
             setHint("Wait for the current value to be used.")
             return
@@ -246,7 +244,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             else setHint("That value is no longer available.")
             return
         }
-        cancelAutoApply()
         clearBlocked()
         applyActionInternal(action)
     }
@@ -266,7 +263,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val matching = _uiState.value.legalActions.filter { it.matches(piece) }
         when {
             matching.size == 1 -> {
-                cancelAutoApply()
                 clearBlocked()
                 applyActionInternal(matching.single())
             }
@@ -403,7 +399,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun leaveGame() {
         val state = currentGame ?: return
-        cancelAutoApply()
         moveAnimationJob?.cancel()
         moveAnimationJob = null
         if (_uiState.value.debug.active) {
@@ -440,7 +435,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun newGameFromSummary() {
-        cancelAutoApply()
         currentGame = null
         _uiState.update {
             it.copy(
@@ -493,7 +487,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             return
         }
-        cancelAutoApply()
         val forced = _uiState.value.debug.forcedFace
         val actual = forced ?: diceOutcomeProvider.roll(
             DiceRollRequest(
@@ -596,7 +589,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun applyDebugMutation(mutation: DebugGameSession.Mutation) {
-        cancelAutoApply()
         applyDebugState(mutation.state, mutation.message)
     }
 
@@ -617,7 +609,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     state.turn.tokens.any { token -> token.id == tokenId }
                 },
                 canRoll = projector.canRoll(state),
-                autoApplyPending = false,
                 summary = summary,
                 diceHint = null,
                 moveTrail = null,
@@ -674,7 +665,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 legalActions = projection.legalActions,
                 selectedTokenId = null,
                 canRoll = projection.canRoll,
-                autoApplyPending = false,
                 diceHint = null,
                 summary = projection.summary,
                 debug = DebugUiState(),
@@ -685,7 +675,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 threeSixesNotice = null,
             )
         }
-        if (state.phase == GamePhase.PLAYING) maybeAutoApply(state, projection.legalActions)
     }
 
     private fun updateGame(state: GameState) {
@@ -707,13 +696,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         projection.legalActions.any { action -> action.tokenId == tokenId }
                 },
                 canRoll = projection.canRoll,
-                autoApplyPending = false,
                 summary = projection.summary,
                 diceHint = bonusHint,
                 blockedPath = null,
             )
         }
-        if (state.phase == GamePhase.PLAYING) maybeAutoApply(state, projection.legalActions)
     }
 
     private fun applyActionInternal(action: LegalAction) {
@@ -739,7 +726,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 moveTrail = trail,
                 canRoll = false,
-                autoApplyPending = false,
                 selectedTokenId = null,
             )
         }
@@ -767,33 +753,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showReturning(state, transition.state)
                 updateGame(transition.state)
             }
-        }
-    }
-
-    private fun maybeAutoApply(state: GameState, actions: List<LegalAction>) {
-        if (_uiState.value.debug.active) return
-        if (_uiState.value.moveTrail != null) return
-        if (actions.size != 1) return
-        if (state.phase != GamePhase.PLAYING) return
-        if (state.turn.tokens.isEmpty()) return
-        val action = actions.single()
-        autoJob?.cancel()
-        _uiState.update { it.copy(autoApplyPending = true) }
-        autoJob = viewModelScope.launch {
-            delay(600)
-            autoJob = null
-            val latest = currentGame ?: return@launch
-            if (engine.legalActions(latest).contains(action)) {
-                applyActionInternal(action)
-            }
-        }
-    }
-
-    private fun cancelAutoApply() {
-        autoJob?.cancel()
-        autoJob = null
-        if (_uiState.value.autoApplyPending) {
-            _uiState.update { it.copy(autoApplyPending = false) }
         }
     }
 
@@ -830,7 +789,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
-        autoJob?.cancel()
         destroyedJob?.cancel()
         moveAnimationJob?.cancel()
         celebrationJob?.cancel()

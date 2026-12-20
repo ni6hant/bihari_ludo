@@ -123,7 +123,6 @@ data class GameUiState(
     val legalActions: List<LegalAction> = emptyList(),
     val selectedTokenId: Int? = null,
     val canRoll: Boolean = false,
-    val autoApplyPending: Boolean = false,
     val diceHint: String? = null,
     val soundEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,

@@ -84,9 +84,9 @@ When the option is enabled, three sixes in a row within the same player's consec
 
 ### FR-009 — Chained dice values and manual allocation
 **Priority:** Must. **Source:** Confirmed.
-When multiple dice values are earned in one turn, the app shall present the values as individually selectable/movable tokens and require the player to assign them to eligible pieces in the chosen order. The app shall not automatically apply the sequence merely because a conventional order exists. If there is exactly one legal allocation/action, the app may auto-apply it with a clear animation.
+When multiple dice values are earned in one turn, the app shall present the values as individually selectable/movable tokens and require the player to assign them to eligible pieces in the chosen order. The app shall not automatically apply the sequence merely because a conventional order exists, and shall never auto-apply a single legal allocation either: the player must always drag or tap a value onto a gotti.
 **Open decision:** Source text says “two sixes and another number except 5” but its example is 6-5-6. Provisional interpretation: all values earned in the current sequence, including 5, are separate resources and may be assigned in any legal order; the example 6-5-6 is authoritative over the ambiguous “except 5” phrase. Confirm with product owner.
-**Acceptance:** With multiple legal allocations, no value is applied until selected/assigned; player can assign values to different eligible pieces; the example sequence can be manually allocated; a single legal action auto-applies with animation; illegal or duplicate assignment is prevented.
+**Acceptance:** With multiple legal allocations, no value is applied until selected/assigned; player can assign values to different eligible pieces; the example sequence can be manually allocated; even a single legal action waits for the player's drag/tap; no new roll is accepted while an earned value is still usable; illegal or duplicate assignment is prevented.
 
 ### FR-010 — Home-ee bonus run
 **Priority:** Must when enabled.
@@ -231,6 +231,10 @@ The Android implementation was completed and then refined from product-owner rev
   - The 6-continue roll and the Home-ee bonus are both kept: bringing a gotti home with a 6 grants the extra roll for the 6 and the queued Home-ee run, and spending a later value never discards the queued bonus.
   - The die's flight is clamped inside the screen and never leaves the view.
   - The 6-6-4-style allocation order stays free: any earned value may be spent on any eligible gotti in any order.
+- **2026 third correction round:**
+  - Earned values are drawn as ivory chips with a dark number, so they are always readable; the preview box is never blank.
+  - Nothing auto-applies, and the next roll (six-continue or bonus included) is refused while an earned value can still be used on a gotti. The player must drag or tap every value onto a gotti first; values with no legal move are discarded automatically so play can continue.
+  - Yard gottis wait at four slots inside the base's inner rounded square, not on its outer edge, for every colour; every slot of a colour in play shows that colour whether occupied or not.
   - Ordinary ring squares carry no direction chevrons. Exactly four home-entry arrows appear, one on each colour's arm-tip square pointing into its home lane.
   - A stack moves by the dice value divided by its rank (double: half, triple: third, quadruple: quarter) and still requires a divisible value. Doubling/tripling/quadrupling never forms on star/rest squares (home-spawn or Pakki); a formation entering such a square or the final five coloured home-lane squares (progress 52–56) breaks into singles. Progress 51 (white home-entry square) may still hold a stack.
   - An opposing higher stack blocks passing over it. Landing exactly on it is allowed: it captures/stamps by rank, or coexists with the defender stack intact; when that stack later moves, blocking resumes behind it. Same-colour gottis pass over their own stack freely, and an exact landing raises the stack rank (2 + 1 = triple).
@@ -239,4 +243,4 @@ The Android implementation was completed and then refined from product-owner rev
   - The settled die face is held longer so the last rolled value remains readable, including during the three opening rolls.
   - A slight tap sound plays per square while a gotti steps around the board. An elimination shows a centre-board slash animation with a knife sound; a home arrival shows a centre-board ring/check animation with a chime. A move that cannot be taken draws a red line along the attempted path with a red cross on the blocking square and states the reason.
 
-Implementation status: the local Android application, pure-Kotlin rules engine, persistence, audio/haptics, Compose UI and automated test suites are present. Verification evidence and known limitations are maintained in `docs/TRACEABILITY.md` and `.agent/STATE.md`. Latest recorded verification is 116 tests with 0 failures (60 engine, 44 app JVM, 12 connected UI) on the available API 36 device.
+Implementation status: the local Android application, pure-Kotlin rules engine, persistence, audio/haptics, Compose UI and automated test suites are present. Verification evidence and known limitations are maintained in `docs/TRACEABILITY.md` and `.agent/STATE.md`. Latest recorded verification is 119 tests with 0 failures (60 engine, 47 app JVM, 12 connected UI) on the available API 36 device.

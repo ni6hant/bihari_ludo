@@ -28,9 +28,11 @@ class GameUiProjector(
         summary = if (state.phase == GamePhase.GAME_OVER) GameSummaryFactory.build(state) else null,
     )
 
+    /**
+     * A roll is allowed only when nothing is pending. Earned values must be
+     * used on gottis (or discarded by the engine when no move exists) before
+     * the next roll, including bonus/extra rolls.
+     */
     fun canRoll(state: GameState): Boolean =
-        state.phase == GamePhase.PLAYING &&
-            (state.turn.phase == TurnPhase.AWAITING_ROLL ||
-                (state.turn.phase == TurnPhase.AWAITING_ALLOCATION &&
-                    state.turn.extraRollsAvailable > 0))
+        state.phase == GamePhase.PLAYING && state.turn.phase == TurnPhase.AWAITING_ROLL
 }

@@ -103,7 +103,7 @@ Follow milestones in dependency order. Each milestone is independently verifiabl
 | Dice profiles | Unit/statistical | Weight ordering, deterministic seeded behaviour, hidden assignment |
 | Gesture | Unit/UI/device | Threshold, motion features, no duplicate roll, responsiveness |
 | Audio/haptics | Instrumented/manual | Start/stop, mute, lifecycle cleanup, device fallback |
-| UI allocation | Compose UI | Multiple legal actions require manual allocation; single action auto-applies |
+| UI allocation | Compose UI | Multiple legal actions and single actions both require manual allocation; no re-roll while values are pending |
 | Persistence | Unit/instrumented | Round-trip and corrupt-state recovery |
 | Security/privacy | Review | No unnecessary network permission, no hidden assignment leak |
 
@@ -120,7 +120,7 @@ Maintain a table or machine-readable checklist mapping FR/NFR/SEC IDs to impleme
 | 3 Bihari rules engine | Complete | Stack/block/stamp, six rollback, allocation, bonuses, freeze, opening tests |
 | 4 Dice profiles/gesture pipeline | Complete | Four profiles, hidden assignment, seeded outcome and gesture tests |
 | 5 Audio/haptics/dice UX | Complete | SoundPool rattle/tap/knife/home sounds, lifecycle stop/release, base-die gesture, held settled face, board die overlay |
-| 6 Game UI/manual allocation | Complete | Setup, seat-oriented base console, board with four home-entry arrows, large draggable value chips (any order), blocked-path overlay, centre celebrations, auto-apply only when unambiguous, rules dialog |
+| 6 Game UI/manual allocation | Complete | Setup, seat-oriented base console, board with four home-entry arrows, large draggable value chips (any order), blocked-path overlay, centre celebrations, manual-only allocation (no auto-apply, no re-roll while values wait), rules dialog |
 | 7 Persistence/lifecycle/summary | Complete | V3 snapshot, corruption handling, resume/discard, hidden summary |
 | 8 Integration/device/hardening | Complete | API 36 install/run, process-death resume, Compose UI tests including drag-to-gotti |
 | 9 Final verification/checkpoint | Current | Documentation and local Git checkpoint; no critical defect known |
@@ -135,4 +135,4 @@ Latest verification commands:
 .\gradlew.bat --offline :app:assembleRelease :app:bundleRelease
 ```
 
-Latest recorded result: **116 tests, 0 failures** (60 engine, 44 app JVM, 12 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).
+Latest recorded result: **119 tests, 0 failures** (60 engine, 47 app JVM, 12 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).

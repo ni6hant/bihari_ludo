@@ -149,7 +149,7 @@ Implement and test at least:
 - Optional use of a 6 (base entry or moving an out gotti), cut-tee returning eliminated gottis to their own base square, and free allocation order of chained values (e.g. Yellow 6-6-4 spending the 4 first).
 - Stamp breaking stack status through the isolated stamp policy.
 - Three consecutive sixes voiding the sequence, rolling back all affected movement/capture/home effects, cancelling bonuses, and passing the turn.
-- Manual assignment of multiple dice tokens to pieces; auto-apply only when exactly one legal action exists.
+- Manual assignment of multiple dice tokens to pieces; nothing auto-applies, and rolling waits until pending values are used.
 - Home-ee and Cut-tee bonus queues; retain sequence values when the event was achieved with a six; enforce killer freeze according to setting.
 - Three opening rolls only until the first gotti ever leaves the yard; never restored after elimination.
 - Four dice profiles and post-game-only reveal of hidden assignments.

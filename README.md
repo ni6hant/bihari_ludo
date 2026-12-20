@@ -12,7 +12,7 @@ The project started from the specification package in this repository. The Andro
 - Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
 - Versioned local game persistence with engine validation and corrupt-snapshot preservation.
 - Verified on the connected Xiaomi M2101K6P (Android API 36) during development.
-- Latest verification: **60 engine tests, 44 app JVM tests, 12 connected UI tests - 116 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
+- Latest verification: **60 engine tests, 47 app JVM tests, 12 connected UI tests - 119 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
 
 ## Features
 
@@ -21,7 +21,7 @@ The project started from the specification package in this repository. The Andro
 - Double/triple/quadruple stacks that move by face ÷ rank (a double showing 4 moves 2 squares) and still require a divisible value. Stacks never form on star/rest squares, break automatically there and in the final five coloured home squares, and an opposing higher stack blocks passing (exact landing is allowed and coexists or captures by rank).
 - Four large home-entry arrows (one per colour, at its arm tip) and no per-square direction chevrons.
 - Three consecutive sixes with transactional rollback of moves, captures, home arrivals and queued bonuses.
-- Chained dice values shown large in the active base and spent by dragging the exact value onto a gotti, in any order (a later value may be used before a 6, and a 6 may move an existing gotti instead of bringing one out). The ViewModel auto-applies only when exactly one legal action exists, and never guesses between tokens.
+- Chained dice values shown large in the active base and spent by dragging the exact value onto a gotti, in any order (a later value may be used before a 6, and a 6 may move an existing gotti instead of bringing one out). Nothing is auto-applied, the next roll waits until pending values are used, and taps never guess between tokens.
 - Home-ee and Cut-tee bonus queues, retaining sequence values when earned with a six. A stacked formation cutting another stack earns a double Cut-tee.
 - Optional killer freeze for the remainder of the turn and bonus runs.
 - Three opening rolls each turn while every gotti is still in the yard.
@@ -44,8 +44,8 @@ The project started from the specification package in this repository. The Andro
 The build identity is stored in `gradle.properties`:
 
 ```properties
-bihari.versionCode=4
-bihari.versionName=1.3.0
+bihari.versionCode=5
+bihari.versionName=1.4.0
 ```
 
 | Build | versionCode | versionName | Notes |
@@ -53,7 +53,8 @@ bihari.versionName=1.3.0
 | Local development | 1 | 1.0 | Pre-release debug builds |
 | Signed release | 2 | 1.1.0 | Signed APK + AAB for Play Store |
 | Signed release | 3 | 1.2.0 | Stack/drag/blocked-path correction round |
-| Current signed release | 4 | 1.3.0 | Home/dice/opening/bonus corrections and animations |
+| Signed release | 4 | 1.3.0 | Home/dice/opening/bonus corrections and animations |
+| Current signed release | 5 | 1.4.0 | Value-chip contrast, manual-only allocation, yard slots inside base |
 
 **Every Play Store upload must increase `versionCode`.** Update `bihari.versionCode` and `bihari.versionName` in `gradle.properties`, add the new row to this table, then rebuild. Play rejects a bundle whose `versionCode` is not higher than every previously uploaded build.
 
