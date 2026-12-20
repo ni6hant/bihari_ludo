@@ -186,12 +186,15 @@ class CorrectionRound2Test {
             Placement(1, 2, greenProgress),
         )
         triple = triple.roll(6)
-        triple = triple.roll(1) // six chain ends before allocation
+        triple = triple.roll(3) // chain ends; the triple can still use the 3
         triple = triple.apply(
             triple.actions().single { it.kind == LegalActionKind.MOVE && it.face == 6 },
         )
         assertTrue(triple.player(1).pieces.take(3).all { it.status == PieceStatus.BASE })
-        // The leftover 1 is unusable, so the single Cut-tee starts.
+        triple = triple.apply(
+            triple.actions().single { it.kind == LegalActionKind.MOVE && it.face == 3 },
+        )
+        // Exactly one Cut-tee run, started once the values were spent.
         assertTrue(triple.turn.pendingBonuses.isEmpty())
         assertEquals(1, triple.turn.extraRollsAvailable)
         assertTrue(triple.turn.message.contains("Cut-tee"))

@@ -48,27 +48,51 @@ internal class TurnManager(
     }
 
     /**
-     * "Use every roll" option: a remaining value with no legal move ends the
-     * turn's rolling. Earlier moves stand; unused values and extra rolls are
-     * forfeited. Bonus runs already earned (Home-ee/Cut-tee) still settle,
-     * because they are rewards, not unused rolls.
+     * "Use every roll" option: a remaining value with no legal move makes the
+     * whole turn null and void. The board is restored to the state before the
+     * turn's first roll (moves, captures, home arrivals, counters, bonuses and
+     * extra rolls) and the player is skipped - the opening privilege stays
+     * consumed for good, exactly like the three-sixes rollback.
      */
     fun voidTurn(state: GameState): GameState {
-        var current = state.copy(
-            turn = state.turn.copy(
-                tokens = emptyList(),
-                extraRollsAvailable = 0,
-                baseline = null,
-            ),
-        )
-        current = GameEvents.append(
-            current,
+        val baseline = state.turn.turnBaseline
+        val restored = if (baseline == null) {
+            state.copy(
+                turn = state.turn.copy(tokens = emptyList(), extraRollsAvailable = 0, pendingBonuses = emptyList()),
+            )
+        } else {
+            val consumedNow = state.players.associate { it.id to it.openingPrivilegeConsumed }
+            val players = baseline.players.map { player ->
+                player.copy(
+                    openingPrivilegeConsumed = player.openingPrivilegeConsumed ||
+                        consumedNow[player.id] == true,
+                )
+            }
+            state.copy(
+                players = players,
+                stacks = baseline.stacks,
+                turn = state.turn.copy(
+                    baseline = null,
+                    turnBaseline = null,
+                    tokens = baseline.tokens,
+                    nextTokenId = baseline.nextTokenId,
+                    extraRollsAvailable = baseline.extraRollsAvailable,
+                    pendingBonuses = baseline.pendingBonuses,
+                    nextBonusId = baseline.nextBonusId,
+                    frozenPieceKeys = baseline.frozenPieceKeys,
+                    consecutiveSixes = baseline.consecutiveSixes,
+                    openingAttemptsRemaining = baseline.openingAttemptsRemaining,
+                    openingAttemptActive = baseline.openingAttemptActive,
+                ),
+            )
+        }
+        val announced = GameEvents.append(
+            restored,
             GameEventType.INFO,
             state.turn.playerId,
             "An earned value cannot be used. The turn is null and void.",
         )
-        if (current.turn.pendingBonuses.isNotEmpty()) return startNextBonus(current)
-        return passTurn(current)
+        return passTurn(announced)
     }
 
     private fun startNextBonus(state: GameState): GameState {

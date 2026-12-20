@@ -68,10 +68,13 @@ class StackSemanticsTest {
             Placement(0, 0, 10),
             Placement(0, 1, 10),
             Placement(0, 2, 10),
+            Placement(0, 3, 30),
         )
         state = state.roll(6)
         state = state.roll(1) // six chain must end before allocating
-        val move = state.actions().single { it.kind == LegalActionKind.MOVE && it.face == 6 }
+        val move = state.actions().single {
+            it.kind == LegalActionKind.MOVE && it.face == 6 && it.targetPieceKeys.size == 3
+        }
         assertEquals(12, move.toProgress) // 6 / 3 = 2 squares
         state = state.apply(move)
         assertTrue(state.player(0).pieces.take(3).all { it.progress == 12 })
@@ -236,7 +239,10 @@ class StackSemanticsTest {
         // Regression for "rolled 6 with a piece inside home, choice vanished":
         // once the six chain ends, the turn stays with the roller and both the
         // base entry and the home-lane move are offered.
-        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 50))
+        var state = newTestState().startTurn(0).withPieces(
+            Placement(0, 0, 50),
+            Placement(0, 1, 10),
+        )
         state = state.roll(6)
         assertEquals(TurnPhase.AWAITING_ROLL, state.turn.phase)
         state = state.roll(1)

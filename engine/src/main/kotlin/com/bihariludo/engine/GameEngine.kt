@@ -107,6 +107,12 @@ class GameEngine(
         val playerId = current.turn.playerId
         val playerName = current.activePlayer.name
 
+        // Snapshot before the turn's first roll so a void turn can be undone
+        // exactly (positions, captures, counters, bonuses, extras).
+        if (current.turn.turnBaseline == null) {
+            current = current.copy(turn = current.turn.copy(turnBaseline = captureBaseline(current)))
+        }
+
         // Capture the baseline before the roll record and before any six effect.
         if (face == 6 && current.settings.threeSixesEnabled &&
             current.turn.consecutiveSixes == 0 && current.turn.baseline == null

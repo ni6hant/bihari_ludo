@@ -5,7 +5,7 @@
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
 - Latest signed release: versionCode 14, versionName 1.10.0; AAB and APK produced and signature-verified.
-- Latest tests: engine 73/73, app JVM 61/61, connected Android UI 21/21. Total 155 tests, 0 failures.
+- Latest tests: engine 74/74, app JVM 61/61, connected Android UI 21/21. Total 156 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
@@ -77,7 +77,7 @@
 - Home lane uses the middle row/column inside the arm. It does not share cells with the ring, so a gotti can never be confused between ring and home-lane occupancy.
 - Stacks exist only on non-star ring squares. A stack moves every member by face ÷ rank and needs a divisible value. Stacks never exist on stars or in the home lane. Provisional stamp policy captures the whole opposing formation as a unit when the lander’s rank is at least the defender’s; a lower-ranked exact landing coexists.
 - Home is progress 56 (the centre marker) with a five-square home lane (51..55): a gotti three boxes from home needs exactly a 3. Overshooting is illegal, and unspent values remain usable on other gottis. A gotti that reached home is locked and can never move again.
-- Use-every-roll (default ON): an unusable earned value ends the turn's rolling; earlier moves stand and earned bonus runs still settle. With it OFF, unused values are discarded and extra rolls continue.
+- Use-every-roll (default ON): an unusable earned value makes the whole turn null and void - the pre-turn state is restored and the player is skipped. With it OFF, unused values are discarded and extra rolls continue.
 - Six sequences may be rolled completely before allocation; a run auto-applies only when every legal allocation is identical.
 - Release builds contain no reachable debug panel: the sandbox entry is gated by `BuildConfig.DEBUG` and was verified absent in the signed release APK.
 - Opening tries: three individual rolls only until the first gotti ever leaves the yard; the opening six consumes them permanently. Later elimination of every gotti back to base gives one normal roll. Failing all three passes the turn without consuming the opening phase.

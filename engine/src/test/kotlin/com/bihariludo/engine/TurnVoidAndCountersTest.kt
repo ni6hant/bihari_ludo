@@ -25,25 +25,26 @@ class TurnVoidAndCountersTest {
         )
 
     @Test
-    fun unusedValueForfeitsTurnWhenOptionIsOnButKeepsEarlierMoves() {
-        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 55))
-        state = stateWithTokens(state, 1, 2, extraRolls = 1)
-        state = state.apply(state.actions().single { it.face == 1 && it.toProgress == 56 })
-        assertEquals(PieceStatus.HOME, state.playerPiece(0, 0).status)
-
-        // The 2 cannot be used (overshoot): the turn's rolling is forfeited,
-        // but the home arrival stands and its Home-ee bonus still runs.
-        assertEquals(0, state.activePlayerId)
-        assertEquals(1, state.turn.extraRollsAvailable)
-        assertTrue(state.turn.pendingBonuses.isEmpty())
-        assertTrue(state.turn.message.contains("Home-ee"))
-        assertEquals(PieceStatus.HOME, state.playerPiece(0, 0).status)
-        assertTrue(state.events.any { it.message.contains("null and void") })
-
-        // Once the bonus roll is also unusable, the turn finally passes.
+    fun unusedValueRollsBackTheWholeTurnWhenOptionIsOn() {
+        var state = newTestState().startTurn(0).withPieces(
+            Placement(0, 0, 55),
+            Placement(0, 1, 52),
+            Placement(0, 2, 56),
+            Placement(0, 3, 56),
+        )
+        state = state.roll(6)
         state = state.roll(1)
+        state = state.apply(
+            state.actions().single { it.face == 1 && PieceKey(0, 0) in it.targetPieceKeys },
+        )
+        // The 6 cannot be used, so the whole turn is void: the home arrival is
+        // undone and the turn passes.
         assertEquals(1, state.activePlayerId)
-        assertEquals(PieceStatus.HOME, state.playerPiece(0, 0).status)
+        assertEquals(PieceStatus.HOME_PATH, state.playerPiece(0, 0).status)
+        assertEquals(55, state.playerPiece(0, 0).progress)
+        assertTrue(state.turn.tokens.isEmpty())
+        assertTrue(state.events.any { it.message.contains("null and void") })
+        assertTrue(state.validate())
     }
 
     @Test
@@ -72,6 +73,8 @@ class TurnVoidAndCountersTest {
         on = on.roll(1)
         on = on.apply(on.actions().single { it.face == 1 })
         assertEquals(1, on.activePlayerId)
+        // The whole turn is undone: the 1-move is rolled back too.
+        assertEquals(54, on.playerPiece(0, 0).progress)
         assertTrue(on.events.any { it.message.contains("null and void") })
 
         var off = oneGottiNearHome(newTestState(RuleSettings(requireAllValuesUsed = false)))
@@ -79,7 +82,47 @@ class TurnVoidAndCountersTest {
         off = off.roll(1)
         off = off.apply(off.actions().single { it.face == 1 })
         assertEquals(1, off.activePlayerId)
+        assertEquals(55, off.playerPiece(0, 0).progress)
         assertTrue(off.events.none { it.message.contains("null and void") })
+    }
+
+    @Test
+    fun unusedValuesRollBackCaptureAndSkipThePlayer() {
+        // Red gotti at 8 can capture with a 2 (ring cell 49, where Green waits).
+        val captureProgress = progressAtCell(
+            PlayerColor.GREEN,
+            (BoardTopology.startIndex(PlayerColor.RED) + 10) % BoardTopology.RING_SIZE,
+        )
+        var state = newTestState().startTurn(0).withPieces(
+            Placement(0, 0, 8),
+            Placement(0, 1, 55),
+            Placement(0, 2, 56),
+            Placement(0, 3, 56),
+            Placement(1, 0, captureProgress),
+        )
+        state = state.roll(2)
+        state = state.apply(
+            state.actions().single {
+                it.kind == LegalActionKind.MOVE && PieceKey(0, 0) in it.targetPieceKeys
+            },
+        )
+        assertEquals(1, state.player(0).kills)
+        assertEquals(PieceStatus.BASE, state.playerPiece(1, 0).status)
+
+        // The killer is frozen, the other gotti is one from home, and the
+        // Cut-tee roll brings 6 and 2 - neither can be used.
+        state = state.roll(6)
+        state = state.roll(2)
+        assertEquals(1, state.activePlayerId)
+        // The whole turn is undone: capture, freeze and counters included.
+        assertEquals(8, state.playerPiece(0, 0).progress)
+        assertEquals(captureProgress, state.playerPiece(1, 0).progress)
+        assertEquals(0, state.player(0).kills)
+        assertEquals(0, state.player(1).deaths)
+        assertTrue(state.turn.frozenPieceKeys.isEmpty())
+        assertTrue(state.turn.pendingBonuses.isEmpty())
+        assertTrue(state.events.any { it.message.contains("null and void") })
+        assertTrue(state.validate())
     }
 
     @Test
@@ -157,4 +200,7 @@ class TurnVoidAndCountersTest {
         assertTrue(state.rollHistory.all { it.voidedByThreeSixes })
         assertNull(state.turn.baseline)
     }
+
+    private fun GameState.validate(): Boolean = testEngine.validateState(this).isEmpty()
 }
+

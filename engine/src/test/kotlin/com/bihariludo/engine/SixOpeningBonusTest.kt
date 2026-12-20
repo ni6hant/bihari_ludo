@@ -114,16 +114,22 @@ class SixOpeningBonusTest {
 
     @Test
     fun homeWithSixKeepsSequenceThenStartsHomeEeBonus() {
-        var state = newTestState().startTurn(0).withPieces(Placement(0, 0, 50))
+        var state = newTestState().startTurn(0).withPieces(
+            Placement(0, 0, 50),
+            Placement(0, 1, 10),
+        )
         state = state.roll(6)
-        state = state.roll(2)
+        state = state.roll(1)
         state = state.apply(
             state.actions().single {
-                it.face == 6 && it.kind == LegalActionKind.MOVE
+                it.face == 6 && it.kind == LegalActionKind.MOVE &&
+                    PieceKey(0, 0) in it.targetPieceKeys
             },
         )
         assertEquals(PieceStatus.HOME, state.playerPiece(0, 0).status)
-        // The leftover 2 cannot be used, but the Home-ee run still starts.
+        assertEquals(1, state.turn.pendingBonuses.size)
+        // The leftover 1 is usable, so the turn is not voided.
+        state = state.apply(state.actions().single { it.face == 1 })
         assertTrue(state.turn.pendingBonuses.isEmpty())
         assertEquals(1, state.turn.extraRollsAvailable)
         assertTrue(state.turn.message.contains("Home-ee"))

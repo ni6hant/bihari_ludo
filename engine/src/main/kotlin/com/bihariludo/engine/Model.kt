@@ -132,6 +132,12 @@ data class TurnState(
     val openingAttemptActive: Boolean = false,
     val lastRoll: Int? = null,
     val message: String = "",
+    /**
+     * Snapshot taken before the first roll of this turn. Restored when an
+     * earned value cannot be used and [RuleSettings.requireAllValuesUsed] is
+     * ON: the whole turn is null and void and the player is skipped.
+     */
+    val turnBaseline: TurnBaseline? = null,
 )
 
 enum class GamePhase { PLAYING, GAME_OVER }
