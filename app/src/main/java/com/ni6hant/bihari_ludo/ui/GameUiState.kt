@@ -86,6 +86,16 @@ data class ThreeSixesNotice(
     val playerColor: PlayerColor,
 )
 
+/**
+ * Faded reminder of the last rolled value, shown for a few seconds in the
+ * roller's base when the roll ended without anything to run.
+ */
+data class FadedLastRoll(
+    val id: Long,
+    val playerColor: PlayerColor,
+    val face: Int,
+)
+
 /** Red line/cross drawn over a path that cannot be taken, with the reason. */
 data class BlockedPath(
     val id: Long,
@@ -138,6 +148,7 @@ data class GameUiState(
     val blockedPath: BlockedPath? = null,
     val returningGottis: List<ReturningGotti> = emptyList(),
     val threeSixesNotice: ThreeSixesNotice? = null,
+    val fadedLastRoll: FadedLastRoll? = null,
 )
 
 val DiceProfile.shortLabel: String

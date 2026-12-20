@@ -30,6 +30,7 @@ import com.bihariludo.engine.LegalActionKind
 import com.bihariludo.engine.NewGameConfig
 import com.bihariludo.engine.PieceKey
 import com.bihariludo.engine.PieceStatus
+import com.bihariludo.engine.PlayerColor
 import com.bihariludo.engine.PlayerConfig
 import com.bihariludo.engine.RollMetadata
 import com.bihariludo.engine.RuleSettings
@@ -69,11 +70,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var blockedJob: Job? = null
     private var returnJob: Job? = null
     private var threeSixesJob: Job? = null
+    private var fadedJob: Job? = null
     private var autoRunJob: Job? = null
     private var nextCelebrationId = 1L
     private var nextBlockedId = 1L
     private var nextReturnId = 1L
     private var nextNoticeId = 1L
+    private var nextFadedId = 1L
 
     init {
         preferences = preferenceStore.load()
@@ -185,6 +188,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun rollDice(features: GestureFeatures) {
         val state = currentGame ?: return
         if (_uiState.value.moveTrail != null) return
+        clearFadedLastRoll()
         if (!projector.canRoll(state)) {
             setHint("Wait for the current value to be used.")
             return
@@ -199,9 +203,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         val debug = _uiState.value.debug
         val forced = debug.forcedFace.takeIf { debug.active }
+        val face = forced ?: result.face
         val transition = engine.roll(
             state,
-            forced ?: result.face,
+            face,
             RollMetadata(
                 gestureIntensity = features.intensity.toDouble(),
                 gestureDurationMs = features.durationMs,
@@ -212,10 +217,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             is Transition.Rejected -> setHint(transition.reason)
             is Transition.Applied -> {
                 showDestroyed(DestroyedValueDetector.detect(state, transition.state))
-                if (transition.state.events.drop(state.events.size)
-                        .any { it.type == GameEventType.THREE_SIXES }
-                ) {
+                val threeSixes = transition.state.events.drop(state.events.size)
+                    .any { it.type == GameEventType.THREE_SIXES }
+                if (threeSixes) {
                     showThreeSixes(state)
+                } else if (transition.state.activePlayerId != state.activePlayerId) {
+                    // The roll ended with nothing to run and the turn passed:
+                    // leave a faded reminder of the value in the roller's base.
+                    showFadedLastRoll(state.activePlayer.color, face)
                 }
                 updateGame(transition.state)
             }
@@ -398,6 +407,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (_uiState.value.threeSixesNotice?.id == notice.id) {
                 _uiState.update { it.copy(threeSixesNotice = null) }
             }
+        }
+    }
+
+    /** Faded reminder of the last value in the roller's base for a few seconds. */
+    private fun showFadedLastRoll(color: PlayerColor, face: Int) {
+        fadedJob?.cancel()
+        val faded = FadedLastRoll(nextFadedId++, color, face)
+        _uiState.update { it.copy(fadedLastRoll = faded) }
+        fadedJob = viewModelScope.launch {
+            delay(3_000)
+            if (_uiState.value.fadedLastRoll?.id == faded.id) {
+                _uiState.update { it.copy(fadedLastRoll = null) }
+            }
+        }
+    }
+
+    private fun clearFadedLastRoll() {
+        fadedJob?.cancel()
+        fadedJob = null
+        if (_uiState.value.fadedLastRoll != null) {
+            _uiState.update { it.copy(fadedLastRoll = null) }
         }
     }
 
@@ -829,6 +859,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         returnJob?.cancel()
         threeSixesJob?.cancel()
         autoRunJob?.cancel()
+        fadedJob?.cancel()
         saveQueue.close()
         super.onCleared()
     }

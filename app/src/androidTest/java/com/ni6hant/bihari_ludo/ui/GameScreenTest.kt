@@ -191,6 +191,20 @@ class GameScreenTest {
     }
 
     @Test
+    fun fadedLastRollShowsInTheRollersBase() {
+        showGame(
+            state = initialState(),
+            canRoll = false,
+            fadedLastRoll = com.ni6hant.bihari_ludo.ui.FadedLastRoll(
+                id = 1,
+                playerColor = PlayerColor.RED,
+                face = 4,
+            ),
+        )
+        compose.onNodeWithContentDescription("Last roll 4").assertExists()
+    }
+
+    @Test
     fun backGestureLockToggles() {
         showGame(state = initialState(), canRoll = true)
         compose.onNodeWithText("Unlock").assertExists()
@@ -218,6 +232,7 @@ class GameScreenTest {
         celebration: com.ni6hant.bihari_ludo.ui.BoardCelebration? = null,
         returningGottis: List<com.ni6hant.bihari_ludo.ui.ReturningGotti> = emptyList(),
         threeSixesNotice: com.ni6hant.bihari_ludo.ui.ThreeSixesNotice? = null,
+        fadedLastRoll: com.ni6hant.bihari_ludo.ui.FadedLastRoll? = null,
         onRoll: (GestureFeatures) -> Unit = {},
         onValueDropped: (Int, PieceKey) -> Unit = { _, _ -> },
         onPieceTapped: (PieceKey) -> Unit = {},
@@ -234,6 +249,7 @@ class GameScreenTest {
                         celebration = celebration,
                         returningGottis = returningGottis,
                         threeSixesNotice = threeSixesNotice,
+                        fadedLastRoll = fadedLastRoll,
                         canRoll = canRoll,
                         soundEnabled = false,
                         hapticsEnabled = false,

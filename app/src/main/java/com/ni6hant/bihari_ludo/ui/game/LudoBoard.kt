@@ -9,6 +9,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -34,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ni6hant.bihari_ludo.ui.FadedLastRoll
 import com.ni6hant.bihari_ludo.ui.BlockedPath
 import com.ni6hant.bihari_ludo.ui.BoardCelebration
 import com.ni6hant.bihari_ludo.ui.CelebrationType
@@ -75,6 +78,7 @@ fun LudoBoard(
     celebration: BoardCelebration? = null,
     returningGottis: List<ReturningGotti> = emptyList(),
     threeSixesNotice: ThreeSixesNotice? = null,
+    fadedLastRoll: FadedLastRoll? = null,
     onValueDropped: (tokenId: Int, pieceKey: PieceKey) -> Unit = { _, _ -> },
     baseConsole: @Composable (PlayerColor, Modifier, (Int, Offset) -> Unit, (Int?) -> Unit) -> Unit = { _, _, _, _ -> },
 ) {
@@ -214,6 +218,61 @@ fun LudoBoard(
                         },
                 ) {
                     CelebrationArt(event = event, dark = dark)
+                }
+            }
+
+            // Faded reminder of the last value when a roll had nothing to run.
+            fadedLastRoll?.let { faded ->
+                val fadedOrigin = BoardTopology.baseOrigin(faded.playerColor)
+                androidx.compose.foundation.layout.Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+                    modifier = Modifier
+                        .offset(
+                            x = cell * (fadedOrigin.col + 1),
+                            y = cell * (fadedOrigin.row + 1),
+                        )
+                        .size(cell * 4)
+                        .semantics { contentDescription = "Last roll ${faded.face}" },
+                ) {
+                    androidx.compose.foundation.layout.Spacer(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    )
+                    androidx.compose.foundation.layout.Box(
+                        Modifier
+                            .size(38.dp)
+                            .alpha(0.35f),
+                    ) {
+                        DieFace(
+                            face = faded.face,
+                            highlightFace = null,
+                            modifier = Modifier.fillMaxSize(),
+                            background = Color(0xFFF3E9D6),
+                            pipColor = Color(0xFF2A211B),
+                        )
+                    }
+                    androidx.compose.foundation.layout.Box(
+                        Modifier
+                            .size(28.dp)
+                            .alpha(0.35f)
+                            .background(Color(0xFFF3E9D6), RoundedCornerShape(8.dp))
+                            .border(1.dp, Color(0xFF2A211B), RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            faded.face.toString(),
+                            color = Color(0xFF241C1A),
+                            fontWeight = FontWeight.Black,
+                            textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                        )
+                    }
+                    androidx.compose.foundation.layout.Spacer(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    )
                 }
             }
 
