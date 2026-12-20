@@ -155,6 +155,33 @@ class GameScreenTest {
     }
 
     @Test
+    fun winCelebrationShowsInCentreSquares() {
+        showGame(
+            state = initialState(),
+            canRoll = false,
+            celebration = com.ni6hant.bihari_ludo.ui.BoardCelebration(
+                id = 3,
+                type = com.ni6hant.bihari_ludo.ui.CelebrationType.WIN,
+                playerColor = PlayerColor.RED,
+            ),
+        )
+        compose.onNodeWithContentDescription("Player wins").assertExists()
+    }
+
+    @Test
+    fun finishedPlayerBadgeShowsWinnerAndPlace() {
+        val state = initialState().let { game ->
+            game.copy(
+                ranking = listOf(0),
+                activePlayerId = 1,
+                turn = game.turn.copy(playerId = 1),
+            )
+        }
+        showGame(state = state, canRoll = false)
+        compose.onNodeWithText("Winner 1st").assertExists()
+    }
+
+    @Test
     fun homeCelebrationShowsInCentreSquares() {
         showGame(
             state = initialState(),

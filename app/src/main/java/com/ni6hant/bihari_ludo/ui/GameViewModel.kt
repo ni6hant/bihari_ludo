@@ -372,7 +372,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun showCelebration(before: GameState, after: GameState) {
         val newEvents = after.events.drop(before.events.size)
+        val finishedPlayer = after.players.firstOrNull { player ->
+            after.rankOf(player.id) != null && before.rankOf(player.id) == null
+        }
         val type = when {
+            finishedPlayer != null -> CelebrationType.WIN
             newEvents.any {
                 it.type == GameEventType.CAPTURE || it.type == GameEventType.STACK_STAMPED
             } -> CelebrationType.CAPTURE
@@ -383,12 +387,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val event = BoardCelebration(
             id = nextCelebrationId++,
             type = type,
-            playerColor = before.activePlayer.color,
+            playerColor = finishedPlayer?.color ?: before.activePlayer.color,
         )
         _uiState.update { it.copy(celebration = event) }
         celebrationJob = viewModelScope.launch {
-            // Home parties last longer, but any player action cancels them.
-            delay(if (type == CelebrationType.HOME) 2_800 else 1_700)
+            // A win gets a five-second party; any player action cancels it.
+            delay(
+                when (type) {
+                    CelebrationType.WIN -> 5_000
+                    CelebrationType.HOME -> 2_800
+                    CelebrationType.CAPTURE -> 1_700
+                },
+            )
             if (_uiState.value.celebration?.id == event.id) {
                 _uiState.update { it.copy(celebration = null) }
             }

@@ -57,7 +57,7 @@ data class MoveTrail(
     val face: Int,
 )
 
-enum class CelebrationType { CAPTURE, HOME }
+enum class CelebrationType { CAPTURE, HOME, WIN }
 
 /** Brief centre-board animation + sound cue for an elimination or a home arrival. */
 data class BoardCelebration(

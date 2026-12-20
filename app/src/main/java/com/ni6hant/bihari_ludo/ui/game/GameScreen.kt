@@ -113,6 +113,7 @@ fun GameScreen(
         when (event.type) {
             com.ni6hant.bihari_ludo.ui.CelebrationType.CAPTURE -> audio.playKnife()
             com.ni6hant.bihari_ludo.ui.CelebrationType.HOME -> audio.playParty()
+            com.ni6hant.bihari_ludo.ui.CelebrationType.WIN -> audio.playWin(event.playerColor)
         }
     }
     DisposableEffect(lifecycleOwner, audio) {
@@ -350,7 +351,12 @@ private fun PlayerBadge(
                     Text("▶", fontSize = 8.sp, color = color)
                 } else if (rank != null) {
                     Spacer(Modifier.width(4.dp))
-                    Text("#$rank", fontSize = 9.sp, fontWeight = FontWeight.Black, color = color)
+                    Text(
+                        if (rank == 1) "Winner 1st" else ordinal(rank),
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Black,
+                        color = color,
+                    )
                 }
             }
             Spacer(Modifier.height(3.dp))
@@ -383,4 +389,12 @@ private fun PlayerBadge(
             }
         }
     }
+}
+
+internal fun ordinal(rank: Int): String = when {
+    rank % 100 in 11..13 -> "${rank}th"
+    rank % 10 == 1 -> "${rank}st"
+    rank % 10 == 2 -> "${rank}nd"
+    rank % 10 == 3 -> "${rank}rd"
+    else -> "${rank}th"
 }

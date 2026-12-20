@@ -232,10 +232,10 @@ fun LudoBoard(
                         .offset(x = cell * 6, y = cell * 6)
                         .size(cell * 3)
                         .semantics {
-                            contentDescription = if (event.type == CelebrationType.CAPTURE) {
-                                "Gotti eliminated"
-                            } else {
-                                "Gotti reached home"
+                            contentDescription = when (event.type) {
+                                CelebrationType.CAPTURE -> "Gotti eliminated"
+                                CelebrationType.HOME -> "Gotti reached home"
+                                CelebrationType.WIN -> "Player wins"
                             }
                         },
                 ) {
@@ -413,9 +413,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBlockedPath(blo
 
 @Composable
 private fun CelebrationArt(event: BoardCelebration, dark: Boolean) {
-    if (event.type == CelebrationType.HOME) {
-        // Home party: shared confetti overlay, purely decorative.
-        PartyConfetti(Modifier.fillMaxSize(), seed = event.id, durationMillis = 2_800)
+    if (event.type != CelebrationType.CAPTURE) {
+        // Home party or five-second win party: shared confetti overlay,
+        // purely decorative so it never blocks play.
+        PartyConfetti(
+            Modifier.fillMaxSize(),
+            seed = event.id,
+            durationMillis = if (event.type == CelebrationType.WIN) 5_000 else 2_800,
+        )
         return
     }
     val progress = remember(event.id) { Animatable(0f) }

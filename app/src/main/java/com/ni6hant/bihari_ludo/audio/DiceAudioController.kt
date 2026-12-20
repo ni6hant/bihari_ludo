@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.SoundPool
+import com.bihariludo.engine.PlayerColor
 import com.ni6hant.bihari_ludo.R
 
 /**
@@ -46,6 +47,8 @@ class DiceAudioController(context: Context) {
     private var failLoaded = false
     @Volatile
     private var partyLoaded = false
+    private val winSoundIds = mutableMapOf<PlayerColor, Int>()
+    private val winLoaded = mutableMapOf<PlayerColor, Boolean>()
     private var soundId = 0
     private var tapSoundId = 0
     private var knifeSoundId = 0
@@ -65,6 +68,10 @@ class DiceAudioController(context: Context) {
         returnSoundId = soundPool.load(context, R.raw.return_slide, 1)
         failSoundId = soundPool.load(context, R.raw.three_sixes_fail, 1)
         partySoundId = soundPool.load(context, R.raw.home_party, 1)
+        winSoundIds[PlayerColor.RED] = soundPool.load(context, R.raw.win_red, 1)
+        winSoundIds[PlayerColor.GREEN] = soundPool.load(context, R.raw.win_green, 1)
+        winSoundIds[PlayerColor.YELLOW] = soundPool.load(context, R.raw.win_yellow, 1)
+        winSoundIds[PlayerColor.BLUE] = soundPool.load(context, R.raw.win_blue, 1)
         soundPool.setOnLoadCompleteListener { pool, id, status ->
             when (id) {
                 soundId -> rattleLoaded = status == 0
@@ -74,6 +81,7 @@ class DiceAudioController(context: Context) {
                 returnSoundId -> returnLoaded = status == 0
                 failSoundId -> failLoaded = status == 0
                 partySoundId -> partyLoaded = status == 0
+                else -> winSoundIds.entries.firstOrNull { it.value == id }?.let { winLoaded[it.key] = status == 0 }
             }
         }
     }
@@ -140,6 +148,13 @@ class DiceAudioController(context: Context) {
         if (!partyLoaded) return
         if (!focusHeld) requestFocus()
         soundPool.play(partySoundId, volume, volume, 1, 0, 1f)
+    }
+
+    /** Winning jingle, a different melody for each colour. */
+    fun playWin(color: PlayerColor) {
+        if (winLoaded[color] != true) return
+        if (!focusHeld) requestFocus()
+        soundPool.play(winSoundIds.getValue(color), volume, volume, 1, 0, 1f)
     }
 
     /** Distinct fail buzz when three consecutive sixes void a sequence. */

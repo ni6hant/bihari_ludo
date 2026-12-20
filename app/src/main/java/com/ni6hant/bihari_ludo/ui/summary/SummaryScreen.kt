@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.bihariludo.engine.PlayerColor
 import com.ni6hant.bihari_ludo.R
 import com.ni6hant.bihari_ludo.ui.GameSummary
 import com.ni6hant.bihari_ludo.ui.label
@@ -62,7 +63,14 @@ fun SummaryScreen(
     DisposableEffect(soundEnabled) {
         var released = false
         val player = if (soundEnabled) {
-            MediaPlayer.create(context, R.raw.home_party)
+            // The winner's own jingle (each colour has a different melody).
+            val winRes = when (summary.winnerColor) {
+                PlayerColor.RED -> R.raw.win_red
+                PlayerColor.GREEN -> R.raw.win_green
+                PlayerColor.YELLOW -> R.raw.win_yellow
+                PlayerColor.BLUE -> R.raw.win_blue
+            }
+            MediaPlayer.create(context, winRes)
         } else {
             null
         }
