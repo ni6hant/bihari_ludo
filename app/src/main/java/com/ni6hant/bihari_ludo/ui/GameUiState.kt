@@ -168,6 +168,9 @@ data class GameUiState(
     val threeSixesNotice: ThreeSixesNotice? = null,
     val fadedLastRoll: FadedLastRoll? = null,
     val rollReminder: RollReminder? = null,
+    val showSettings: Boolean = false,
+    /** Chosen table background id (see GameBackground). */
+    val background: String = "default",
 )
 
 val DiceProfile.shortLabel: String

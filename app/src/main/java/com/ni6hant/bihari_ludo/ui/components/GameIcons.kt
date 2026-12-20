@@ -321,3 +321,32 @@ private fun sixPips(): List<Pair<Float, Float>> = listOf(
     0.28f to 0.50f, 0.72f to 0.50f,
     0.28f to 0.75f, 0.72f to 0.75f,
 )
+
+/** Compact gear symbol for the in-game settings button. */
+@Composable
+fun SettingsGearIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    Canvas(modifier) {
+        val s = size.minDimension
+        val c = Offset(s / 2f, s / 2f)
+        val teeth = 8
+        val outer = s * 0.46f
+        val inner = s * 0.28f
+        repeat(teeth) { index ->
+            val angle = (index * 2.0 * PI / teeth).toFloat()
+            val dx = cos(angle)
+            val dy = sin(angle)
+            drawLine(
+                color = tint,
+                start = c + Offset(dx * inner, dy * inner),
+                end = c + Offset(dx * outer, dy * outer),
+                strokeWidth = s * 0.16f,
+                cap = StrokeCap.Round,
+            )
+        }
+        drawCircle(tint, radius = inner, center = c, style = Stroke(width = s * 0.11f))
+        drawCircle(tint, radius = s * 0.09f, center = c)
+    }
+}

@@ -8,15 +8,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.bihariludo.engine.PlayerColor
 
-val LudoRed = Color(0xFFD64545)
-val LudoGreen = Color(0xFF2F8F5B)
-val LudoYellow = Color(0xFFE7B23A)
-val LudoBlue = Color(0xFF3577C9)
+// Gotti base colours, exactly as specified by the product owner.
+val LudoRed = Color(0xFFFF0000)
+val LudoGreen = Color(0xFF00FF00)
+val LudoYellow = Color(0xFFFFFF00)
+val LudoBlue = Color(0xFF0000FF)
 
-val LudoRedDark = Color(0xFFFF6B6B)
-val LudoGreenDark = Color(0xFF5FD08A)
-val LudoYellowDark = Color(0xFFFFD166)
-val LudoBlueDark = Color(0xFF74A9F5)
+// Accents are derived from the base colours by lightening them for dark
+// surfaces (and as the ring/base accent tints in both themes).
+private fun Color.lighten(amount: Float): Color = Color(
+    red = red + (1f - red) * amount,
+    green = green + (1f - green) * amount,
+    blue = blue + (1f - blue) * amount,
+    alpha = alpha,
+)
+
+val LudoRedDark = LudoRed.lighten(0.35f)
+val LudoGreenDark = LudoGreen.lighten(0.35f)
+val LudoYellowDark = LudoYellow.lighten(0.35f)
+val LudoBlueDark = LudoBlue.lighten(0.35f)
 
 private val LightScheme = lightColorScheme(
     primary = Color(0xFF7A2E2E),

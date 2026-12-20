@@ -20,6 +20,7 @@ This file records the concrete interpretations shipped in the Android implementa
 - Ring direction and home-lane entries are aligned so a piece's 51st ring cell is adjacent to its own home lane.
 - The home lane has six cells in the middle row/column just inside the arm tip. It does not overlap the shared ring, so ring and home-lane tokens cannot occupy the same board square by accident.
 - Base yards, home lanes and the centre use the same Red/Blue/Yellow/Green positions. Inactive player colours are muted.
+- Gotti colours are the exact primaries: Red `#FF0000`, Blue `#0000FF`, Yellow `#FFFF00`, Green `#00FF00` (`ui/theme/Theme.kt`). Dark-theme accents are derived by lightening each base colour.
 
 ## Players and visual identity (FR-001, FR-002, FR-014)
 
@@ -91,7 +92,7 @@ This file records the concrete interpretations shipped in the Android implementa
 ## Persistence and privacy (FR-018, SEC-001–SEC-005, NFR-009)
 
 - The initial release declares **no permissions** and contains no network or analytics code.
-- Preferences use a private `SharedPreferences` store (the offline toolchain had no cached DataStore artifact).
+- Preferences use a private `SharedPreferences` store (the offline toolchain had no cached DataStore artifact). They hold sound, haptics, volume and the chosen background id.\n- Table backgrounds are the product owner's six photographs, centre-cropped to 1080 x 2400, EXIF-stripped, JPEG-compressed into `drawable-nodpi` (`bg_*.jpg`) and selected through `GameBackground`. A gear-symbol settings sheet in the game header offers volume, vibration and the background choice; the photo fills the screen behind a 62% black scrim so the board stays readable.
 - An in-progress game is saved as a versioned Gson snapshot in app-private files. It is validated by the engine before resume; corrupt content is preserved with a `.corrupt-<timestamp>` name and the UI offers a safe new-game path.
 - Android backup is disabled. No credentials, player names beyond optional local display names, or hidden assignments are sent anywhere.
 - Hidden assignment is excluded from player-safe UI state, roll records and events. It appears only in the summary after game completion.

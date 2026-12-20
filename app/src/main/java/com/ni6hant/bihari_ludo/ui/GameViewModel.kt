@@ -87,6 +87,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 soundEnabled = preferences.soundEnabled,
                 hapticsEnabled = preferences.hapticsEnabled,
                 volume = preferences.volume,
+                background = preferences.background,
             )
         }
         viewModelScope.launch {
@@ -138,6 +139,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setVolume(volume: Float) {
         updatePreferences(preferences.copy(volume = volume.coerceIn(0f, 1f)))
+    }
+
+    fun setBackground(id: String) {
+        updatePreferences(preferences.copy(background = id))
+    }
+
+    fun showSettings(show: Boolean) {
+        _uiState.update { it.copy(showSettings = show) }
     }
 
     fun startGame() {
@@ -709,6 +718,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 soundEnabled = value.soundEnabled,
                 hapticsEnabled = value.hapticsEnabled,
                 volume = value.volume,
+                background = value.background,
             )
         }
     }

@@ -39,8 +39,8 @@ $g.Clear((Color "#FFF8F1"))
 $scale = 512.0 / 108.0
 function S([float]$v) { return $v * $script:scale }
 $quadrants = @(
-    @("#2F8F5B", 10, 10), @("#E7B23A", 58, 10),
-    @("#D64545", 10, 58), @("#3577C9", 58, 58)
+    @("#00FF00", 10, 10), @("#FFFF00", 58, 10),
+    @("#FF0000", 10, 58), @("#0000FF", 58, 58)
 )
 foreach ($q in $quadrants) {
     $b = New-Object System.Drawing.SolidBrush (Color $q[0])
@@ -85,7 +85,7 @@ Fill-Round $g $boardBrush $bx $by $board $board 28
 $boardBrush.Dispose()
 
 $colours = @{
-    "RED"   = "#D64545"; "GREEN" = "#2F8F5B"; "YELLOW" = "#E7B23A"; "BLUE" = "#3577C9"
+    "RED"   = "#FF0000"; "GREEN" = "#00FF00"; "YELLOW" = "#FFFF00"; "BLUE" = "#0000FF"
 }
 $baseAt = @(
     @("RED", 9, 0), @("GREEN", 0, 0), @("YELLOW", 0, 9), @("BLUE", 9, 9)

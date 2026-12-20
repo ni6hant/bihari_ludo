@@ -38,8 +38,8 @@ The project started from the specification package in this repository. The Andro
 - A blocked attempt draws a red line and cross on the blocking square with the reason; eliminations slide the gotti back to its base with a funny descending sound plus a centre slash animation and knife swoosh; home arrivals play a centre ring/check with a chime. Three sixes show a loud notice in the player's square with a distinct fail sound. Eliminated gottis return to their own base square.
 - Opening three-roll tries occur only until the first gotti ever leaves the yard; a player later eliminated back to base gets a single roll. Home-ee earned with a 6 is kept behind the six-continue roll and is never lost. A capture always earns exactly one Cut-tee bonus run.
 - Rank system: the game continues after the first player brings all four gottis in. Each finisher takes the next place, the last player still unfinished comes last, and turns skip finished players. The summary lists the final standings. Home gottis are locked winners and can never be moved or targeted again. Player badges show small kill/death counters and a #place once finished.
-- Vector pictograms accompany rule toggles, player-count choices, sound/haptics options and the start action.
-- Sound/haptics toggles and volume, respecting device capabilities.
+- Seven selectable table backgrounds from the owner's own photographs (mat, blanket, kota stone, gadda, chauki, painted bench) plus the plain default, shown dimmed behind the UI. Vector pictograms accompany rule toggles, player-count choices, sound/haptics options and the start action.
+- Sound/haptics toggles and volume, respecting device capabilities, in a gear-symbol settings sheet in game (volume, vibration and table background).
 - Resume/discard flow for an in-progress game; post-game hidden-assignment disclosure.
 - Debug-build sandbox: force dice values, move any gotti, switch turns, add values/bonuses, and change rule settings mid-game. Debug changes are in-memory only and never overwrite the saved game.
 

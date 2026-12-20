@@ -68,6 +68,7 @@ fun GameScreen(
     onPieceTapped: (PieceKey) -> Unit,
     onShowRules: () -> Unit,
     onLeave: () -> Unit,
+    onSettings: () -> Unit = {},
     onDebug: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -160,6 +161,13 @@ fun GameScreen(
                 },
             ) {
                 Text(if (backLocked) "Unlock" else "Lock", fontSize = 12.sp)
+            }
+            TextButton(
+                onClick = onSettings,
+                modifier = Modifier.semantics { contentDescription = "Settings" },
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp),
+            ) {
+                com.ni6hant.bihari_ludo.ui.components.SettingsGearIcon(Modifier.size(18.dp))
             }
             TextButton(onClick = onShowRules) { Text("Rules") }
             TextButton(onClick = { showLeaveDialog = true }) { Text("Exit") }

@@ -219,6 +219,18 @@ class GameScreenTest {
     }
 
     @Test
+    fun settingsGearDispatches() {
+        var opened = false
+        showGame(
+            state = initialState(),
+            canRoll = true,
+            onSettings = { opened = true },
+        )
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.runOnIdle { assertTrue(opened) }
+    }
+
+    @Test
     fun backGestureLockToggles() {
         showGame(state = initialState(), canRoll = true)
         compose.onNodeWithText("Unlock").assertExists()
@@ -252,6 +264,7 @@ class GameScreenTest {
         onValueDropped: (Int, PieceKey) -> Unit = { _, _ -> },
         onPieceTapped: (PieceKey) -> Unit = {},
         onDebug: () -> Unit = {},
+        onSettings: () -> Unit = {},
     ) {
         compose.setContent {
             BihariLudoTheme {
@@ -276,6 +289,7 @@ class GameScreenTest {
                     onPieceTapped = onPieceTapped,
                     onShowRules = {},
                     onLeave = {},
+                    onSettings = onSettings,
                     onDebug = onDebug,
                 )
             }
