@@ -121,7 +121,7 @@ internal fun PieceToken(token: BoardToken, active: Boolean, onClick: () -> Unit)
             text = label,
             color = textColor,
             fontWeight = FontWeight.Bold,
-            fontSize = if (token.count > 1) 8.sp else 9.sp,
+            fontSize = if (token.count > 1) 10.sp else 12.sp,
             maxLines = 1,
         )
         if (token.frozen) {

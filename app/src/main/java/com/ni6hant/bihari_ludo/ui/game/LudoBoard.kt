@@ -142,16 +142,20 @@ fun LudoBoard(
                 )
                 val allHome = sorted.all { it.isHome }
                 val allGhost = sorted.all { it.isGhost }
+                // Largest size that still fits the square: a lone gotti can
+                // nearly fill it, while gottis sharing a square are limited by
+                // their spread offsets (half-size + offset <= half a cell).
                 val tokenSize = when {
-                    allGhost -> cell * 0.62f
-                    allHome && sorted.size == 1 -> cell * 0.58f
-                    allHome && sorted.size == 2 -> cell * 0.52f
-                    allHome && sorted.size == 3 -> cell * 0.46f
-                    allHome -> cell * 0.42f
-                    sorted.size == 1 -> cell * 0.76f
-                    sorted.size == 2 -> cell * 0.56f
-                    sorted.size <= 4 -> cell * 0.48f
-                    else -> cell * 0.38f
+                    allGhost -> cell * 0.78f
+                    allHome && sorted.size == 1 -> cell * 0.64f
+                    allHome && sorted.size == 2 -> cell * 0.56f
+                    allHome && sorted.size == 3 -> cell * 0.50f
+                    allHome -> cell * 0.46f
+                    sorted.size == 1 -> cell * 0.94f
+                    sorted.size == 2 -> cell * 0.64f
+                    sorted.size == 3 -> cell * 0.62f
+                    sorted.size == 4 -> cell * 0.62f
+                    else -> cell * 0.60f
                 }
                 sorted.forEachIndexed { index, token ->
                     val (rawFractionX, rawFractionY) = offsetFraction(index, sorted.size)
