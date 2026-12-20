@@ -117,12 +117,16 @@ internal object MoveRules {
         if (toProgress == BoardTopology.HOME_PROGRESS) return true
 
         if (toProgress > BoardTopology.LAST_RING_PROGRESS) {
-            // Home lane: never stackable. Several own gottis may share a
-            // square as singles (they are drawn separately), so only the
-            // four-gottis-per-square limit applies.
+            // Home lane. A stack may land on the entry square (51) but breaks
+            // into singles on the final five coloured squares (52..56), so a
+            // disabled stack size never blocks those landings.
             val ownHere = state.players.filter { it.id == player.id }.flatMap { it.pieces }
                 .count { it.status == PieceStatus.HOME_PATH && it.progress == toProgress }
-            return moverRank + ownHere <= 4
+            val combined = moverRank + ownHere
+            if (combined > 4) return false
+            if (toProgress > BoardTopology.HOME_PATH_START) return true
+            if (combined >= 2 && !state.settings.isStackSizeEnabled(combined)) return false
+            return true
         }
 
         val cell = BoardTopology.ringIndexFor(player.color, toProgress) ?: return false

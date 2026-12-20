@@ -53,13 +53,16 @@ internal object StackNormalizer {
         return state.copy(players = players, stacks = stacks)
     }
 
-    /** Ring cell for stack grouping, or null where stacks cannot form. */
+    /** Ring cell for stack grouping, -1 on the home-entry square, null where stacks cannot form. */
     private fun stackCellFor(color: PlayerColor, piece: PieceState): Int? = when (piece.status) {
         PieceStatus.TRACK -> {
             val cell = BoardTopology.ringIndexFor(color, piece.progress) ?: return null
             if (BoardTopology.isSafeRingIndex(cell)) null else cell
         }
-        // The whole home lane is stack-free: gottis there are always singles.
+        // The first home-lane square is still stackable; the final five
+        // coloured squares always split formations into singles.
+        PieceStatus.HOME_PATH ->
+            if (piece.progress == BoardTopology.HOME_PATH_START) -1 else null
         else -> null
     }
 }

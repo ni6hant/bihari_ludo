@@ -144,7 +144,7 @@ Do not stop after writing a plan. Do not ask for approval between ordinary imple
 
 ## 9. Required gameplay correctness
 Implement and test at least:
-- Stack sizes 2/3/4, divisibility, and divided movement (face ÷ rank); no stacks on star squares or anywhere in the home lane (automatic break).
+- Stack sizes 2/3/4, divisibility, and divided movement (face ÷ rank); no stacks on star squares; formations break in the final five home squares (the entry square may hold one).
 - Stack blocking by rank, exact-landing coexistence/capture, same-colour pass-over and rank-raising merges, and configurable lower-rank passing; blocked attempts show a red path/cross.
 - Optional use of a 6 (base entry or moving an out gotti), cut-tee returning eliminated gottis to their own base square, and free allocation order of chained values (e.g. Yellow 6-6-4 spending the 4 first).
 - Stamp breaking stack status through the isolated stamp policy.

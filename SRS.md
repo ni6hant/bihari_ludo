@@ -240,7 +240,7 @@ The Android implementation was completed and then refined from product-owner rev
   - **Use every roll** (new option, ON by default): if an earned value has no legal move, the turn's rolling ends ("null and void", like a three-sixes loss without undoing moves already made). Unused values and extra rolls are forfeited; Home-ee/Cut-tee runs already earned still settle. With it OFF the old behaviour applies (unused values are discarded and extra rolls continue).
   - Values are shown with an underline so a rotated 6 cannot be mistaken for a 9.
   - Gottis that reached home are locked winners: they are never offered as targets again, and rendering/persistence guard against progress beyond home.
-  - The home lane is completely stack-free (including the white entry square): gottis there are always singles.
+  - Stacks break automatically in the final five coloured home squares (52-56); the white home-entry square (51) may still hold one.
   - Player badges show small kill/death counters (gottis eliminated / times eliminated).
   - Fixed: assigning a value to a gotti already home crashed the app; it now explains that the gotti has finished.
   - Ordinary ring squares carry no direction chevrons. Each colour gets two mirrorable direction-of-travel arrows: a diagonal arrow at the ring's inner-corner turn beside its base, and a curved arrow at its arm tip turning from the ring into its home lane.

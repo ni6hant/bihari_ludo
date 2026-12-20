@@ -39,14 +39,19 @@ internal object GameStateValidator {
                 if (piece == null) {
                     errors += "Stack references unknown piece $key"
                 } else {
-                    if (piece.status != PieceStatus.TRACK) {
-                        errors += "Stacked piece $key is not on the ring"
-                    } else {
+                    val onRing = piece.status == PieceStatus.TRACK
+                    val onHomeEntry = piece.status == PieceStatus.HOME_PATH &&
+                        piece.progress == BoardTopology.HOME_PATH_START
+                    if (!onRing && !onHomeEntry) {
+                        errors += "Stacked piece $key is not on a stackable square"
+                    } else if (onRing) {
                         val cell = BoardTopology.ringIndexFor(state.player(piece.ownerId).color, piece.progress)
                         if (cell != stack.cell) errors += "Stacked piece $key is on the wrong cell"
                         if (cell != null && BoardTopology.isSafeRingIndex(cell)) {
                             errors += "Stacked piece $key is on a star square"
                         }
+                    } else if (stack.cell != -1) {
+                        errors += "Home-entry stack $key has a ring cell"
                     }
                     if (piece.stackId != stack.id) errors += "Stacked piece $key has stale stack id"
                 }
@@ -57,9 +62,11 @@ internal object GameStateValidator {
                 if (piece.stackId != null && piece.key !in stackMembers) {
                     errors += "Piece ${piece.key} points to a missing stack"
                 }
-                // Stacks only exist on the ring; the home lane always splits.
-                if (piece.status == PieceStatus.HOME_PATH && piece.stackId != null) {
-                    errors += "Piece ${piece.key} is stacked in the home lane"
+                // Stacks break in the final five coloured home squares.
+                if (piece.status == PieceStatus.HOME_PATH &&
+                    piece.progress >= BoardTopology.HOME_PATH_START + 1 && piece.stackId != null
+                ) {
+                    errors += "Piece ${piece.key} is stacked in the final home lane"
                 }
                 // A gotti that reached home can never move again.
                 if (piece.status == PieceStatus.HOME && piece.stackId != null) {

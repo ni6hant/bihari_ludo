@@ -85,9 +85,8 @@ class StackSemanticsTest {
     }
 
     @Test
-    fun stackBreaksEverywhereInTheHomeLane() {
-        // Progress 51 is the white home-entry square: the home lane is
-        // stack-free from the first square, so the stack breaks there too.
+    fun stackSurvivesOnHomeEntryButBreaksInTheFinalFive() {
+        // Progress 51 is the home-entry square: a stack may stand there.
         var entry = newTestState().startTurn(0).withPieces(
             Placement(0, 0, 48),
             Placement(0, 1, 48),
@@ -96,10 +95,10 @@ class StackSemanticsTest {
         entry = entry.apply(entry.actions().single { it.kind == LegalActionKind.MOVE })
         assertTrue(entry.player(0).pieces.take(2).all { it.progress == 51 })
         assertTrue(entry.player(0).pieces.take(2).all { it.status == PieceStatus.HOME_PATH })
-        assertTrue(entry.stacks.none { it.ownerId == 0 })
+        assertEquals(2, entry.stacks.single { it.ownerId == 0 }.rank)
         assertTrue(entry.validate())
 
-        // The coloured squares 52..56 also break it.
+        // The final five coloured squares 52..56 break the formation.
         var lane = newTestState().startTurn(0).withPieces(
             Placement(0, 0, 50),
             Placement(0, 1, 50),
