@@ -2,6 +2,7 @@ package com.ni6hant.bihari_ludo.ui.game
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +68,7 @@ private data class FlyingDie(
     val face: Int? = null,
     val rotation: Float = 0f,
     val settling: Boolean = true,
+    val alpha: Float = 0.95f,
 )
 
 /**
@@ -101,6 +103,14 @@ fun BaseDiceConsole(
     var consoleSizePx by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val configuration = LocalConfiguration.current
     val rotation = seat.rotationZ
+    // Once the roll is over and the player has choices to allocate, the die
+    // slowly fades so the earned values are the focus.
+    val choicesPending = state.legalActions.isNotEmpty() && game.turn.consecutiveSixes == 0
+    val consoleDieAlpha by animateFloatAsState(
+        if (choicesPending) 0.15f else 1f,
+        tween(durationMillis = 700),
+        label = "console-die-alpha",
+    )
 
     LaunchedEffect(color) {
         drag = Offset.Zero
@@ -140,8 +150,14 @@ fun BaseDiceConsole(
             )
             delay(40)
         }
-        // Hold the settled face so the last rolled value stays readable.
-        delay(1_800)
+        // Hold the settled face so the last rolled value stays readable, then
+        // fade the die away slowly once the player has choices to allocate.
+        val choicesPending = state.legalActions.isNotEmpty() && game.turn.consecutiveSixes == 0
+        delay(if (choicesPending) 350 else 1_400)
+        repeat(8) { step ->
+            flight = flight?.copy(alpha = 0.95f * (1f - (step + 1) / 8f))
+            delay(65)
+        }
         if (flight?.id == current.id) flight = null
     }
 
@@ -208,8 +224,7 @@ fun BaseDiceConsole(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    val face = when {
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {                    val face = when {
                         dragging -> (((abs(drag.x) + abs(drag.y)) / 7f).toInt() % 6) + 1
                         else -> game.turn.lastRoll
                     }
@@ -222,6 +237,7 @@ fun BaseDiceConsole(
                         },
                         modifier = Modifier
                             .fillMaxSize()
+                            .alpha(consoleDieAlpha)
                             .graphicsLayer { rotationZ = rotation },
                         background = ConsoleDieColor,
                         pipColor = ConsolePipColor,
@@ -232,7 +248,9 @@ fun BaseDiceConsole(
                             color = ConsolePipColor,
                             fontWeight = FontWeight.Black,
                             fontSize = 16.sp,
-                            modifier = Modifier.graphicsLayer { rotationZ = rotation },
+                            modifier = Modifier
+                                .alpha(consoleDieAlpha)
+                                .graphicsLayer { rotationZ = rotation },
                         )
                     }
                 }
@@ -270,7 +288,7 @@ fun BaseDiceConsole(
                         scaleX = scale
                         scaleY = scale
                     }
-                    .alpha(0.95f),
+                    .alpha(flying.alpha),
             ) {
                 DieFace(
                     face = flying.face,
