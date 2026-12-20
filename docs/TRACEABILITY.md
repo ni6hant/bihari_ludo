@@ -32,7 +32,7 @@ Status values: **Implemented and verified**, **Implemented but not yet verified*
 | NFR-001 Performance | Pure engine transitions are fast in tests; no FPS frame profiling was performed on device | Implemented but not yet verified |
 | NFR-002 Audio latency | SoundPool preloads the generated rattle and stops on lifecycle events; latency was not measured | Implemented but not yet verified |
 | NFR-003 Determinism | `ManualAllocationAndDeterminismTest`, deterministic full-game simulation | Implemented and verified |
-| NFR-004 Reliability | Immutable transitions, validation, transactional three-sixes rollback tests | Implemented and verified |
+| NFR-004 Reliability | Immutable transitions, validation, transactional three-sixes rollback tests; a full automated 2-player game ran on the API 36 device (186 rolls, Red won, no crash or stuck state) | Implemented and verified |
 | NFR-005 Compatibility | minSdk 26, compile/target 36; installed and exercised on API 36 device. Other API levels not tested | Implemented and verified |
 | NFR-006 Maintainability | `:engine` is pure Kotlin with no Android imports; engine collaborators, app services and Compose sections are separated by responsibility | Implemented and verified |
 | NFR-007 Testability | Engine, gesture, profile, gesture-normalizer and snapshot tests run without UI | Implemented and verified |

@@ -121,6 +121,7 @@ app/                    Android app, Compose UI, dice/gesture pipeline, persiste
   src/androidTest/...   Compose UI instrumentation tests
 engine/                 Pure-Kotlin board topology, rules engine and unit tests
 playstore/              Listing copy, privacy policy, graphics, screenshots, publishing checklist
+tools/                  Developer scripts (device playthrough automation)
 docs/                   Implementation conventions and rule interpretations
 gradle/                 Wrapper and version configuration
 .agent/STATE.md         Persistent implementation checkpoint

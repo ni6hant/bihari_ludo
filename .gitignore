@@ -27,6 +27,8 @@ secrets.properties
 
 # Generated local diagnostics
 *.log
+.playthrough-window.xml
+playthrough*.png
 
 # Local store artifacts (uploaded to Play / attached to GitHub releases)
 playstore/artifacts/

@@ -39,7 +39,7 @@ fun RuleSettings.ruleLines(): List<RuleLine> = listOf(
     ),
     RuleLine(
         "Allow lower stacks to pass",
-        "OFF (default): a higher opposing stack blocks lower formations and singles from passing it, shown with a red line and cross. Landing exactly on it is allowed; stacks break on stars and in the final five home squares.",
+        "OFF (default): a higher opposing stack blocks lower formations and singles from passing it, shown with a red line and cross. Landing exactly on it is allowed; stacks break on stars and everywhere in the home lane.",
         allowLowerRankPass,
         RuleIcon.PASS,
     ),
