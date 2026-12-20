@@ -85,6 +85,32 @@ class StackSemanticsTest {
     }
 
     @Test
+    fun anyFormationOnAnyOfTheFiveHomeLaneSquaresBreaks() {
+        // The home lane is exactly five squares and a double placed on any
+        // one of them dissolves into singles.
+        for (lane in 51..55) {
+            val state = newTestState().startTurn(0).withPieces(
+                Placement(0, 0, lane),
+                Placement(0, 1, lane),
+            )
+            assertTrue("lane $lane should hold no stack", state.stacks.none { it.ownerId == 0 })
+            assertTrue(state.player(0).pieces.take(2).all { it.stackId == null })
+        }
+        // Real landings from the ring: 49 + double(4)=2 -> 51, 50 + 2 -> 52.
+        var first = newTestState().startTurn(0).withPieces(Placement(0, 0, 49), Placement(0, 1, 49))
+        first = first.roll(4)
+        first = first.apply(first.actions().single { it.kind == LegalActionKind.MOVE })
+        assertTrue(first.player(0).pieces.take(2).all { it.progress == 51 })
+        assertTrue(first.stacks.none { it.ownerId == 0 })
+
+        var second = newTestState().startTurn(0).withPieces(Placement(0, 0, 50), Placement(0, 1, 50))
+        second = second.roll(4)
+        second = second.apply(second.actions().single { it.kind == LegalActionKind.MOVE })
+        assertTrue(second.player(0).pieces.take(2).all { it.progress == 52 })
+        assertTrue(second.stacks.none { it.ownerId == 0 })
+    }
+
+    @Test
     fun stackBreaksEverywhereInTheHomeLane() {
         // The home lane's five squares are all stack-free, entry square included.
         var entry = newTestState().startTurn(0).withPieces(
