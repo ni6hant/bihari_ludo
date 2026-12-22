@@ -392,7 +392,7 @@ private fun PlayerBadge(
 ) {
     val dark = isSystemInDarkTheme()
     val color = player.color.ludoColor(dark)
-    Surface(
+    Column(
         modifier = modifier.semantics {
             contentDescription = buildString {
                 append(player.name)
@@ -401,15 +401,22 @@ private fun PlayerBadge(
                 if (active) append(", current turn")
             }
         },
-        shape = RoundedCornerShape(14.dp),
-        color = if (active) color.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = if (active) 2.dp else 1.dp,
-            color = if (active) color else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-        ),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Column(Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        // Name square.
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = if (active) color.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surface,
+            border = BorderStroke(
+                width = if (active) 2.dp else 1.dp,
+                color = if (active) color else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Box(
                     Modifier
                         .size(9.dp)
@@ -437,45 +444,53 @@ private fun PlayerBadge(
                     )
                 }
             }
-            Spacer(Modifier.height(3.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                KillDeathCounter(kills = player.kills, deaths = player.deaths, tint = color)
-            }
-            if (player.achievements.isNotEmpty()) {
-                Spacer(Modifier.height(3.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    player.achievements.take(6).forEach { achievement ->
-                        MedalDot(achievement = achievement, tint = color, size = 12.dp)
-                    }
-                    if (player.achievements.size > 6) {
-                        Text(
-                            "+${player.achievements.size - 6}",
-                            fontSize = 8.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+        }
+        // Dedicated coloured stats square: kills, deaths, medals and the
+        // values lost this turn. Its fixed content never resizes the board.
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = color.copy(alpha = if (active) 0.22f else 0.10f),
+            border = BorderStroke(1.dp, color.copy(alpha = 0.65f)),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(horizontal = 6.dp, vertical = 3.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    KillDeathCounter(kills = player.kills, deaths = player.deaths, tint = color)
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        player.achievements.take(5).forEach { achievement ->
+                            MedalDot(achievement = achievement, tint = color, size = 10.dp)
+                        }
+                        if (player.achievements.size > 5) {
+                            Text(
+                                "+${player.achievements.size - 5}",
+                                fontSize = 7.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
-            }
-            if (destroyedFaces.isNotEmpty()) {
-                Spacer(Modifier.height(3.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    destroyedFaces.forEach { face ->
-                        Box(
-                            modifier = Modifier
-                                .size(16.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFFB3261E)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                face.toString(),
-                                color = Color.White,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Black,
-                            )
+                if (destroyedFaces.isNotEmpty()) {
+                    Spacer(Modifier.height(2.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        destroyedFaces.take(4).forEach { face ->
+                            Box(
+                                modifier = Modifier
+                                    .size(13.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(Color(0xFFB3261E)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    face.toString(),
+                                    color = Color.White,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Black,
+                                )
+                            }
                         }
                     }
                 }
