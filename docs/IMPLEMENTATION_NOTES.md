@@ -64,6 +64,7 @@ This file records the concrete interpretations shipped in the Android implementa
 - Gesture normalization is pure Kotlin and records path length, displacement, duration, peak/average speed, direction changes and a bounded intensity.
 - The outcome provider mixes quantized gesture features into a `SecureRandom` draw using a documented FNV-style mix, then samples weighted faces. It is not a distance-to-face mapping and is not claimed to be physical-dice randomness.
 - Same entropy seed + same motion + same profile is deterministic for tests.
+- Red Six and Red One bias the die equally for every player; only Hidden Advantage is per player, and only it uses a secret assignment. Each roll is an independent secure draw, so one player's sixes never reduce another's chance (verified by `DiceFairnessTest`). A lopsided short game is variance, not a per-player bias.
 - Four profiles are available; Balanced is the default. Bias weights are named constants in `DiceWeights` and are **provisional**:
 
 | Profile | Weight rule |
