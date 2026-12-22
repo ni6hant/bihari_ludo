@@ -120,7 +120,34 @@ class AchievementsTest {
     }
 
     @Test
-    fun sparedGottiGetsSavedEvenWhenAnotherGottiWasCaptured() {
+    fun lowerFormationCannotCutAHigherStack() {
+        val cell = (BoardTopology.startIndex(PlayerColor.RED) + 22) % BoardTopology.RING_SIZE
+        val greenProgress = progressAtCell(PlayerColor.GREEN, cell)
+        // A single Red gotti can only coexist with a Green double, not cut it.
+        var single = newTestState().startTurn(0).withPieces(
+            Placement(0, 0, 20),
+            Placement(1, 0, greenProgress),
+            Placement(1, 1, greenProgress),
+        )
+        single = single.roll(2)
+        assertTrue(
+            "single must not threaten a double: ${testEngine.savablePieceKeys(single)}",
+            testEngine.savablePieceKeys(single).isEmpty(),
+        )
+
+        // A Red double of equal rank can cut it.
+        var double = newTestState().startTurn(0).withPieces(
+            Placement(0, 0, 20),
+            Placement(0, 1, 20),
+            Placement(1, 0, greenProgress),
+            Placement(1, 1, greenProgress),
+        )
+        double = double.roll(4) // double moves 2
+        assertEquals(setOf(PieceKey(1, 0), PieceKey(1, 1)), testEngine.savablePieceKeys(double))
+    }
+
+    @Test
+    fun sparedGottiGetsThankYouWhenAnotherGottiWasCaptured() {
         // Blue at 10 can cut Green with a 6 (to 16) or Yellow with a 2 (to
         // 12). Blue takes the 2, so Green survives and deserves Saved.
         var state = newTestState().startTurn(3).withPieces(
@@ -135,7 +162,9 @@ class AchievementsTest {
             state.actions().single { it.face == 2 && it.toProgress == 12 },
         )
         assertEquals(PieceStatus.BASE, state.playerPiece(2, 0).status)
-        assertTrue(Achievement.SAVED in state.player(1).achievements)
+        // The spared gotti was not cut, but the player did cut one: Thank You.
+        assertTrue(Achievement.THANK_YOU in state.player(1).achievements)
+        assertFalse(Achievement.SAVED in state.player(1).achievements)
     }
     @Test
     fun eliminatedGottiDoesNotGetSaved() {

@@ -269,22 +269,27 @@ class GameEngine(
         )
         current = StackNormalizer.normalize(current)
 
-        // "Saved": a gotti could have been cut before the move, but after it
-        // no remaining value can cut it any more (the player skipped it or
-        // captured something else instead). A gotti that WAS eliminated is
-        // not saved, so victims whose death count rose are excluded.
+        // "Saved" / "Thank You": a gotti could have been cut before the move,
+        // but after it no remaining value can cut it any more. A gotti that WAS
+        // eliminated is excluded, and if the move did cut something else the
+        // survivor gets a Thank You instead of Saved.
         val threatened = legal.filter { it.kind == LegalActionKind.MOVE }
-            .flatMap { capturableOwners(state, it) }
+            .flatMap { savableKeys(state, it).map { key -> key.playerId } }
             .distinct()
         if (threatened.isNotEmpty()) {
             val deathsBefore = state.players.associate { it.id to it.deaths }
             val stillThreatened = legalActions(current)
                 .filter { it.kind == LegalActionKind.MOVE }
-                .flatMap { capturableOwners(current, it) }
+                .flatMap { savableKeys(current, it).map { key -> key.playerId } }
                 .toSet()
+            val didCapture = current.players.sumOf { it.deaths } > state.players.sumOf { it.deaths }
             (threatened - stillThreatened).forEach { victimId ->
                 if (current.player(victimId).deaths == deathsBefore[victimId]) {
-                    current = Achievements.award(current, victimId, Achievement.SAVED)
+                    current = Achievements.award(
+                        current,
+                        victimId,
+                        if (didCapture) Achievement.THANK_YOU else Achievement.SAVED,
+                    )
                 }
             }
         }
@@ -338,26 +343,36 @@ class GameEngine(
 
     /**
      * Keys of gottis that a legal move of the active player could cut right
-     * now. Used by the UI's "Saved" medal to point at the lucky gottis.
+     * now. Rank-aware: a lower formation can never cut a higher stack (it
+     * merely coexists), so those gottis are not reported. Used by the UI's
+     * "Saved" medal and by the rivalry checks.
      */
-    fun savablePieceKeys(state: GameState): Set<PieceKey> {
+    fun savablePieceKeys(state: GameState): Set<PieceKey> =
+        legalActions(state)
+            .filter { it.kind == LegalActionKind.MOVE }
+            .flatMap { savableKeys(state, it) }
+            .toSet()
+
+    private fun savableKeys(state: GameState, action: LegalAction): Set<PieceKey> {
+        val to = action.toProgress
+        if (to > BoardTopology.LAST_RING_PROGRESS) return emptySet()
         val player = state.activePlayer
+        val cell = BoardTopology.ringIndexFor(player.color, to) ?: return emptySet()
+        if (BoardTopology.isSafeRingIndex(cell)) return emptySet()
+        val moverRank = action.targetPieceKeys.size
         val keys = mutableSetOf<PieceKey>()
-        for (action in legalActions(state).filter { it.kind == LegalActionKind.MOVE }) {
-            if (action.toProgress > BoardTopology.LAST_RING_PROGRESS) continue
-            val cell = BoardTopology.ringIndexFor(player.color, action.toProgress) ?: continue
-            if (BoardTopology.isSafeRingIndex(cell)) continue
-            for (owner in state.players.filter { it.id != player.id }) {
-                owner.pieces
-                    .filter {
-                        it.status == PieceStatus.TRACK &&
-                            BoardTopology.ringIndexFor(owner.color, it.progress) == cell
-                    }
-                    .forEach { keys += it.key }
-                state.stacks
-                    .filter { it.ownerId == owner.id && it.cell == cell }
-                    .forEach { keys += it.pieceKeys }
-            }
+        for (owner in state.players.filter { it.id != player.id }) {
+            // Stacked pieces are ranked as one formation below; only loose
+            // singles are always rank 1.
+            owner.pieces
+                .filter {
+                    it.status == PieceStatus.TRACK && it.stackId == null &&
+                        BoardTopology.ringIndexFor(owner.color, it.progress) == cell
+                }
+                .forEach { keys += it.key }
+            state.stacks
+                .filter { it.ownerId == owner.id && it.cell == cell && moverRank >= it.rank }
+                .forEach { keys += it.pieceKeys }
         }
         return keys
     }
@@ -532,22 +547,6 @@ class GameEngine(
             current = Achievements.award(current, player.id, Achievement.WELCOME)
         }
         return current
-    }
-
-    /** Owners whose gottis stand where [action] would land and could be cut. */
-    private fun capturableOwners(state: GameState, action: LegalAction): List<Int> {
-        if (action.kind != LegalActionKind.MOVE) return emptyList()
-        val to = action.toProgress
-        if (to > BoardTopology.LAST_RING_PROGRESS) return emptyList()
-        val player = state.activePlayer
-        val cell = BoardTopology.ringIndexFor(player.color, to) ?: return emptyList()
-        if (BoardTopology.isSafeRingIndex(cell)) return emptyList()
-        return state.players.filter { it.id != player.id }.filter { owner ->
-            owner.pieces.any { piece ->
-                piece.status == PieceStatus.TRACK &&
-                    BoardTopology.ringIndexFor(owner.color, piece.progress) == cell
-            } || state.stacks.any { it.ownerId == owner.id && it.cell == cell }
-        }.map { it.id }
     }
 
     private fun queueBonus(state: GameState, type: BonusType): GameState {

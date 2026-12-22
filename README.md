@@ -14,7 +14,7 @@ The project started from the specification package in this repository. The Andro
 - Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
 - Versioned local game persistence with engine validation and corrupt-snapshot preservation.
 - Verified on the connected Xiaomi M2101K6P (Android API 36) during development.
-- Latest verification: **97 engine tests, 69 app JVM tests, 28 connected UI tests - 194 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
+- Latest verification: **98 engine tests, 69 app JVM tests, 28 connected UI tests - 195 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
 
 ## Features
 
@@ -42,7 +42,7 @@ The project started from the specification package in this repository. The Andro
 - Opening three-roll tries occur only until the first gotti ever leaves the yard; a player later eliminated back to base gets a single roll. Home-ee earned with a 6 is kept behind the six-continue roll and is never lost. A capture always earns exactly one Cut-tee bonus run.
 - Undo: after a move made from a real choice, an Undo button is offered for five seconds (or until the next roll). It restores the board and your unchanged values without allowing a re-roll; it never appears when the move was forced.
 - Rank system: the game continues after the first player brings all four gottis in, with a five-second party and a colour-specific winning jingle for each finisher; their square shows "Winner 1st" or 2nd/3rd/4th.
-- Achievements: 32 one-time medals per player (e.g. Shri Ganeshaya Namah, Ek Villain, Jackpot, Hattrick, Swades, Chak De India, Singham, Welcome) shown in each player's stats square, announced with a medal banner, a per-achievement jingle and an optional spoken line, and listed on the end screen. The Saved medal outlines and points at the gottis that could have been cut. Each medal's audio is its own file, `ach_<achievement>.wav` in `res/raw`, so it can be replaced by dropping in a new file with the same name.
+- Achievements: 33 one-time medals per player (e.g. Shri Ganeshaya Namah, Ek Villain, Jackpot, Hattrick, Swades, Chak De India, Singham, Welcome) shown in each player's stats square, announced with a medal banner, a per-achievement jingle and an optional spoken line, and listed on the end screen. The Saved medal outlines and points at the gottis that could have been cut. Each medal's audio is its own file, `ach_<achievement>.wav` in `res/raw`, so it can be replaced by dropping in a new file with the same name.
 - End-screen fun stats: top killer, most eliminated, six magnet, void magnet, busiest roller and one magnet (ties share a line, empty categories are hidden).
 - Home gottis are locked winners and can never be moved or targeted again; player badges show kill/death counters and the finishing place.
 - Six selectable table backgrounds from the owner's own photographs (mat, blanket, kota stone, gadda, chauki, painted bench) plus the plain default, shown dimmed behind the UI. Vector pictograms accompany rule toggles, player-count choices, sound/haptics options and the start action.

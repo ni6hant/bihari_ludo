@@ -41,6 +41,7 @@ enum class Achievement {
     DUSHMAN,
     PHIR_HERA_PHERI,
     ANDAZ_APNA_APNA,
+    THANK_YOU,
 }
 
 data class HiddenRoleEntry(val playerId: Int, val role: HiddenRole)

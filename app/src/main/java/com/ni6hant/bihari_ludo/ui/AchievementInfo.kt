@@ -81,4 +81,6 @@ fun Achievement.info(): AchievementInfo = when (this) {
         AchievementInfo("Phir Hera Pheri", "Khud maara, khud pit gaye! Wah!", "P", MedalSound.WAH)
     Achievement.ANDAZ_APNA_APNA ->
         AchievementInfo("Andaz Apna Apna", "Yeh dono lad rahe hain ya khel rahe hain?", "A", MedalSound.POP)
+    Achievement.THANK_YOU ->
+        AchievementInfo("Thank You", "Mauka haath se nikal gaya, par ek gotti bach gayi!", "T", MedalSound.POP)
 }
