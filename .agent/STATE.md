@@ -52,6 +52,7 @@
   - End-screen fun stats: top killer, most eliminated, six magnet, void magnet, busiest roller and one magnet, computed in `GameSummaryFactory` (ties share a line, empty categories hidden).
   - Winner celebration: a player who brings all four gottis in gets a five-second centre party with a colour-specific winning jingle (four melodies for Red/Green/Yellow/Blue); their player square shows "Winner 1st" (or 2nd/3rd/4th), cancelled by the next action.
   - Fixed: the blocked-path cross for another player's gotti was drawn using the active player's colour mapping, putting it on a random square; it now uses the gotti owner's colour (regression test added).
+  - Saved now compares threats before and after the move: a gotti that is no longer capturable earns it even if the player captured a different gotti (corner squares covered by a test).
   - Saved medal points at the gottis it is about: rings around each gotti that could have been cut with arrows from the banner, fading with it (`GameEngine.savablePieceKeys`, `SavedMedalOverlay`).
   - Value chips moved into the free centre band of the active base (die at top, status at bottom) and drawn under the gottis, so every gotti in the yard stays tappable and no chip covers one.
   - Medal banners linger longer (about 4.7s) and fade out slowly; a newly earned medal replaces the previous banner immediately.

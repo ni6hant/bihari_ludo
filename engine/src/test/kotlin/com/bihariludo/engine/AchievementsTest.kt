@@ -98,6 +98,46 @@ class AchievementsTest {
     }
 
     @Test
+    fun savedAlsoTriggersOnCornerSquares() {
+        // Blue (player 3 in the test setup) is one step behind the corner
+        // square ring[18]; Green (player 1) stands on it. Yellow is present
+        // too. Blue rolls 1 and moves another gotti instead of capturing.
+        val cornerCell = 18
+        val blueStart = BoardTopology.startIndex(PlayerColor.BLUE)
+        val blueBehind = (cornerCell - 1 - blueStart + BoardTopology.RING_SIZE) % BoardTopology.RING_SIZE
+        val greenProgress = progressAtCell(PlayerColor.GREEN, cornerCell)
+        var state = newTestState().startTurn(3).withPieces(
+            Placement(3, 0, blueBehind),
+            Placement(3, 1, 10),
+            Placement(1, 0, greenProgress),
+        )
+        state = state.roll(1)
+        assertEquals(setOf(PieceKey(1, 0)), testEngine.savablePieceKeys(state))
+        state = state.apply(
+            state.actions().single { PieceKey(3, 1) in it.targetPieceKeys },
+        )
+        assertTrue(Achievement.SAVED in state.player(1).achievements)
+    }
+
+    @Test
+    fun sparedGottiGetsSavedEvenWhenAnotherGottiWasCaptured() {
+        // Blue at 10 can cut Green with a 6 (to 16) or Yellow with a 2 (to
+        // 12). Blue takes the 2, so Green survives and deserves Saved.
+        var state = newTestState().startTurn(3).withPieces(
+            Placement(3, 0, 10),
+            Placement(1, 0, progressAtCell(PlayerColor.GREEN, 42)),
+            Placement(2, 0, progressAtCell(PlayerColor.YELLOW, 38)),
+        )
+        state = state.roll(6)
+        state = state.roll(2)
+        assertEquals(setOf(PieceKey(1, 0), PieceKey(2, 0)), testEngine.savablePieceKeys(state))
+        state = state.apply(
+            state.actions().single { it.face == 2 && it.toProgress == 12 },
+        )
+        assertEquals(PieceStatus.BASE, state.playerPiece(2, 0).status)
+        assertTrue(Achievement.SAVED in state.player(1).achievements)
+    }
+    @Test
     fun savedWhenACaptureIsSkipped() {
         val captureProgress = progressAtCell(
             PlayerColor.GREEN,

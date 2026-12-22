@@ -239,12 +239,18 @@ class GameEngine(
         )
         current = StackNormalizer.normalize(current)
 
-        // "Saved": a capture was available but was not taken.
+        // "Saved": a gotti could have been cut before the move, but after it
+        // no remaining value can cut it any more (the player skipped it or
+        // captured something else instead).
         val threatened = legal.filter { it.kind == LegalActionKind.MOVE }
             .flatMap { capturableOwners(state, it) }
             .distinct()
-        if (threatened.isNotEmpty() && capturableOwners(state, action).isEmpty()) {
-            threatened.forEach { victimId ->
+        if (threatened.isNotEmpty()) {
+            val stillThreatened = legalActions(current)
+                .filter { it.kind == LegalActionKind.MOVE }
+                .flatMap { capturableOwners(current, it) }
+                .toSet()
+            (threatened - stillThreatened).forEach { victimId ->
                 current = Achievements.award(current, victimId, Achievement.SAVED)
             }
         }
