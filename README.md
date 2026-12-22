@@ -14,7 +14,7 @@ The project started from the specification package in this repository. The Andro
 - Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
 - Versioned local game persistence with engine validation and corrupt-snapshot preservation.
 - Verified on the connected Xiaomi M2101K6P (Android API 36) during development.
-- Latest verification: **81 engine tests, 63 app JVM tests, 25 connected UI tests - 169 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
+- Latest verification: **84 engine tests, 65 app JVM tests, 26 connected UI tests - 175 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
 
 ## Features
 
@@ -31,7 +31,7 @@ The project started from the specification package in this repository. The Andro
 - Hard base-entry rule: only a 6 brings a gotti out; that 6 is consumed and does not also move the piece six.
 - Four dice profiles: Balanced (default), Red Six, Red One and Hidden Advantage.
 - Shake/drag only from the active player's base die square; the released die tumbles out over the board and settles, with motion-linked rattle audio and optional haptics.
-- Turn controls sit in the active player's base yard, oriented toward their seat, with earned values in the same square. The turn die is an isometric cube that shivers while it is that player's turn, value chips wobble when a decision is needed, the settled die face is held longer so the last roll stays readable, and the flying die is clamped inside the screen.
+- Turn controls sit in the active player's base yard, oriented toward their seat, with earned values in the same square. The turn die is an isometric cube that shivers while it is that player's turn, value chips shake when a decision is needed, the settled die face is held briefly and then fades, and the flying die travels to the screen edge in the flick direction.
 - Home arrivals throw a short centre-square party (rings and confetti) with a fanfare; it never blocks play and any next action cancels it immediately. The final winning gotti celebrates on the summary screen, where it would otherwise be replaced before it could animate.
 - A winning home fanfare plays whenever a gotti reaches home, including the final gotti on the summary screen.
 - When a roll has nothing to run, the last die face and value stay faded in that player's base for a few seconds as a reminder. Once a roll has ended and the player has choices to allocate, the die fades away slowly so the earned values are the focus.
@@ -44,7 +44,7 @@ The project started from the specification package in this repository. The Andro
 - Achievements: twelve one-time medals per player, with the Saved medal outlining and pointing at the gottis that could have been cut (First Blood, First Homie, Saved, High Roller, Bad Luck, Triple Trouble, Early Bird, Serial Killer, Punching Bag, Six Addict, Close Call, Untouchable) shown under each player's box, announced with a medal banner, a funny sting and an optional spoken line, and listed on the end screen.
 - End-screen fun stats: top killer, most eliminated, six magnet, void magnet, busiest roller and one magnet (ties share a line, empty categories are hidden).
 - Home gottis are locked winners and can never be moved or targeted again; player badges show kill/death counters and the finishing place.
-- Seven selectable table backgrounds from the owner's own photographs (mat, blanket, kota stone, gadda, chauki, painted bench) plus the plain default, shown dimmed behind the UI. Vector pictograms accompany rule toggles, player-count choices, sound/haptics options and the start action.
+- Six selectable table backgrounds from the owner's own photographs (mat, blanket, kota stone, gadda, chauki, painted bench) plus the plain default, shown dimmed behind the UI. Vector pictograms accompany rule toggles, player-count choices, sound/haptics options and the start action.
 - Sound/haptics toggles and volume, respecting device capabilities, in a gear-symbol settings sheet in game (volume, vibration and table background).
 - Resume/discard flow for an in-progress game; post-game hidden-assignment disclosure.
 - Debug-build sandbox: force dice values, move any gotti, switch turns, add values/bonuses, and change rule settings mid-game. Debug changes are in-memory only and never overwrite the saved game.
@@ -73,7 +73,7 @@ bihari.versionName=1.11.0
 | Signed release | 11 | 1.9.1 | Closed testing build |
 | Signed release | 12 | 1.9.2 | Open testing build |
 | Signed release | 13 | 1.9.3 | Production release |
-| Signed release | 14 | 1.10.0 | Unreleased: rank system, achievements foundation, visual cues |
+| Signed release | 14 | 1.10.0 | Never published; superseded by 1.11.0 |
 | Current signed release | 15 | 1.11.0 | Achievements with medals/voice, fun stats, backgrounds and settings, New Game/Continue |
 
 The application id is **`com.ni6hant.bihari_ludo`** (namespace and Kotlin package match). Changing an application id creates a new app identity: it installs alongside, and does not share data with, any build made under the old id.

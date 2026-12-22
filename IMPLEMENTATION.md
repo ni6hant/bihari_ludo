@@ -59,7 +59,7 @@ Follow milestones in dependency order. Each milestone is independently verifiabl
 
 ## Milestone 6 — Game UI and manual dice allocation
 **Objective:** Implement setup, board, player interaction, and chained-value assignment.
-- **Scope:** Player setup, rule configuration, board/piece rendering, legal move highlighting, dice-token tray, manual allocation (no auto-apply), turn/bonus messaging.
+- **Scope:** Player setup, rule configuration, board/piece rendering, legal move highlighting, dice-token tray, manual allocation (auto-run only when every allocation is identical), turn/bonus messaging.
 - **Prerequisites:** Milestones 2–5.
 - **Expected files/components:** Compose screens/components, ViewModels, UI state mappers, accessibility semantics.
 - **Dependencies:** Stable engine and dice pipeline contracts.
@@ -121,7 +121,7 @@ Maintain a table or machine-readable checklist mapping FR/NFR/SEC IDs to impleme
 | 4 Dice profiles/gesture pipeline | Complete | Four profiles, hidden assignment, seeded outcome and gesture tests |
 | 5 Audio/haptics/dice UX | Complete | SoundPool rattle/tap/knife/home sounds, lifecycle stop/release, base-die gesture, held settled face, board die overlay |
 | 6 Game UI/manual allocation | Complete | Setup, seat-oriented base console, board with per-colour direction arrows, large draggable value chips (any order), blocked-path overlay, centre celebrations, manual allocation with six accumulation and identical-outcome auto-run, rules dialog |
-| 7 Persistence/lifecycle/summary | Complete | V5 snapshot, corruption handling, resume/discard, hidden summary, final standings |
+| 7 Persistence/lifecycle/summary | Complete | V7 snapshot, corruption handling, resume/discard, hidden summary, final standings |
 | 8 Integration/device/hardening | Complete | API 36 install/run, process-death resume, Compose UI tests including drag-to-gotti |
 | 9 Final verification/checkpoint | Complete | Documentation and local Git checkpoints; no critical defect known |
 | 10 Play Store correction round + signed release | Complete | Divided stack movement, star/final-five stack breaking, optional-6 and Yellow 6-6-4 regressions, signed APK/AAB at versionCode 3 / 1.2.0 |
@@ -144,4 +144,4 @@ Latest verification commands:
 .\gradlew.bat --offline :app:assembleRelease :app:bundleRelease
 ```
 
-Latest recorded result: **169 tests, 0 failures** (81 engine, 63 app JVM, 25 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).
+Latest recorded result: **175 tests, 0 failures** (84 engine, 65 app JVM, 26 connected UI). Remaining known limitations are tracked in `docs/TRACEABILITY.md` (audio/performance profiling, dense-board touch targets, single device API level, provisional product weights).

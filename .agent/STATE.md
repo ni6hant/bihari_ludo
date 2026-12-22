@@ -5,7 +5,7 @@
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
 - Latest signed release: versionCode 15, versionName 1.11.0; AAB and APK produced and signature-verified.
-- Latest tests: engine 81/81, app JVM 63/63, connected Android UI 25/25. Total 169 tests, 0 failures.
+- Latest tests: engine 84/84, app JVM 65/65, connected Android UI 26/26. Total 175 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
@@ -19,8 +19,8 @@
 - Milestones 0–3: repo/environment recon, Compose foundation, pure-Kotlin engine, board topology, Bihari stack/block/stamp/six/bonus/opening rules, rollback, validation and tests.
 - Milestone 4: four dice profiles with provisional documented weights, hidden assignment factory, entropy boundary, gesture normalization and outcome provider.
 - Milestone 5: generated preloaded rattle WAV, SoundPool controller, base-die shake gesture, die overlay animation, haptics and preferences.
-- Milestone 6: setup screen, board renderer, base-console controls, manual dice allocation (no auto-apply), rules dialog and turn UI.
-- Milestone 7: versioned V5 snapshot repository, validation, corruption preservation, resume/discard and post-game summary with hidden disclosure and final standings.
+- Milestone 6: setup screen, board renderer, base-console controls, manual dice allocation, rules dialog and turn UI.
+- Milestone 7: versioned V7 snapshot repository, validation, corruption preservation, resume/discard and post-game summary with hidden disclosure and final standings.
 - Milestone 8: API 36 device validation, save/force-stop/resume, process-death persistence, 4-player order/layout inspection, connected Compose tests.
 - Latest refinements:
   - Board colours/turn order Red → Blue → Yellow → Green; seats Red left, Blue bottom, Yellow right, Green top.
@@ -66,19 +66,20 @@
   - Exact gotti palette: Red #FF0000, Blue #0000FF, Yellow #FFFF00, Green #00FF00, with dark-theme accents derived by lightening; launcher icon and store graphics regenerated from the same palette.
   - Small flicks roll: a short but fast flick passes the gesture filter (new `flickMinPathLength`/`flickMinPeakSpeed` in `GestureConfig`) while taps and slow short drags stay rejected; unit-tested.
   - Roll-again reminder (no version change): trying to spend a value while a six chain is open wiggles the targeted gotti with a pulsing roll icon and the hint "Six! Roll again before using any value."; chips stay draggable and the active player's gottis tappable during the chain; connected test `tryingToMoveDuringASixChainShowsTheRollReminder`.
-  - Rank system (no version change): play continues after the first winner; finishers are recorded in `GameState.ranking` (winner first), turns skip them, badges show their place, and the last unfinished player is ranked last when only one remains. Summary shows final standings. State version bumped to 5 (`BIHARI_LUDO_STATE_V5`) for the new field.\n  - Winning home fanfare (no version change): a gotti reaching home plays the home chime, and the final winning gotti plays it on the summary screen (previously the game screen was replaced in the same frame, so the last gotti was silent). SummaryScreen now takes soundEnabled/volume.
+  - Rank system (no version change): play continues after the first winner; finishers are recorded in `GameState.ranking` (winner first), turns skip them, badges show their place, and the last unfinished player is ranked last when only one remains. Summary shows final standings. State version bumped to 5 (`BIHARI_LUDO_STATE_V5`) for the new field.
+  - Winning home fanfare (no version change): a gotti reaching home plays the home chime, and the final winning gotti plays it on the summary screen (previously the game screen was replaced in the same frame, so the last gotti was silent). SummaryScreen now takes soundEnabled/volume.
   - Faded last-roll reminder (no version change): when a roll ends with no value to run and the turn passes, the rolled die face and value chip stay faded in the roller's base for ~3s (`FadedLastRoll`); connected test `fadedLastRollShowsInTheRollersBase`.
   - Single-value tap allocation (no version change): with exactly one earned value, tapping any gotti that can use it moves it, even when several identical targets exist (`TapAllocation`, unit-tested).
   - Edge-swipe protection (no version change): board registered with `Modifier.systemGestureExclusion()`; back is always two-press - the first shows a "Swipe twice for back button" toast and the second within 2s opens the exit menu (the header lock toggle was removed). Home/recent gesture is system-owned and cannot be disabled.
 
 ## Current task
-- No active feature task; the app is feature-complete, v1.7.0 is built, and the Play Store publishing package is ready.
+- No active feature task; the app is feature-complete, v1.11.0 is built, and the Play Store publishing package is ready.
 - Requirement evidence is in `docs/TRACEABILITY.md`; store copy and assets are in `playstore/`.
 
 ## Next steps
-1. Upload `playstore/artifacts/bihari-ludo-1.7.0.aab` to a Play Console internal-testing track and complete the store forms from `playstore/README.md`.
+1. Upload `playstore/artifacts/bihari-ludo-1.11.0.aab` to a Play Console internal-testing track and complete the store forms from `playstore/README.md`.
 2. Host `playstore/privacy-policy.html` and paste its URL into the listing.
-3. Choose a `LICENSE` for the open-source repository and attach `bihari-ludo-1.7.0.apk` to the GitHub release.
+3. Choose a `LICENSE` for the open-source repository and attach `bihari-ludo-1.11.0.apk` to the GitHub release.
 4. Bump `versionCode` before every later upload.
 
 ## Important decisions
@@ -108,10 +109,10 @@
 - Commands:
   - `.\gradlew.bat --offline :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest`
   - `.\gradlew.bat --offline :app:connectedDebugAndroidTest`
-- Results: BUILD SUCCESSFUL; engine 73, app JVM 57, connected UI 18; all passed.
+- Results: BUILD SUCCESSFUL; engine 84, app JVM 65, connected UI 26; all passed.
 - Full gameplay on device: an automated adb run played a complete 2-player game on the API 36 device - 186 rolls (Red 97 / 12 sixes, Yellow 89 / 16 sixes), 0 voided by three sixes, ending on the summary "Red wins!" with no crash or stuck state. The device USB link dropped once mid-game and the saved in-memory game was resumed after reconnect. Automation script: `tools/playthrough.ps1`.
 - Device: installed/launched on API 36; base-console die and value flow inspected; six entry placed the gotti on spawn without advancing six; per-colour direction arrows (no per-square chevrons), held last-roll face and rotated home triangles inspected; rules dialog; save/resume across force-stop; no fatal/SoundPool errors. Connected run required uninstalling a release-signed build left on the device (signature mismatch blocks reinstall of the debug build).
 - Release build check: the signed release APK shows no Debug entry on setup or in-game (the debug sandbox is `BuildConfig.DEBUG`-gated only).
 - Privacy: aapt2 shows no network permission.
 - Release signing: `apksigner verify` reports a valid APK Signature Scheme v2 signature; `jarsigner -verify` reports the AAB jar verified. Keystore material and passwords remain local and git-ignored.
-- State version: 5 (`BIHARI_LUDO_STATE_V5`); older snapshots are refused and preserved for diagnosis.
+- State version: 7 (`BIHARI_LUDO_STATE_V7`); older snapshots are refused and preserved for diagnosis.

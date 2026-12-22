@@ -12,7 +12,7 @@ Build a native Android Ludo game with the configurable Bihari-style rules and ge
 
 Read this prompt and the relevant parts of the documents before implementation. Read the SRS and architecture sections relevant to the current milestone rather than repeatedly loading every file in full. Preserve FR/NFR/SEC identifiers in implementation notes and tests.
 
-The most important product differentiators are: stack formation/movement/blocking/stamp rules; three-sixes forfeiture and rollback; manual allocation of chained dice values; Home-ee/Cut-tee bonus runs and freeze behaviour; one-time opening attempts; four selectable dice profiles; and a satisfying on-screen shake/drag dice container whose motion contributes to dice outcomes and drives rattling sound.
+The most important product differentiators are: stack formation/movement/blocking/stamp rules; three-sixes forfeiture and rollback; manual allocation of chained dice values; Home-ee/Cut-tee bonus runs and freeze behaviour; three opening rolls until a gotti first leaves the yard; four selectable dice profiles; and a satisfying on-screen shake/drag dice container whose motion contributes to dice outcomes and drives rattling sound.
 
 Initial scope is offline local pass-and-play on Android, 2–4 players. Do not add online multiplayer, accounts, cloud services, analytics, ads, purchases, or other unrequested scope.
 
