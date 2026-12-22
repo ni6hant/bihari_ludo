@@ -1,11 +1,33 @@
+import java.io.File
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-val keystorePropertiesFile = rootProject.file("keystore.properties")
+// Signing material can live outside the project (for security). Point to it
+// with -Pbihari.keystoreProperties=<absolute path> or BIHARI_KEYSTORE_PROPERTIES.
+// The storeFile inside that properties file may also be an absolute path.
+val keystorePropertiesOverride = providers.gradleProperty("bihari.keystoreProperties").orNull
+    ?: providers.environmentVariable("BIHARI_KEYSTORE_PROPERTIES").orNull
+val keystorePropertiesFile = if (keystorePropertiesOverride != null) {
+    File(keystorePropertiesOverride)
+} else {
+    rootProject.file("keystore.properties")
+}
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.isFile) {
         keystorePropertiesFile.inputStream().use { load(it) }
     }
+}
+// A Windows path in a .properties file loses its backslashes (they are escape
+// characters), so build-release.bat passes the raw store path separately,
+// normalized to forward slashes.
+val storeFileOverride = providers.gradleProperty("bihari.storeFile").orNull
+    ?: providers.environmentVariable("BIHARI_STORE_FILE").orNull
+fun signingFile(key: String): File {
+    if (key == "storeFile" && storeFileOverride != null) return File(storeFileOverride)
+    val value = File(keystoreProperties.getProperty(key))
+    // Relative paths are resolved next to the properties file, so the
+    // keystore and its properties can be moved together.
+    return if (value.isAbsolute) value else keystorePropertiesFile.parentFile.resolve(value)
 }
 
 plugins {
@@ -32,7 +54,7 @@ android {
     signingConfigs {
         if (keystorePropertiesFile.isFile) {
             create("release") {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storeFile = signingFile("storeFile")
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")

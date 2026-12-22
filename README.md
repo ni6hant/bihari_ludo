@@ -82,7 +82,21 @@ The application id is **`com.ni6hant.bihari_ludo`** (namespace and Kotlin packag
 
 Release signing reads `keystore.properties` from the project root. The keystore, `keystore.properties` and signing passwords are local-only and git-ignored; never commit them.
 
-Build the signed artifacts:
+Quick way to build both signed artifacts (outputs land in `dist\`):
+
+```powershell
+.\build-release.bat
+```
+
+If the signing material lives outside this project for security, pass the absolute path of the properties file (or set `BIHARI_KEYSTORE_PROPERTIES`):
+
+```powershell
+.\build-release.bat "D:\secure\bihari\keystore.properties"
+```
+
+Inside that file `storeFile` may be an absolute Windows path - the script normalises the backslashes. `-Pbihari.keystoreProperties=...` and `-Pbihari.storeFile=...` can also be passed to Gradle directly.
+
+Build the signed artifacts by hand:
 
 ```powershell
 .\gradlew.bat --offline :app:assembleRelease :app:bundleRelease
