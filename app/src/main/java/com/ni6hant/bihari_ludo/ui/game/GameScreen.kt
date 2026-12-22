@@ -75,6 +75,7 @@ fun GameScreen(
     onShowRules: () -> Unit,
     onLeave: () -> Unit,
     onSettings: () -> Unit = {},
+    onUndo: () -> Unit = {},
     onDebug: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -195,6 +196,15 @@ fun GameScreen(
             }
             if (com.ni6hant.bihari_ludo.BuildConfig.DEBUG) {
                 TextButton(onClick = onDebug) { Text("Debug") }
+            }
+            if (state.canUndo) {
+                // Offered for five seconds (or until the next roll).
+                TextButton(
+                    onClick = onUndo,
+                    modifier = Modifier.semantics { contentDescription = "Undo last move" },
+                ) {
+                    Text("↶ Undo", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
             }
             TextButton(
                 onClick = onSettings,

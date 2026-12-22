@@ -14,7 +14,7 @@ The project started from the specification package in this repository. The Andro
 - Four dice profiles, including a Hidden Advantage assignment that is disclosed only after the game.
 - Versioned local game persistence with engine validation and corrupt-snapshot preservation.
 - Verified on the connected Xiaomi M2101K6P (Android API 36) during development.
-- Latest verification: **85 engine tests, 65 app JVM tests, 27 connected UI tests - 177 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
+- Latest verification: **85 engine tests, 67 app JVM tests, 28 connected UI tests - 180 tests, 0 failures**. See `.agent/STATE.md` for the current checkpoint.
 
 ## Features
 
@@ -40,6 +40,7 @@ The project started from the specification package in this repository. The Andro
 - Accepted moves step gotti-by-gotti around the board with a slight tap sound per square; non-active colours fade, the active home yard gets a white highlight, and unusable values are shown in red.
 - A blocked attempt draws a red line and cross on the blocking square with the reason; eliminations slide the gotti back to its base with a funny descending sound plus a centre slash animation and knife swoosh; home arrivals play a centre ring/check with a chime. Three sixes show a loud notice in the player's square with a distinct fail sound. Eliminated gottis return to their own base square.
 - Opening three-roll tries occur only until the first gotti ever leaves the yard; a player later eliminated back to base gets a single roll. Home-ee earned with a 6 is kept behind the six-continue roll and is never lost. A capture always earns exactly one Cut-tee bonus run.
+- Undo: after a move made from a real choice, an Undo button is offered for five seconds (or until the next roll). It restores the board and your unchanged values without allowing a re-roll; it never appears when the move was forced.
 - Rank system: the game continues after the first player brings all four gottis in, with a five-second party and a colour-specific winning jingle for each finisher; their square shows "Winner 1st" or 2nd/3rd/4th.
 - Achievements: twelve one-time medals per player, with the Saved medal outlining and pointing at the gottis that could have been cut (First Blood, First Homie, Saved, High Roller, Bad Luck, Triple Trouble, Early Bird, Serial Killer, Punching Bag, Six Addict, Close Call, Untouchable) shown under each player's box, announced with a medal banner, a funny sting and an optional spoken line, and listed on the end screen.
 - End-screen fun stats: top killer, most eliminated, six magnet, void magnet, busiest roller and one magnet (ties share a line, empty categories are hidden).

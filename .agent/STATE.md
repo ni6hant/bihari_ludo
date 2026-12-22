@@ -5,7 +5,7 @@
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
 - Latest signed release: versionCode 15, versionName 1.11.0; AAB and APK produced and signature-verified.
-- Latest tests: engine 85/85, app JVM 65/65, connected Android UI 27/27. Total 177 tests, 0 failures.
+- Latest tests: engine 85/85, app JVM 67/67, connected Android UI 28/28. Total 180 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
@@ -61,6 +61,7 @@
   - Main menu leads with New Game and Continue (Continue enabled only when a saved game exists, with a Discard action); the resume dialog was replaced by these buttons, and the bottom Start button was removed.
   - Visual cues: isometric shivering turn die, wobbling decision values, and a non-blocking home party (confetti + fanfare, 2.8s, cancelled by the next action); the final winning gotti celebrates on the summary screen with the party fanfare.
   - Uniform seat blueprint: `BoardTopology.seats` derives start index, base corner, home lane and centre marker for every colour from one arm-indexed list (no per-colour branches); UI seat sides and centre triangles also iterate that list. Auto-run now covers every no-choice state (single action included) and never fires while another roll is possible.
+  - Undo: after a move made from a genuine choice (never a forced/auto move), an Undo button is shown for 5s or until the next roll; it restores the pre-move state (same values, no re-roll) and clears animations. `UndoPolicy` is unit-tested and the header button is covered by a connected test.
   - Saved is never awarded to a gotti that was actually eliminated in that move (only to gottis that escaped).
   - While a six chain is open the value chips are preview-only: dimmed, not clickable and not draggable, and the die is drawn above them so it can always be rolled. The die pickup shrank to 44dp and the chips are smaller so nothing overlaps in the small yard.
   - Opening rolls are lost only when a gotti actually leaves the yard: a 6 (or a 6-6-6 void) no longer consumes them, and a non-six that ends a six chain during opening is kept as a value (previously it was dropped, deadlocking the turn).

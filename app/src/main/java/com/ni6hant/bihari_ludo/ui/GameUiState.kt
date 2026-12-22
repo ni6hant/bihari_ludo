@@ -200,6 +200,8 @@ data class GameUiState(
     val rollReminder: RollReminder? = null,
     val achievementToast: AchievementToast? = null,
     val showSettings: Boolean = false,
+    /** Undo is offered for five seconds after a move made from a real choice. */
+    val canUndo: Boolean = false,
     /** Chosen table background id (see GameBackground). */
     val background: String = "default",
 )

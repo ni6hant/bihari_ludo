@@ -351,6 +351,15 @@ class GameScreenTest {
     }
 
     @Test
+    fun undoButtonIsShownOnlyWhileOffered() {
+        var undone = false
+        showGame(state = initialState(), canRoll = false, canUndo = true, onUndo = { undone = true })
+        compose.onNodeWithContentDescription("Undo last move").assertExists()
+        compose.onNodeWithContentDescription("Undo last move").performClick()
+        compose.runOnIdle { assertTrue(undone) }
+    }
+
+    @Test
     fun tappingAnUnambiguousPieceStillDispatchesIt() {
         val state = stateWithSix()
         var tappedPiece: PieceKey? = null
@@ -378,6 +387,8 @@ class GameScreenTest {
         onPieceTapped: (PieceKey) -> Unit = {},
         onDebug: () -> Unit = {},
         onSettings: () -> Unit = {},
+        canUndo: Boolean = false,
+        onUndo: () -> Unit = {},
     ) {
         compose.setContent {
             BihariLudoTheme {
@@ -394,6 +405,7 @@ class GameScreenTest {
                         rollReminder = rollReminder,
                         achievementToast = achievementToast,
                         canRoll = canRoll,
+                        canUndo = canUndo,
                         soundEnabled = false,
                         hapticsEnabled = false,
                     ),
@@ -404,6 +416,7 @@ class GameScreenTest {
                     onShowRules = {},
                     onLeave = {},
                     onSettings = onSettings,
+                    onUndo = onUndo,
                     onDebug = onDebug,
                 )
             }

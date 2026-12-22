@@ -67,6 +67,7 @@ fun BihariLudoApp(viewModel: GameViewModel = viewModel()) {
                             onShowRules = { viewModel.showRules(true) },
                             onLeave = viewModel::leaveGame,
                             onSettings = { viewModel.showSettings(true) },
+                            onUndo = viewModel::undoLastMove,
                             onDebug = viewModel::openDebugMenu,
                         )
                         AppScreen.SUMMARY -> {

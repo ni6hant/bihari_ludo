@@ -74,6 +74,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var threeSixesJob: Job? = null
     private var fadedJob: Job? = null
     private var reminderJob: Job? = null
+    private var undoJob: Job? = null
+    private var undoState: GameState? = null
     private var autoRunJob: Job? = null
     private var nextCelebrationId = 1L
     private var nextBlockedId = 1L
@@ -205,6 +207,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun rollDice(features: GestureFeatures) {
         val state = currentGame ?: return
         if (_uiState.value.moveTrail != null) return
+        // The next roll ends any undo window.
+        clearUndo()
         clearCelebration()
         clearFadedLastRoll()
         if (!projector.canRoll(state)) {
@@ -892,6 +896,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun applyActionInternal(action: LegalAction) {
         val state = currentGame ?: return
         if (moveAnimationJob?.isActive == true) return
+        // Any new move ends the undo window for the previous one.
+        clearUndo()
         if (_uiState.value.debug.active) {
             commitAction(state, action)
             return
@@ -931,6 +937,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun commitAction(state: GameState, action: LegalAction) {
+        // Only a real decision can be undone (never a forced/auto move).
+        val canUndo = UndoPolicy.canUndo(engine.legalActions(state))
         when (val transition = engine.applyAction(state, action)) {
             is Transition.Rejected -> setHint(transition.reason)
             is Transition.Applied -> {
@@ -939,7 +947,65 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showReturning(state, transition.state)
                 showAchievements(state, transition.state)
                 updateGame(transition.state)
+                if (canUndo) offerUndo(state)
             }
+        }
+    }
+
+    fun undoLastMove() {
+        val restored = undoState ?: return
+        clearUndo()
+        // Stop any animation or overlay from the undone move.
+        moveAnimationJob?.cancel()
+        moveAnimationJob = null
+        celebrationJob?.cancel()
+        celebrationJob = null
+        returnJob?.cancel()
+        returnJob = null
+        threeSixesJob?.cancel()
+        threeSixesJob = null
+        fadedJob?.cancel()
+        fadedJob = null
+        reminderJob?.cancel()
+        reminderJob = null
+        currentGame = restored
+        persist(restored)
+        val projection = projector.project(restored)
+        _uiState.update {
+            it.copy(
+                screen = AppScreen.GAME,
+                game = projection.playerSafeState,
+                legalActions = projection.legalActions,
+                selectedTokenId = ValueSelection.current(restored.turn.tokens, null),
+                canRoll = projection.canRoll,
+                summary = null,
+                diceHint = "Move undone. Your values are unchanged.",
+                blockedPath = null,
+                celebration = null,
+                returningGottis = emptyList(),
+                threeSixesNotice = null,
+                fadedLastRoll = null,
+                moveTrail = null,
+            )
+        }
+    }
+
+    private fun offerUndo(before: GameState) {
+        undoJob?.cancel()
+        undoState = before
+        _uiState.update { it.copy(canUndo = true) }
+        undoJob = viewModelScope.launch {
+            delay(5_000)
+            clearUndo()
+        }
+    }
+
+    private fun clearUndo() {
+        undoJob?.cancel()
+        undoJob = null
+        undoState = null
+        if (_uiState.value.canUndo) {
+            _uiState.update { it.copy(canUndo = false) }
         }
     }
 
