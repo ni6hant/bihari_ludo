@@ -18,27 +18,27 @@ data class AchievementInfo(
 
 fun Achievement.info(): AchievementInfo = when (this) {
     Achievement.FIRST_BLOOD ->
-        AchievementInfo("First Blood", "First cut of the game!", "B", MedalSound.FANFARE)
+        AchievementInfo("Shri Ganeshaya Namah", "First cut of the game!", "B", MedalSound.FANFARE)
     Achievement.FIRST_HOMIE ->
-        AchievementInfo("First Homie", "First gotti safely home!", "H", MedalSound.FANFARE)
+        AchievementInfo("Kaun saala home kiya itna jaldi?", "First gotti safely home!", "H", MedalSound.FANFARE)
     Achievement.SAVED ->
-        AchievementInfo("Saved", "Could have been cut... but survived!", "S", MedalSound.POP)
+        AchievementInfo("Ye hain is desh ka bhavishwya", "Could have been cut... but survived!", "S", MedalSound.POP)
     Achievement.HIGH_ROLLER ->
-        AchievementInfo("High Roller", "Six, six, five! Show off.", "6", MedalSound.FANFARE)
+        AchievementInfo("Kripa bani hui hain.", "Six, six, five! Show off.", "6", MedalSound.FANFARE)
     Achievement.BAD_LUCK ->
-        AchievementInfo("Bad Luck", "A one on a bonus roll. Ouch.", "!", MedalSound.WAH)
+        AchievementInfo("Kripa ruki hui hain kahi", "A one on a bonus roll. Ouch.", "!", MedalSound.WAH)
     Achievement.TRIPLE_TROUBLE ->
-        AchievementInfo("Triple Trouble", "Three sixes and nothing to show.", "X", MedalSound.WAH)
+        AchievementInfo("Saala Kismat hi kharab hain", "Three sixes and nothing to show.", "X", MedalSound.WAH)
     Achievement.EARLY_BIRD ->
-        AchievementInfo("Early Bird", "First gotti out of the yard.", "E", MedalSound.POP)
+        AchievementInfo("Hum chale pardesh!", "First gotti out of the yard.", "E", MedalSound.POP)
     Achievement.SERIAL_KILLER ->
-        AchievementInfo("Serial Killer", "Three gottis cut in one game!", "K", MedalSound.FANFARE)
+        AchievementInfo("Churi mein bahut dhaar hain re!", "Three gottis cut in one game!", "K", MedalSound.FANFARE)
     Achievement.PUNCHING_BAG ->
-        AchievementInfo("Punching Bag", "Cut three times. Stay strong.", "P", MedalSound.WAH)
+        AchievementInfo("Mere Karan Arjun Aayenge", "Cut three times. Stay strong.", "P", MedalSound.WAH)
     Achievement.SIX_ADDICT ->
-        AchievementInfo("Six Addict", "Five sixes. The die loves you.", "A", MedalSound.FANFARE)
+        AchievementInfo("Six addict", "Five sixes. The die loves you.", "A", MedalSound.FANFARE)
     Achievement.CLOSE_CALL ->
-        AchievementInfo("Close Call", "One square from home!", "C", MedalSound.POP)
+        AchievementInfo("Kanthi", "One square from home!", "C", MedalSound.POP)
     Achievement.UNTOUCHABLE ->
-        AchievementInfo("Untouchable", "Finished without ever being cut!", "U", MedalSound.FANFARE)
+        AchievementInfo("Chota Don", "Finished without ever being cut!", "U", MedalSound.FANFARE)
 }

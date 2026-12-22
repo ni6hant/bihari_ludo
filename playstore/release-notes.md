@@ -3,7 +3,7 @@
 ## 1.11.0 (versionCode 15)
 
 - Rank system: play continues after the first winner; finishers are placed in order and the last player in comes last. Final standings on the end screen.
-- Achievements: twelve medals per player (First Blood, First Homie, Saved, High Roller, Bad Luck, Triple Trouble, Early Bird, Serial Killer, Punching Bag, Six Addict, Close Call, Untouchable) with a medal banner, funny stings and spoken lines.
+- Achievements: twelve medals per player (Shri Ganeshaya Namah|Kaun saala home kiya itna jaldi?|Ye hain is desh ka bhavishwya|Kripa bani hui hain.|Kripa ruki hui hain kahi|Saala Kismat hi kharab hain|Hum chale pardesh!|Churi mein bahut dhaar hain re!|Mere Karan Arjun Aayenge|Six addict|Kanthi|Chota Don) with a medal banner, funny stings and spoken lines.
 - Fun stats on the end screen, plus a five-second winner party with a different jingle for each colour.
 - In-game settings gear: volume, vibration and seven table backgrounds made from the owner's own photos.
 - Main menu now leads with New Game and Continue.

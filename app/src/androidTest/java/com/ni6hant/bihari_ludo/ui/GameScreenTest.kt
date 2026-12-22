@@ -182,7 +182,7 @@ class GameScreenTest {
                 achievement = com.bihariludo.engine.Achievement.FIRST_BLOOD,
             ),
         )
-        compose.onNodeWithText("First Blood · Red").assertExists()
+        compose.onNodeWithText("Shri Ganeshaya Namah · Red").assertExists()
         compose.onNodeWithText("First cut of the game!").assertExists()
     }
 
@@ -198,7 +198,7 @@ class GameScreenTest {
             )
         }
         showGame(state = state, canRoll = false)
-        compose.onNodeWithContentDescription("First Blood").assertExists()
+        compose.onNodeWithContentDescription("Shri Ganeshaya Namah").assertExists()
     }
 
     @Test
