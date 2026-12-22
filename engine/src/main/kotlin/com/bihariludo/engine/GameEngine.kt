@@ -227,6 +227,25 @@ class GameEngine(
         if (sixes >= 5) {
             current = Achievements.award(current, playerId, Achievement.SIX_ADDICT)
         }
+        if (sixes >= 3) {
+            current = Achievements.award(current, playerId, Achievement.KISMAT_CONNECTION)
+        }
+        val faces = current.rollHistory
+            .filter { it.playerId == playerId && !it.voidedByThreeSixes }
+            .map { it.face }
+        if (faces.count { it == 1 } >= 5) {
+            current = Achievements.award(current, playerId, Achievement.ZERO)
+        }
+        if (faces.toSet().containsAll((1..6).toList())) {
+            current = Achievements.award(current, playerId, Achievement.KHEL_KHEL_MEIN)
+        }
+        if (faces.size >= 3 && faces.takeLast(3).distinct().size == 1) {
+            current = Achievements.award(current, playerId, Achievement.HATTRICK)
+        }
+        val live = current.rollHistory.filter { !it.voidedByThreeSixes }
+        if (live.size >= 6 && live.takeLast(6).all { it.face == 6 }) {
+            current = Achievements.award(current, playerId, Achievement.JACKPOT)
+        }
         return current
     }
 
@@ -291,6 +310,10 @@ class GameEngine(
         var current = state.copy(ranking = ranking)
         if (player.deaths == 0) {
             current = Achievements.award(current, player.id, Achievement.UNTOUCHABLE)
+        }
+        current = Achievements.award(current, player.id, Achievement.CHAK_DE_INDIA)
+        if (player.deaths >= 5) {
+            current = Achievements.award(current, player.id, Achievement.MARD_KO_DARD_NAHI_HOTA)
         }
         current = appendEvent(
             current,
@@ -477,6 +500,9 @@ class GameEngine(
         if (to == BoardTopology.HOME_PROGRESS) {
             current = appendEvent(current, GameEventType.HOME, player.id, "${player.name} brought a piece home.")
             current = Achievements.firstInGame(current, player.id, Achievement.FIRST_HOMIE)
+            if (current.player(player.id).piecesHome >= 2) {
+                current = Achievements.award(current, player.id, Achievement.GHAR_WAPSI)
+            }
             if (current.settings.homeBonusEnabled) current = queueBonus(current, BonusType.HOME_EE)
         } else {
             if (to == BoardTopology.HOME_PROGRESS - 1) {
@@ -489,6 +515,19 @@ class GameEngine(
                 player.id,
                 "${player.name} moved ${movedKeys.size} piece(s) by $distance.",
             )
+        }
+        // Every gotti out of the yard, and several players sharing a square.
+        val mine = current.player(player.id)
+        if (mine.pieces.all { it.status != PieceStatus.BASE }) {
+            current = Achievements.award(current, player.id, Achievement.SWADES)
+        }
+        val ownersPerCell = current.players
+            .flatMap { owner -> owner.pieces.map { owner.id to it } }
+            .filter { it.second.status == PieceStatus.TRACK }
+            .groupBy { BoardTopology.ringIndexFor(current.player(it.first).color, it.second.progress) }
+            .mapValues { entry -> entry.value.map { it.first }.distinct().size }
+        if (ownersPerCell.values.any { it >= 3 }) {
+            current = Achievements.award(current, player.id, Achievement.WELCOME)
         }
         return current
     }

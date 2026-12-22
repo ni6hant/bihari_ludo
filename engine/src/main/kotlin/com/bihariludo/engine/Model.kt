@@ -21,6 +21,19 @@ enum class Achievement {
     SIX_ADDICT,
     CLOSE_CALL,
     UNTOUCHABLE,
+    EK_VILLAIN,
+    ZERO,
+    KHEL_KHEL_MEIN,
+    HATTRICK,
+    JACKPOT,
+    KISMAT_CONNECTION,
+    SWADES,
+    GHAR_WAPSI,
+    CHAK_DE_INDIA,
+    DHAMAAL,
+    SINGHAM,
+    MARD_KO_DARD_NAHI_HOTA,
+    WELCOME,
 }
 
 data class HiddenRoleEntry(val playerId: Int, val role: HiddenRole)

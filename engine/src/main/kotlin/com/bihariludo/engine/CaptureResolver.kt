@@ -52,9 +52,19 @@ internal class CaptureResolver(
         if (current.player(attacker.id).kills >= 3) {
             current = Achievements.award(current, attacker.id, Achievement.SERIAL_KILLER)
         }
+        if (current.player(attacker.id).kills >= 4) {
+            current = Achievements.award(current, attacker.id, Achievement.DHAMAAL)
+        }
+        if (current.player(attacker.id).kills >= 5) {
+            current = Achievements.award(current, attacker.id, Achievement.SINGHAM)
+        }
         state.players.filter { it.id != attacker.id }.forEach { victim ->
             if (current.player(victim.id).deaths >= 3) {
                 current = Achievements.award(current, victim.id, Achievement.PUNCHING_BAG)
+            }
+            if (current.player(victim.id).deaths >= 4) {
+                // The attacker who took the last gotti earns "Ek Villain".
+                current = Achievements.award(current, attacker.id, Achievement.EK_VILLAIN)
             }
         }
         val message = "${attacker.name} captured ${captured.size} piece(s)."

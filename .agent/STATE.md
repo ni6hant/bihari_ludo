@@ -5,7 +5,7 @@
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
 - Latest signed release: versionCode 15, versionName 1.11.0; AAB and APK produced and signature-verified.
-- Latest tests: engine 85/85, app JVM 69/69, connected Android UI 28/28. Total 182 tests, 0 failures.
+- Latest tests: engine 90/90, app JVM 69/69, connected Android UI 28/28. Total 187 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
@@ -48,7 +48,7 @@
   - 2026 fifth correction round (versionCode 9 / 1.8.0): new **Use every roll** option (ON by default) forfeits the rest of the turn when an earned value has no legal move (earlier moves stand; earned Home-ee/Cut-tee still settle); six sequences roll completely and values are allocated in any order (6, 6, 4); a run auto-applies only when every legal allocation is identical; underlined value numbers; kill/death counters on player badges; home gottis are locked winners; the home lane breaks stacks; fixed a crash when assigning a value to a gotti already home.
   - Home geometry corrected: the home lane is five squares (progress 51..55) and home is progress 56 at the centre marker, so a gotti three boxes from home needs exactly a 3 (previously six lane squares with two boxes drawn inside the triangle, which needed a 4). State version bumped to 4 (`BIHARI_LUDO_STATE_V4`) because progress values changed. Demonstrated on the phone: a Red gotti at home lane 3 went home with a 3 and started its Home-ee run.
   - 2026 sixth round (versionCode 10 / 1.9.0): a rolled 6 locks allocation completely (`legalActions` is empty while `consecutiveSixes > 0`) - the player must keep rolling until a non-6 ends the chain or the third six voids the turn, then assign every accumulated value in any order; the UI shows "Six! Roll again before using any value."
-  - Achievements: 12 one-time medals per player awarded in the engine (`PlayerState.achievements`, state V7) with tests: Shri Ganeshaya Namah|Kaun saala home kiya itna jaldi?|Ye hain is desh ka bhavishwya|Kripa bani hui hain.|Kripa ruki hui hain kahi|Saala Kismat hi kharab hain|Hum chale pardesh!|Churi mein bahut dhaar hain re!|Mere Karan Arjun Aayenge|Six addict|Kanthi|Chota Don. UI shows medal dots under each base box, a non-blocking banner with a funny sting and TTS line, and a Medals card on the end screen.
+  - Achievements: 25 one-time medals per player awarded in the engine (`PlayerState.achievements`, state V7) with tests. UI shows medal dots in each player's stats square, a non-blocking banner with a per-achievement jingle and TTS line, and a Medals card on the end screen.
   - End-screen fun stats: top killer, most eliminated, six magnet, void magnet, busiest roller and one magnet, computed in `GameSummaryFactory` (ties share a line, empty categories hidden).
   - Winner celebration: a player who brings all four gottis in gets a five-second centre party with a colour-specific winning jingle (four melodies for Red/Green/Yellow/Blue); their player square shows "Winner 1st" (or 2nd/3rd/4th), cancelled by the next action.
   - Fixed: the blocked-path cross for another player's gotti was drawn using the active player's colour mapping, putting it on a random square; it now uses the gotti owner's colour (regression test added).
@@ -61,6 +61,7 @@
   - Main menu leads with New Game and Continue (Continue enabled only when a saved game exists, with a Discard action); the resume dialog was replaced by these buttons, and the bottom Start button was removed.
   - Visual cues: isometric shivering turn die, wobbling decision values, and a non-blocking home party (confetti + fanfare, 2.8s, cancelled by the next action); the final winning gotti celebrates on the summary screen with the party fanfare.
   - Uniform seat blueprint: `BoardTopology.seats` derives start index, base corner, home lane and centre marker for every colour from one arm-indexed list (no per-colour branches); UI seat sides and centre triangles also iterate that list. Auto-run now covers every no-choice state (single action included) and never fires while another roll is possible.
+  - Achievement batch 2: 13 more medals (Ek Villain, Zero, Khel Khel Mein, Hattrick, Jackpot, Kismat Connection, Swades, Ghar Wapsi, Chak De India, Dhamaal, Singham, Mard Ko Dard Nahi Hota, Welcome) with engine triggers and tests; every achievement now has its own placeholder jingle `ach_<name>.wav` (resolved by name, user-replaceable).
   - Each player now has a name square plus its own coloured stats square (kills, deaths, medal dots and lost values), per the owner's sketch.
   - The board no longer shifts between turns: the header row (56dp) and player badge row (64dp) have fixed heights, so appearing Undo/Debug buttons, medals or counters cannot resize the board area; the title is single-line. Verified on device by measuring a token position before and after a turn (unchanged).
   - Undo is refused when the move earned the missed-opportunity (Saved) medal, with the reason shown in the hint line, so the medal cannot be farmed by undoing a skipped cut.
@@ -116,7 +117,7 @@
 - Commands:
   - `.\gradlew.bat --offline :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest`
   - `.\gradlew.bat --offline :app:connectedDebugAndroidTest`
-- Results: BUILD SUCCESSFUL; engine 85, app JVM 65, connected UI 26; all passed.
+- Results: BUILD SUCCESSFUL; engine 90, app JVM 65, connected UI 26; all passed.
 - Full gameplay on device: an automated adb run played a complete 2-player game on the API 36 device - 186 rolls (Red 97 / 12 sixes, Yellow 89 / 16 sixes), 0 voided by three sixes, ending on the summary "Red wins!" with no crash or stuck state. The device USB link dropped once mid-game and the saved in-memory game was resumed after reconnect. Automation script: `tools/playthrough.ps1`.
 - Device: installed/launched on API 36; base-console die and value flow inspected; six entry placed the gotti on spawn without advancing six; per-colour direction arrows (no per-square chevrons), held last-roll face and rotated home triangles inspected; rules dialog; save/resume across force-stop; no fatal/SoundPool errors. Connected run required uninstalling a release-signed build left on the device (signature mismatch blocks reinstall of the debug build).
 - Release build check: the signed release APK shows no Debug entry on setup or in-game (the debug sandbox is `BuildConfig.DEBUG`-gated only).

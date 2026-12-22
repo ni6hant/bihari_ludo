@@ -41,4 +41,30 @@ fun Achievement.info(): AchievementInfo = when (this) {
         AchievementInfo("Kanthi", "One square from home!", "C", MedalSound.POP)
     Achievement.UNTOUCHABLE ->
         AchievementInfo("Chota Don", "Finished without ever being cut!", "U", MedalSound.FANFARE)
+    Achievement.EK_VILLAIN ->
+        AchievementInfo("Ek Villain", "All four gottis of one player, gone.", "V", MedalSound.FANFARE)
+    Achievement.ZERO ->
+        AchievementInfo("Zero", "Five ones. Zero luck.", "0", MedalSound.WAH)
+    Achievement.KHEL_KHEL_MEIN ->
+        AchievementInfo("Khel Khel Mein", "Rolled every number from one to six.", "1", MedalSound.POP)
+    Achievement.HATTRICK ->
+        AchievementInfo("Hattrick", "Same number three times in a row!", "3", MedalSound.POP)
+    Achievement.JACKPOT ->
+        AchievementInfo("Jackpot", "Six sixes in a row across turns!", "$", MedalSound.FANFARE)
+    Achievement.KISMAT_CONNECTION ->
+        AchievementInfo("Kismat Connection", "Three sixes this game.", "6", MedalSound.POP)
+    Achievement.SWADES ->
+        AchievementInfo("Swades", "All four gottis out of the yard.", "W", MedalSound.FANFARE)
+    Achievement.GHAR_WAPSI ->
+        AchievementInfo("Ghar Wapsi", "Two gottis home.", "G", MedalSound.FANFARE)
+    Achievement.CHAK_DE_INDIA ->
+        AchievementInfo("Chak De India", "All four gottis home!", "C", MedalSound.FANFARE)
+    Achievement.DHAMAAL ->
+        AchievementInfo("Dhamaal", "Four eliminations in one game.", "D", MedalSound.FANFARE)
+    Achievement.SINGHAM ->
+        AchievementInfo("Singham", "Five eliminations. Full force.", "S", MedalSound.FANFARE)
+    Achievement.MARD_KO_DARD_NAHI_HOTA ->
+        AchievementInfo("Mard Ko Dard Nahi Hota", "Cut five times and still won!", "M", MedalSound.FANFARE)
+    Achievement.WELCOME ->
+        AchievementInfo("Welcome", "Three players on one square.", "W", MedalSound.POP)
 }

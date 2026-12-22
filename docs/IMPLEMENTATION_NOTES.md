@@ -43,6 +43,7 @@ This file records the concrete interpretations shipped in the Android implementa
 
 ## Ranking and game end
 
+- Achievement audio: every medal maps to `res/raw/ach_<achievement_lowercase>.wav` (looked up by name), with the shared fanfare/pop/sad-trombone stings as fallback. Replacing a medal's sound means overwriting that file - no code change.
 - The summary adds fun superlatives from the final state and roll history: top killer (most eliminations), most eliminated (most deaths), six magnet, void magnet (three-sixes), busiest roller and one magnet. Ties share a line and zero-value categories are omitted.
 - A player who brings all four gottis home is added to `GameState.ranking` (first finisher = winner) and their turn ends. The game continues while more than one player is unfinished; `passTurn` skips ranked players and player badges show their place.
 - When only one player is left, they are appended last and the game ends: the last person who did not get their gottis in comes last. The summary shows the full standings.

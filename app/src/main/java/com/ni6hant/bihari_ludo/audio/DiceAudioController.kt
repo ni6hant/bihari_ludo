@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.SoundPool
+import com.bihariludo.engine.Achievement
 import com.bihariludo.engine.PlayerColor
 import com.ni6hant.bihari_ludo.R
 
@@ -15,6 +16,9 @@ import com.ni6hant.bihari_ludo.R
  * screen or app lifecycle stops.
  */
 class DiceAudioController(context: Context) {
+    private val appContext = context.applicationContext
+    private val achievementIds = mutableMapOf<String, Int>()
+    private val achievementLoaded = mutableMapOf<String, Boolean>()
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_GAME)
@@ -84,6 +88,13 @@ class DiceAudioController(context: Context) {
         medalFanfareId = soundPool.load(context, R.raw.medal_fanfare, 1)
         medalPopId = soundPool.load(context, R.raw.medal_pop, 1)
         medalWahId = soundPool.load(context, R.raw.medal_wah, 1)
+        // One placeholder jingle per achievement (ach_<achievement>.wav), so
+        // each medal has its own audio that can be replaced file-for-file.
+        Achievement.entries.forEach { achievement ->
+            val key = achievement.name.lowercase()
+            val res = context.resources.getIdentifier("ach_$key", "raw", context.packageName)
+            if (res != 0) achievementIds[key] = soundPool.load(context, res, 1)
+        }
         soundPool.setOnLoadCompleteListener { pool, id, status ->
             when (id) {
                 soundId -> rattleLoaded = status == 0
@@ -96,7 +107,11 @@ class DiceAudioController(context: Context) {
                 medalFanfareId -> medalFanfareLoaded = status == 0
                 medalPopId -> medalPopLoaded = status == 0
                 medalWahId -> medalWahLoaded = status == 0
-                else -> winSoundIds.entries.firstOrNull { it.value == id }?.let { winLoaded[it.key] = status == 0 }
+                else -> {
+                    winSoundIds.entries.firstOrNull { it.value == id }?.let { winLoaded[it.key] = status == 0 }
+                    achievementIds.entries.firstOrNull { it.value == id }
+                        ?.let { achievementLoaded[it.key] = status == 0 }
+                }
             }
         }
     }
@@ -163,6 +178,18 @@ class DiceAudioController(context: Context) {
         if (!partyLoaded) return
         if (!focusHeld) requestFocus()
         soundPool.play(partySoundId, volume, volume, 1, 0, 1f)
+    }
+
+    /**
+     * Plays the achievement's own jingle. Returns false when no such audio is
+     * available so the caller can fall back to the shared medal stings.
+     */
+    fun playAchievement(achievement: Achievement): Boolean {
+        val key = achievement.name.lowercase()
+        val id = achievementIds[key] ?: return false
+        if (achievementLoaded[key] != true) return false
+        if (!focusHeld) requestFocus()
+        return soundPool.play(id, volume, volume, 1, 0, 1f) != 0
     }
 
     /** Funny sting for an earned medal. */

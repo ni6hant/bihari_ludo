@@ -146,10 +146,13 @@ fun GameScreen(
         val toast = state.achievementToast ?: return@LaunchedEffect
         if (!state.soundEnabled) return@LaunchedEffect
         val info = toast.achievement.info()
-        when (info.sound) {
-            com.ni6hant.bihari_ludo.ui.MedalSound.FANFARE -> audio.playMedalFanfare()
-            com.ni6hant.bihari_ludo.ui.MedalSound.POP -> audio.playMedalPop()
-            com.ni6hant.bihari_ludo.ui.MedalSound.WAH -> audio.playMedalWah()
+        // Each achievement has its own jingle; fall back to the shared sting.
+        if (!audio.playAchievement(toast.achievement)) {
+            when (info.sound) {
+                com.ni6hant.bihari_ludo.ui.MedalSound.FANFARE -> audio.playMedalFanfare()
+                com.ni6hant.bihari_ludo.ui.MedalSound.POP -> audio.playMedalPop()
+                com.ni6hant.bihari_ludo.ui.MedalSound.WAH -> audio.playMedalWah()
+            }
         }
         if (ttsReady) {
             runCatching {
