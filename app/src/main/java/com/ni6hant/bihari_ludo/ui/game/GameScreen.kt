@@ -180,18 +180,22 @@ fun GameScreen(
             .safeDrawingPadding()
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Fixed height so appearing buttons (Undo/Debug) never move the board.
+        Row(Modifier.height(56.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
                     "Bihari Ludo",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     game.activePlayer.name,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                     color = activeColor,
+                    maxLines = 1,
                 )
             }
             if (com.ni6hant.bihari_ludo.BuildConfig.DEBUG) {
@@ -218,7 +222,12 @@ fun GameScreen(
         }
 
         Spacer(Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Fixed height: medals, counters and destroyed-value rows come and go
+        // inside a badge without ever resizing the board below.
+        Row(
+            Modifier.height(64.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             game.players.forEach { player ->
                 PlayerBadge(
                     player = player,
