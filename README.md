@@ -80,23 +80,23 @@ The application id is **`com.ni6hant.bihari_ludo`** (namespace and Kotlin packag
 
 **Every Play Store upload must increase `versionCode`.** Update `bihari.versionCode` and `bihari.versionName` in `gradle.properties`, add the new row to this table, then rebuild. Play rejects a bundle whose `versionCode` is not higher than every previously uploaded build.
 
-Release signing reads `keystore.properties` from the project root. The keystore, `keystore.properties` and signing passwords are local-only and git-ignored; never commit them.
+Release signing uses `keystore.properties` (kept outside the project by default). The keystore, `keystore.properties` and signing passwords are local-only and git-ignored; never commit them.
 
 Quick way to build both signed artifacts (outputs land in `dist\`):
 
 ```powershell
-.\build-release.bat
+.\built_version.bat
 ```
 
-The script is generic for any Android app project. Signing material is read from `D:\@Projects\@AndroidApps\@KeyStore\for_making_apps\keystore.properties` by default (one properties file per app; pass a folder or file to override), and `dist\` gets `<project>-<version>.apk` and `.aab` parsed from the build output.
+`built_version.bat` + `signing.init.gradle` are a reusable pair: copy both into any Android project (even a brand-new one) and run the batch file - no project files need editing. The init script signs the release build, and the batch builds `assembleRelease` + `bundleRelease` and copies `dist\<project>-<version>.apk` / `.aab`.
 
-If the signing material lives elsewhere, pass the absolute path of the properties file (or set `BIHARI_KEYSTORE_PROPERTIES`):
+Signing material is read from `D:\@Projects\@AndroidApps\@KeyStore\for_making_apps\keystore.properties` by default (one properties file per app; pass a folder or file to override). If it lives elsewhere:
 
 ```powershell
-.\build-release.bat "D:\secure\bihari\keystore.properties"
+.\built_version.bat "D:\secure\bihari\keystore.properties"
 ```
 
-Inside that file `storeFile` may be an absolute Windows path - the script normalises the backslashes. `-Pbihari.keystoreProperties=...` and `-Pbihari.storeFile=...` can also be passed to Gradle directly.
+or set `BIHARI_KEYSTORE_PROPERTIES`. `storeFile` inside the properties file may be absolute or relative to it.
 
 Build the signed artifacts by hand:
 

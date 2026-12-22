@@ -56,7 +56,9 @@ android {
     }
 
     signingConfigs {
-        if (keystorePropertiesFile.isFile) {
+        // Reuse a "release" config the reusable signing.init.gradle may have
+        // created already (built_version.bat passes it via --init-script).
+        if (keystorePropertiesFile.isFile && findByName("release") == null) {
             create("release") {
                 storeFile = signingFile("storeFile")
                 storePassword = keystoreProperties.getProperty("storePassword")

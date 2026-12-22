@@ -1,23 +1,19 @@
 @echo off
 REM ===========================================================================
-REM Builds a signed release APK and a Play Store AAB for any Android app.
+REM Builds a signed release APK and a Play Store AAB for any Android project.
 REM
-REM Signing material lives outside the project. The default folder is set
-REM below; keep one keystore.properties per app in it (or pass a path).
+REM Drop built_version.bat and signing.init.gradle together in a project and
+REM run built_version.bat - no project files need to be edited.
+REM
+REM Signing material is read from keystore.properties:
+REM   default folder below, or pass a path, or set BIHARI_KEYSTORE_PROPERTIES.
 REM
 REM Usage:
-REM   build-release.bat
-REM   build-release.bat "D:\...\keystore.properties"
-REM   build-release.bat "D:\...\some_app_folder"      (folder holding keystore.properties)
-REM   set BIHARI_KEYSTORE_PROPERTIES=D:\...\keystore.properties
+REM   built_version.bat
+REM   built_version.bat "D:\...\keystore.properties"
+REM   built_version.bat "D:\...\some_app_folder"
 REM
-REM keystore.properties:
-REM   storePassword=...
-REM   keyPassword=...
-REM   keyAlias=...
-REM   storeFile=D:\@Projects\@AndroidApps\@KeyStore\for_making_apps\my_app\keystore.jks
-REM
-REM Outputs are copied to dist\ in the project folder.
+REM Outputs are copied to dist\ as <project>-<version>.apk / .aab.
 REM ===========================================================================
 setlocal
 
@@ -29,6 +25,13 @@ if /i "%BIHARI_GRADLE_OFFLINE%"=="1" (set "GRADLE_ARGS=--offline") else (set "GR
 REM ---------------------------------------------------------------------------
 
 cd /d "%~dp0"
+
+set "SIGNING_SCRIPT=%~dp0signing.init.gradle"
+if not exist "%SIGNING_SCRIPT%" (
+    echo ERROR: signing.init.gradle must sit next to this file:
+    echo        %SIGNING_SCRIPT%
+    exit /b 1
+)
 
 set "KEYSTORE_PROPERTIES="
 if not "%~1"=="" (
@@ -46,7 +49,7 @@ if not exist "%KEYSTORE_PROPERTIES%" (
     echo ERROR: keystore.properties not found at:
     echo        %KEYSTORE_PROPERTIES%
     echo.
-    echo Usage: build-release.bat ["absolute\path\to\keystore.properties" ^| "folder"]
+    echo Usage: built_version.bat ["absolute\path\to\keystore.properties" ^| "folder"]
     if exist "%DEFAULT_KEYSTORE_DIR%" (
         echo Contents of %DEFAULT_KEYSTORE_DIR%:
         dir /b "%DEFAULT_KEYSTORE_DIR%"
@@ -57,13 +60,8 @@ if not exist "%KEYSTORE_PROPERTIES%" (
     exit /b 1
 )
 
-REM Java properties treat backslash as an escape, so normalize storeFile to
-REM forward slashes before handing it to Gradle.
-set "STORE_FILE="
-for /f "usebackq tokens=1,* delims==" %%A in ("%KEYSTORE_PROPERTIES%") do (
-    if /i "%%A"=="storeFile" set "STORE_FILE=%%B"
-)
-if defined STORE_FILE set "STORE_FILE=%STORE_FILE:\=/%"
+REM The init script reads this environment variable.
+set "BIHARI_KEYSTORE_PROPERTIES=%KEYSTORE_PROPERTIES%"
 
 REM Standard single-module layout (app\build.gradle...) or the root itself.
 if exist "app\build.gradle.kts" (
@@ -81,7 +79,7 @@ echo Building signed artifacts with signing from:
 echo   %KEYSTORE_PROPERTIES%
 echo.
 
-call gradlew.bat %GRADLE_ARGS% %TASK_PREFIX%assembleRelease %TASK_PREFIX%bundleRelease "-Pbihari.keystoreProperties=%KEYSTORE_PROPERTIES%" "-Pbihari.storeFile=%STORE_FILE%"
+call gradlew.bat %GRADLE_ARGS% --init-script "%SIGNING_SCRIPT%" %TASK_PREFIX%assembleRelease %TASK_PREFIX%bundleRelease
 if errorlevel 1 (
     echo.
     echo BUILD FAILED.
