@@ -120,8 +120,13 @@ class GameEngine(
             current = current.copy(turn = current.turn.copy(baseline = captureBaseline(current)))
         }
 
-        // This roll consumes one previously earned extra roll, if any.
+        // This roll consumes one previously earned extra roll, if any. It is a
+        // bonus roll only when the pending extra came from a Home-ee/Cut-tee
+        // run (a BONUS_STARTED event with no roll since), not from a six.
         val extraBefore = current.turn.extraRollsAvailable
+        val isBonusRoll = extraBefore > 0 &&
+            current.events.indexOfLast { it.type == GameEventType.BONUS_STARTED } >
+            current.events.indexOfLast { it.type == GameEventType.ROLL }
         if (current.turn.extraRollsAvailable > 0) {
             current = current.copy(
                 turn = current.turn.copy(extraRollsAvailable = current.turn.extraRollsAvailable - 1),
@@ -187,7 +192,7 @@ class GameEngine(
             current = appendEvent(current, GameEventType.ROLL, playerId, "$playerName rolled $face.")
         }
 
-        current = awardRollMedals(current, playerId, face, extraBefore)
+        current = awardRollMedals(current, playerId, face, isBonusRoll)
         return Transition.Applied(turnManager.settleSequence(current, ::legalActions))
     }
 
@@ -196,15 +201,15 @@ class GameEngine(
         state: GameState,
         playerId: Int,
         face: Int,
-        extraBefore: Int,
+        isBonusRoll: Boolean,
     ): GameState {
         var current = state
         val recent = current.rollHistory.filter { it.playerId == playerId }.takeLast(3).map { it.face }
         if (recent == listOf(6, 6, 5)) {
             current = Achievements.award(current, playerId, Achievement.HIGH_ROLLER)
         }
-        if (face == 1 && extraBefore > 0) {
-            // A one on a bonus/continue roll: the worst possible bonus.
+        if (face == 1 && isBonusRoll) {
+            // A one on a Home-ee/Cut-tee bonus roll: the worst possible bonus.
             current = Achievements.award(current, playerId, Achievement.BAD_LUCK)
         }
         val sixes = current.rollHistory.count { it.playerId == playerId && it.face == 6 && !it.voidedByThreeSixes }

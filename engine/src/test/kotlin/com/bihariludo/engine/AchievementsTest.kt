@@ -1,5 +1,6 @@
 package com.bihariludo.engine
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,9 +49,26 @@ class AchievementsTest {
     }
 
     @Test
-    fun badLuckOnAOneDuringAContinueRoll() {
-        var state = newTestState().startTurn(0)
-        state = state.roll(6) // grants a continue roll
+    fun badLuckOnlyOnAOneDuringABonusRun() {
+        // A one right after a six is a continue roll, not a bonus: no medal.
+        var sixThenOne = newTestState().startTurn(0)
+        sixThenOne = sixThenOne.roll(6)
+        sixThenOne = sixThenOne.roll(1)
+        assertFalse(Achievement.BAD_LUCK in sixThenOne.player(0).achievements)
+
+        // A one on a Cut-tee bonus roll does earn it.
+        val captureProgress = progressAtCell(
+            PlayerColor.GREEN,
+            (BoardTopology.startIndex(PlayerColor.RED) + 2) % BoardTopology.RING_SIZE,
+        )
+        var state = newTestState(RuleSettings(freezeKiller = false)).startTurn(0).withPieces(
+            Placement(0, 0, 0),
+            Placement(1, 0, captureProgress),
+        )
+        state = state.roll(2)
+        state = state.apply(state.actions().single { it.kind == LegalActionKind.MOVE })
+        assertTrue(state.turn.pendingBonuses.isEmpty())
+        assertEquals(1, state.turn.extraRollsAvailable)
         state = state.roll(1)
         assertTrue(Achievement.BAD_LUCK in state.player(0).achievements)
     }
