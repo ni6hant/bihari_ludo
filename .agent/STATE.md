@@ -5,7 +5,7 @@
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
 - Latest signed release: versionCode 15, versionName 1.11.0; AAB and APK produced and signature-verified.
-- Latest tests: engine 85/85, app JVM 67/67, connected Android UI 28/28. Total 180 tests, 0 failures.
+- Latest tests: engine 85/85, app JVM 69/69, connected Android UI 28/28. Total 182 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
@@ -63,6 +63,7 @@
   - Uniform seat blueprint: `BoardTopology.seats` derives start index, base corner, home lane and centre marker for every colour from one arm-indexed list (no per-colour branches); UI seat sides and centre triangles also iterate that list. Auto-run now covers every no-choice state (single action included) and never fires while another roll is possible.
   - Each player now has a name square plus its own coloured stats square (kills, deaths, medal dots and lost values), per the owner's sketch.
   - The board no longer shifts between turns: the header row (56dp) and player badge row (64dp) have fixed heights, so appearing Undo/Debug buttons, medals or counters cannot resize the board area; the title is single-line. Verified on device by measuring a token position before and after a turn (unchanged).
+  - Undo is refused when the move earned the missed-opportunity (Saved) medal, with the reason shown in the hint line, so the medal cannot be farmed by undoing a skipped cut.
   - Undo: after a move made from a genuine choice (never a forced/auto move), an Undo button is shown for 5s or until the next roll; it restores the pre-move state (same values, no re-roll) and clears animations. `UndoPolicy` is unit-tested and the header button is covered by a connected test.
   - Saved is never awarded to a gotti that was actually eliminated in that move (only to gottis that escaped).
   - While a six chain is open the value chips are preview-only: dimmed, not clickable and not draggable, and the die is drawn above them so it can always be rolled. The die pickup shrank to 44dp and the chips are smaller so nothing overlaps in the small yard.

@@ -947,7 +947,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showReturning(state, transition.state)
                 showAchievements(state, transition.state)
                 updateGame(transition.state)
-                if (canUndo) offerUndo(state)
+                if (canUndo) {
+                    if (UndoPolicy.earnedMissedOpportunity(state, transition.state)) {
+                        // No undo, or the medal could be farmed by skipping a cut.
+                        setHint(UndoPolicy.SAVED_BLOCK_REASON)
+                    } else {
+                        offerUndo(state)
+                    }
+                }
             }
         }
     }
