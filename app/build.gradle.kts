@@ -23,7 +23,11 @@ val keystoreProperties = Properties().apply {
 val storeFileOverride = providers.gradleProperty("bihari.storeFile").orNull
     ?: providers.environmentVariable("BIHARI_STORE_FILE").orNull
 fun signingFile(key: String): File {
-    if (key == "storeFile" && storeFileOverride != null) return File(storeFileOverride)
+    if (key == "storeFile" && storeFileOverride != null) {
+        val override = File(storeFileOverride)
+        // Relative store paths belong to the properties file's folder.
+        return if (override.isAbsolute) override else keystorePropertiesFile.parentFile.resolve(storeFileOverride)
+    }
     val value = File(keystoreProperties.getProperty(key))
     // Relative paths are resolved next to the properties file, so the
     // keystore and its properties can be moved together.

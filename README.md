@@ -88,7 +88,9 @@ Quick way to build both signed artifacts (outputs land in `dist\`):
 .\build-release.bat
 ```
 
-If the signing material lives outside this project for security, pass the absolute path of the properties file (or set `BIHARI_KEYSTORE_PROPERTIES`):
+The script is generic for any Android app project. Signing material is read from `D:\@Projects\@AndroidApps\@KeyStore\for_making_apps\keystore.properties` by default (one properties file per app; pass a folder or file to override), and `dist\` gets `<project>-<version>.apk` and `.aab` parsed from the build output.
+
+If the signing material lives elsewhere, pass the absolute path of the properties file (or set `BIHARI_KEYSTORE_PROPERTIES`):
 
 ```powershell
 .\build-release.bat "D:\secure\bihari\keystore.properties"

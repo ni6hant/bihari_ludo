@@ -1,71 +1,128 @@
 @echo off
-REM ---------------------------------------------------------------------------
-REM Builds the signed release APK and the Play Store AAB.
+REM ===========================================================================
+REM Builds a signed release APK and a Play Store AAB for any Android app.
 REM
-REM Signing material can stay outside this project. Either:
-REM   * pass the absolute path to keystore.properties as the first argument:
-REM         build-release.bat "D:\secure\bihari\keystore.properties"
-REM   * or set BIHARI_KEYSTORE_PROPERTIES to that absolute path
-REM   * or keep keystore.properties in the project root (default)
+REM Signing material lives outside the project. The default folder is set
+REM below; keep one keystore.properties per app in it (or pass a path).
 REM
-REM The storeFile= line inside keystore.properties may be absolute too, e.g.
-REM         storeFile=D:\secure\bihari\keystore.jks
-REM Outputs are copied to dist\ with the version name baked in.
-REM ---------------------------------------------------------------------------
+REM Usage:
+REM   build-release.bat
+REM   build-release.bat "D:\...\keystore.properties"
+REM   build-release.bat "D:\...\some_app_folder"      (folder holding keystore.properties)
+REM   set BIHARI_KEYSTORE_PROPERTIES=D:\...\keystore.properties
+REM
+REM keystore.properties:
+REM   storePassword=...
+REM   keyPassword=...
+REM   keyAlias=...
+REM   storeFile=D:\@Projects\@AndroidApps\@KeyStore\for_making_apps\my_app\keystore.jks
+REM
+REM Outputs are copied to dist\ in the project folder.
+REM ===========================================================================
 setlocal
+
+REM ----------------------------- configuration -------------------------------
+REM Absolute path of the folder holding the signing material.
+set "DEFAULT_KEYSTORE_DIR=D:\@Projects\@AndroidApps\@KeyStore\for_making_apps"
+REM Set to 1 to add --offline (no network, populated Gradle cache).
+if /i "%BIHARI_GRADLE_OFFLINE%"=="1" (set "GRADLE_ARGS=--offline") else (set "GRADLE_ARGS=")
+REM ---------------------------------------------------------------------------
 
 cd /d "%~dp0"
 
-set "KEYSTORE_PROPERTIES=%~dp0keystore.properties"
-if not "%~1"=="" set "KEYSTORE_PROPERTIES=%~1"
+set "KEYSTORE_PROPERTIES="
+if not "%~1"=="" (
+    if exist "%~1\" (
+        set "KEYSTORE_PROPERTIES=%~1\keystore.properties"
+    ) else (
+        set "KEYSTORE_PROPERTIES=%~1"
+    )
+) else (
+    set "KEYSTORE_PROPERTIES=%DEFAULT_KEYSTORE_DIR%\keystore.properties"
+)
 if not "%BIHARI_KEYSTORE_PROPERTIES%"=="" set "KEYSTORE_PROPERTIES=%BIHARI_KEYSTORE_PROPERTIES%"
 
 if not exist "%KEYSTORE_PROPERTIES%" (
     echo ERROR: keystore.properties not found at:
     echo        %KEYSTORE_PROPERTIES%
-    echo Pass its absolute path as the first argument or set BIHARI_KEYSTORE_PROPERTIES.
+    echo.
+    echo Usage: build-release.bat ["absolute\path\to\keystore.properties" ^| "folder"]
+    if exist "%DEFAULT_KEYSTORE_DIR%" (
+        echo Contents of %DEFAULT_KEYSTORE_DIR%:
+        dir /b "%DEFAULT_KEYSTORE_DIR%"
+    ) else (
+        echo The default signing folder does not exist:
+        echo        %DEFAULT_KEYSTORE_DIR%
+    )
     exit /b 1
 )
 
-set "VERSION_CODE="
-set "VERSION_NAME="
-for /f "tokens=1,* delims==" %%A in ('findstr /b "bihari.versionCode=" gradle.properties') do set "VERSION_CODE=%%B"
-for /f "tokens=1,* delims==" %%A in ('findstr /b "bihari.versionName=" gradle.properties') do set "VERSION_NAME=%%B"
-if "%VERSION_NAME%"=="" (
-    echo ERROR: bihari.versionName missing from gradle.properties
-    exit /b 1
-)
-
-REM Read storeFile from the properties file and normalize it to forward
-REM slashes. Java properties treat backslash as an escape, so a Windows path
-REM would otherwise lose its separators.
+REM Java properties treat backslash as an escape, so normalize storeFile to
+REM forward slashes before handing it to Gradle.
 set "STORE_FILE="
 for /f "usebackq tokens=1,* delims==" %%A in ("%KEYSTORE_PROPERTIES%") do (
     if /i "%%A"=="storeFile" set "STORE_FILE=%%B"
 )
 if defined STORE_FILE set "STORE_FILE=%STORE_FILE:\=/%"
 
-echo Building Bihari Ludo %VERSION_NAME% ^(%VERSION_CODE%^) with signing from:
+REM Standard single-module layout (app\build.gradle...) or the root itself.
+if exist "app\build.gradle.kts" (
+    set "MODULE_DIR=app"
+    set "TASK_PREFIX=:app:"
+) else if exist "app\build.gradle" (
+    set "MODULE_DIR=app"
+    set "TASK_PREFIX=:app:"
+) else (
+    set "MODULE_DIR=."
+    set "TASK_PREFIX="
+)
+
+echo Building signed artifacts with signing from:
 echo   %KEYSTORE_PROPERTIES%
 echo.
 
-REM Remove --offline if your machine can download dependencies.
-call gradlew.bat --offline :app:assembleRelease :app:bundleRelease "-Pbihari.keystoreProperties=%KEYSTORE_PROPERTIES%" "-Pbihari.storeFile=%STORE_FILE%"
+call gradlew.bat %GRADLE_ARGS% %TASK_PREFIX%assembleRelease %TASK_PREFIX%bundleRelease "-Pbihari.keystoreProperties=%KEYSTORE_PROPERTIES%" "-Pbihari.storeFile=%STORE_FILE%"
 if errorlevel 1 (
     echo.
     echo BUILD FAILED.
     exit /b 1
 )
 
-set "DIST=%~dp0dist"
+set "APK=%MODULE_DIR%\build\outputs\apk\release\app-release.apk"
+set "AAB=%MODULE_DIR%\build\outputs\bundle\release\app-release.aab"
+set "META=%MODULE_DIR%\build\outputs\apk\release\output-metadata.json"
+
+set "VERSION_NAME=unknown"
+set "VERSION_CODE=unknown"
+if exist "%META%" (
+    for /f "tokens=2 delims=:" %%A in ('findstr /c:"versionName" "%META%"') do set "VERSION_NAME=%%A"
+    for /f "tokens=2 delims=:" %%A in ('findstr /c:"versionCode" "%META%"') do set "VERSION_CODE=%%A"
+)
+set "VERSION_NAME=%VERSION_NAME: =%"
+set "VERSION_NAME=%VERSION_NAME:"=%"
+set "VERSION_NAME=%VERSION_NAME:,=%"
+set "VERSION_CODE=%VERSION_CODE: =%"
+set "VERSION_CODE=%VERSION_CODE:"=%"
+set "VERSION_CODE=%VERSION_CODE:,=%"
+
+for %%I in ("%CD%") do set "PROJECT_NAME=%%~nxI"
+set "DIST=%CD%\dist"
 if not exist "%DIST%" mkdir "%DIST%"
-copy /y "app\build\outputs\apk\release\app-release.apk" "%DIST%\bihari-ludo-%VERSION_NAME%.apk" >nul
-copy /y "app\build\outputs\bundle\release\app-release.aab" "%DIST%\bihari-ludo-%VERSION_NAME%.aab" >nul
+
+if exist "%APK%" (
+    copy /y "%APK%" "%DIST%\%PROJECT_NAME%-%VERSION_NAME%.apk" >nul
+    echo   %DIST%\%PROJECT_NAME%-%VERSION_NAME%.apk - install or GitHub release
+) else (
+    echo WARNING: no release APK produced at %APK%
+)
+if exist "%AAB%" (
+    copy /y "%AAB%" "%DIST%\%PROJECT_NAME%-%VERSION_NAME%.aab" >nul
+    echo   %DIST%\%PROJECT_NAME%-%VERSION_NAME%.aab - upload to Play Console
+) else (
+    echo WARNING: no release AAB produced at %AAB%
+)
 
 echo.
-echo DONE - signed artifacts for %VERSION_NAME% ^(%VERSION_CODE%^):
-echo   %DIST%\bihari-ludo-%VERSION_NAME%.apk   (install / GitHub release)
-echo   %DIST%\bihari-ludo-%VERSION_NAME%.aab   (upload to Play Console)
-echo.
-echo Remember to increase bihari.versionCode in gradle.properties before the next upload.
+echo DONE - version %VERSION_NAME% ^(%VERSION_CODE%^).
+echo Increase the app's versionCode before the next Play Store upload.
 endlocal
