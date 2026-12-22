@@ -138,6 +138,23 @@ class AchievementsTest {
         assertTrue(Achievement.SAVED in state.player(1).achievements)
     }
     @Test
+    fun eliminatedGottiDoesNotGetSaved() {
+        // Red captures Green's gotti: Green must not be "saved" - he lost it.
+        val captureProgress = progressAtCell(
+            PlayerColor.GREEN,
+            (BoardTopology.startIndex(PlayerColor.RED) + 2) % BoardTopology.RING_SIZE,
+        )
+        var state = newTestState().startTurn(0).withPieces(
+            Placement(0, 0, 0),
+            Placement(1, 0, captureProgress),
+        )
+        state = state.roll(2)
+        state = state.apply(state.actions().single { it.kind == LegalActionKind.MOVE })
+        assertEquals(PieceStatus.BASE, state.playerPiece(1, 0).status)
+        assertFalse(Achievement.SAVED in state.player(1).achievements)
+    }
+
+    @Test
     fun savedWhenACaptureIsSkipped() {
         val captureProgress = progressAtCell(
             PlayerColor.GREEN,

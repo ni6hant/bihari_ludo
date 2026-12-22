@@ -252,17 +252,21 @@ class GameEngine(
 
         // "Saved": a gotti could have been cut before the move, but after it
         // no remaining value can cut it any more (the player skipped it or
-        // captured something else instead).
+        // captured something else instead). A gotti that WAS eliminated is
+        // not saved, so victims whose death count rose are excluded.
         val threatened = legal.filter { it.kind == LegalActionKind.MOVE }
             .flatMap { capturableOwners(state, it) }
             .distinct()
         if (threatened.isNotEmpty()) {
+            val deathsBefore = state.players.associate { it.id to it.deaths }
             val stillThreatened = legalActions(current)
                 .filter { it.kind == LegalActionKind.MOVE }
                 .flatMap { capturableOwners(current, it) }
                 .toSet()
             (threatened - stillThreatened).forEach { victimId ->
-                current = Achievements.award(current, victimId, Achievement.SAVED)
+                if (current.player(victimId).deaths == deathsBefore[victimId]) {
+                    current = Achievements.award(current, victimId, Achievement.SAVED)
+                }
             }
         }
 

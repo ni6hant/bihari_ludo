@@ -5,7 +5,7 @@
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
 - Latest signed release: versionCode 15, versionName 1.11.0; AAB and APK produced and signature-verified.
-- Latest tests: engine 84/84, app JVM 65/65, connected Android UI 27/27. Total 176 tests, 0 failures.
+- Latest tests: engine 85/85, app JVM 65/65, connected Android UI 27/27. Total 177 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
@@ -61,6 +61,7 @@
   - Main menu leads with New Game and Continue (Continue enabled only when a saved game exists, with a Discard action); the resume dialog was replaced by these buttons, and the bottom Start button was removed.
   - Visual cues: isometric shivering turn die, wobbling decision values, and a non-blocking home party (confetti + fanfare, 2.8s, cancelled by the next action); the final winning gotti celebrates on the summary screen with the party fanfare.
   - Uniform seat blueprint: `BoardTopology.seats` derives start index, base corner, home lane and centre marker for every colour from one arm-indexed list (no per-colour branches); UI seat sides and centre triangles also iterate that list. Auto-run now covers every no-choice state (single action included) and never fires while another roll is possible.
+  - Saved is never awarded to a gotti that was actually eliminated in that move (only to gottis that escaped).
   - While a six chain is open the value chips are preview-only: dimmed, not clickable and not draggable, and the die is drawn above them so it can always be rolled. The die pickup shrank to 44dp and the chips are smaller so nothing overlaps in the small yard.
   - Opening rolls are lost only when a gotti actually leaves the yard: a 6 (or a 6-6-6 void) no longer consumes them, and a non-six that ends a six chain during opening is kept as a value (previously it was dropped, deadlocking the turn).
   - Single "Allow stacking" setting replaces the separate double/triple/quad switches (state V6).
@@ -111,7 +112,7 @@
 - Commands:
   - `.\gradlew.bat --offline :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest`
   - `.\gradlew.bat --offline :app:connectedDebugAndroidTest`
-- Results: BUILD SUCCESSFUL; engine 84, app JVM 65, connected UI 26; all passed.
+- Results: BUILD SUCCESSFUL; engine 85, app JVM 65, connected UI 26; all passed.
 - Full gameplay on device: an automated adb run played a complete 2-player game on the API 36 device - 186 rolls (Red 97 / 12 sixes, Yellow 89 / 16 sixes), 0 voided by three sixes, ending on the summary "Red wins!" with no crash or stuck state. The device USB link dropped once mid-game and the saved in-memory game was resumed after reconnect. Automation script: `tools/playthrough.ps1`.
 - Device: installed/launched on API 36; base-console die and value flow inspected; six entry placed the gotti on spawn without advancing six; per-colour direction arrows (no per-square chevrons), held last-roll face and rotated home triangles inspected; rules dialog; save/resume across force-stop; no fatal/SoundPool errors. Connected run required uninstalling a release-signed build left on the device (signature mismatch blocks reinstall of the debug build).
 - Release build check: the signed release APK shows no Debug entry on setup or in-game (the debug sandbox is `BuildConfig.DEBUG`-gated only).
