@@ -67,4 +67,18 @@ fun Achievement.info(): AchievementInfo = when (this) {
         AchievementInfo("Mard Ko Dard Nahi Hota", "Cut five times and still won!", "M", MedalSound.FANFARE)
     Achievement.WELCOME ->
         AchievementInfo("Welcome", "Three players on one square.", "W", MedalSound.POP)
+    Achievement.BADLA ->
+        AchievementInfo("Badla", "Ab hisaab barabar hoga!", "R", MedalSound.FANFARE)
+    Achievement.KARAN_ARJUN ->
+        AchievementInfo("Karan Arjun", "Bach gaya bhai! Kismat ho toh aisi!", "2", MedalSound.POP)
+    Achievement.JAANI_DUSHMAN ->
+        AchievementInfo("Jaani Dushman", "Phir se isi gotti par vaar!", "J", MedalSound.WAH)
+    Achievement.GARAM_MASALA ->
+        AchievementInfo("Garam Masala", "Teenon milke ek ke peeche! Kya planning hai!", "M", MedalSound.POP)
+    Achievement.DUSHMAN ->
+        AchievementInfo("Dushman", "Teesri baar! Ab toh dushmani pakki hai.", "D", MedalSound.WAH)
+    Achievement.PHIR_HERA_PHERI ->
+        AchievementInfo("Phir Hera Pheri", "Khud maara, khud pit gaye! Wah!", "P", MedalSound.WAH)
+    Achievement.ANDAZ_APNA_APNA ->
+        AchievementInfo("Andaz Apna Apna", "Yeh dono lad rahe hain ya khel rahe hain?", "A", MedalSound.POP)
 }

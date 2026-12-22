@@ -40,7 +40,7 @@ class GameSnapshotCodec(
     }
 
     companion object {
-        const val PREFIX = "BIHARI_LUDO_STATE_V7\n"
-        const val CURRENT_STATE_VERSION = 7
+        const val PREFIX = "BIHARI_LUDO_STATE_V8\n"
+        const val CURRENT_STATE_VERSION = 8
     }
 }

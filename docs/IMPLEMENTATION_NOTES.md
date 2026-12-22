@@ -43,6 +43,7 @@ This file records the concrete interpretations shipped in the Android implementa
 
 ## Ranking and game end
 
+- Rivalry medals use `GameState.captures`, an append-only record of (killer, victim, victim gotti); it is part of the turn baseline so a void turn restores it.
 - Achievement audio: every medal maps to `res/raw/ach_<achievement_lowercase>.wav` (looked up by name), with the shared fanfare/pop/sad-trombone stings as fallback. Replacing a medal's sound means overwriting that file - no code change.
 - The summary adds fun superlatives from the final state and roll history: top killer (most eliminations), most eliminated (most deaths), six magnet, void magnet (three-sixes), busiest roller and one magnet. Ties share a line and zero-value categories are omitted.
 - A player who brings all four gottis home is added to `GameState.ranking` (first finisher = winner) and their turn ends. The game continues while more than one player is unfinished; `passTurn` skips ranked players and player badges show their place.

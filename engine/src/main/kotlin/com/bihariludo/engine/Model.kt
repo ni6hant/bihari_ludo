@@ -34,6 +34,13 @@ enum class Achievement {
     SINGHAM,
     MARD_KO_DARD_NAHI_HOTA,
     WELCOME,
+    BADLA,
+    KARAN_ARJUN,
+    JAANI_DUSHMAN,
+    GARAM_MASALA,
+    DUSHMAN,
+    PHIR_HERA_PHERI,
+    ANDAZ_APNA_APNA,
 }
 
 data class HiddenRoleEntry(val playerId: Int, val role: HiddenRole)
@@ -146,6 +153,7 @@ data class TurnBaseline(
     val openingAttemptsRemaining: Int,
     val openingAttemptActive: Boolean,
     val rollHistorySize: Int,
+    val captures: List<CaptureRecord> = emptyList(),
 )
 
 data class TurnState(
@@ -172,6 +180,13 @@ data class TurnState(
 )
 
 enum class GamePhase { PLAYING, GAME_OVER }
+
+/** One elimination, kept for rivalry achievements and shown nowhere during play. */
+data class CaptureRecord(
+    val killerId: Int,
+    val victimId: Int,
+    val victimPiece: PieceKey,
+)
 
 enum class GameEventType {
     GAME_STARTED,
@@ -213,7 +228,7 @@ data class DiceRollRecord(
 )
 
 data class GameState(
-    val stateVersion: Int = 7,
+    val stateVersion: Int = 8,
     val gameId: String,
     val createdAtEpochMillis: Long,
     val players: List<PlayerState>,
@@ -233,6 +248,8 @@ data class GameState(
     val eventSequence: Int = 0,
     val events: List<GameEventRecord> = emptyList(),
     val rollHistory: List<DiceRollRecord> = emptyList(),
+    /** Every elimination this game, oldest first, for rivalry medals. */
+    val captures: List<CaptureRecord> = emptyList(),
 ) {
     val activePlayer: PlayerState
         get() = players.first { it.id == activePlayerId }

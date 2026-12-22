@@ -375,6 +375,7 @@ class GameEngine(
         openingAttemptsRemaining = state.turn.openingAttemptsRemaining,
         openingAttemptActive = state.turn.openingAttemptActive,
         rollHistorySize = state.rollHistory.size,
+        captures = state.captures,
     )
 
     private fun restoreBaseline(state: GameState, baseline: TurnBaseline): GameState {
@@ -388,6 +389,7 @@ class GameEngine(
         return state.copy(
             players = restoredPlayers,
             stacks = baseline.stacks,
+            captures = baseline.captures,
             turn = state.turn.copy(
                 baseline = null,
                 tokens = baseline.tokens,
