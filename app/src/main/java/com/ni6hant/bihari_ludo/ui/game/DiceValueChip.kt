@@ -99,8 +99,12 @@ internal fun DiceValueChip(
             // number is dark, so a themed dark background made it invisible.
             .background(if (hasAction || selected) Color(0xFFF3E9D6) else MaterialTheme.colorScheme.surfaceVariant)
             .border(
-                width = if (selected) 3.dp else 2.dp,
-                color = if (hasAction || selected) accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                width = if (selected) 4.dp else 2.dp,
+                color = when {
+                    selected -> Color.Black
+                    hasAction -> accent
+                    else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                },
                 shape = shape,
             )
             .semantics {

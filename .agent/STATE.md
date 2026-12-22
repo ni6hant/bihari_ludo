@@ -52,6 +52,7 @@
   - End-screen fun stats: top killer, most eliminated, six magnet, void magnet, busiest roller and one magnet, computed in `GameSummaryFactory` (ties share a line, empty categories hidden).
   - Winner celebration: a player who brings all four gottis in gets a five-second centre party with a colour-specific winning jingle (four melodies for Red/Green/Yellow/Blue); their player square shows "Winner 1st" (or 2nd/3rd/4th), cancelled by the next action.
   - Fixed: the blocked-path cross for another player's gotti was drawn using the active player's colour mapping, putting it on a random square; it now uses the gotti owner's colour (regression test added).
+  - The value selected for tap-assignment has a bold black ring (was a thin accent border); the debug sandbox now keeps the same selection rule as normal play.
   - Tap-to-assign: the current value is auto-highlighted (first to last), tapping a gotti assigns exactly that value, and the value chips shake instead of fading. Dragging still allows any legal value on any piece.
   - Main menu leads with New Game and Continue (Continue enabled only when a saved game exists, with a Discard action); the resume dialog was replaced by these buttons, and the bottom Start button was removed.
   - Visual cues: isometric shivering turn die, wobbling decision values, and a non-blocking home party (confetti + fanfare, 2.8s, cancelled by the next action); the final winning gotti celebrates on the summary screen with the party fanfare.

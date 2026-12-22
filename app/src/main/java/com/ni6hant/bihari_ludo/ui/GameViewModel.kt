@@ -756,9 +756,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 screen = if (state.phase == GamePhase.GAME_OVER) AppScreen.SUMMARY else AppScreen.GAME,
                 game = state.copy(hiddenAssignment = null),
                 legalActions = actions,
-                selectedTokenId = it.selectedTokenId?.takeIf { tokenId ->
-                    state.turn.tokens.any { token -> token.id == tokenId }
-                },
+                selectedTokenId = ValueSelection.current(state.turn.tokens, it.selectedTokenId),
                 canRoll = projector.canRoll(state),
                 summary = summary,
                 diceHint = null,
