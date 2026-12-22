@@ -292,6 +292,32 @@ class GameEngine(
 
     fun validateState(state: GameState): List<String> = GameStateValidator.validate(state)
 
+    /**
+     * Keys of gottis that a legal move of the active player could cut right
+     * now. Used by the UI's "Saved" medal to point at the lucky gottis.
+     */
+    fun savablePieceKeys(state: GameState): Set<PieceKey> {
+        val player = state.activePlayer
+        val keys = mutableSetOf<PieceKey>()
+        for (action in legalActions(state).filter { it.kind == LegalActionKind.MOVE }) {
+            if (action.toProgress > BoardTopology.LAST_RING_PROGRESS) continue
+            val cell = BoardTopology.ringIndexFor(player.color, action.toProgress) ?: continue
+            if (BoardTopology.isSafeRingIndex(cell)) continue
+            for (owner in state.players.filter { it.id != player.id }) {
+                owner.pieces
+                    .filter {
+                        it.status == PieceStatus.TRACK &&
+                            BoardTopology.ringIndexFor(owner.color, it.progress) == cell
+                    }
+                    .forEach { keys += it.key }
+                state.stacks
+                    .filter { it.ownerId == owner.id && it.cell == cell }
+                    .forEach { keys += it.pieceKeys }
+            }
+        }
+        return keys
+    }
+
     private fun captureBaseline(state: GameState): TurnBaseline = TurnBaseline(
         players = state.players,
         stacks = state.stacks,

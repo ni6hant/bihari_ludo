@@ -155,6 +155,22 @@ class GameScreenTest {
     }
 
     @Test
+    fun savedMedalOutlinesTheGottisItIsAbout() {
+        showGame(
+            state = initialState(),
+            canRoll = false,
+            achievementToast = com.ni6hant.bihari_ludo.ui.AchievementToast(
+                id = 2,
+                playerName = "Yellow",
+                playerColor = PlayerColor.YELLOW,
+                achievement = com.bihariludo.engine.Achievement.SAVED,
+                pieceKeys = setOf(PieceKey(1, 0), PieceKey(1, 1)),
+            ),
+        )
+        compose.onNodeWithContentDescription("Saved: 2 gotti(s) could have been cut").assertExists()
+    }
+
+    @Test
     fun achievementBannerShowsMedalAndTitle() {
         showGame(
             state = initialState(),

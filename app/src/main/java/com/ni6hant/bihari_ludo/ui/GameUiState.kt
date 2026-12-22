@@ -63,6 +63,8 @@ data class AchievementToast(
     val playerName: String,
     val playerColor: PlayerColor,
     val achievement: com.bihariludo.engine.Achievement,
+    /** Gottis the medal is about (e.g. the ones that could have been cut). */
+    val pieceKeys: Set<com.bihariludo.engine.PieceKey> = emptySet(),
 )
 
 /** A player's medals for the end screen. */

@@ -84,6 +84,20 @@ class AchievementsTest {
     }
 
     @Test
+    fun savablePieceKeysListsGottisTheActivePlayerCouldCut() {
+        val captureProgress = progressAtCell(
+            PlayerColor.GREEN,
+            (BoardTopology.startIndex(PlayerColor.RED) + 2) % BoardTopology.RING_SIZE,
+        )
+        var state = newTestState().startTurn(0).withPieces(
+            Placement(0, 0, 0),
+            Placement(1, 0, captureProgress),
+        )
+        state = state.roll(2)
+        assertEquals(setOf(PieceKey(1, 0)), testEngine.savablePieceKeys(state))
+    }
+
+    @Test
     fun savedWhenACaptureIsSkipped() {
         val captureProgress = progressAtCell(
             PlayerColor.GREEN,

@@ -247,6 +247,9 @@ fun GameScreen(
                 threeSixesNotice = state.threeSixesNotice,
                 fadedLastRoll = state.fadedLastRoll,
                 rollReminder = state.rollReminder,
+                savedMedal = state.achievementToast?.takeIf {
+                    it.achievement == com.bihariludo.engine.Achievement.SAVED
+                },
                 onValueDropped = onValueDropped,
                 baseConsole = { color, consoleModifier, onValueDragEnd, onTokenDragChanged ->
                     BaseDiceConsole(

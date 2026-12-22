@@ -82,6 +82,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var nextFadedId = 1L
     private var nextAchievementToastId = 1L
     private var achievementJob: Job? = null
+    private var savedSavableKeys: Set<PieceKey> = emptySet()
     private val achievementQueue = ArrayDeque<Pair<PlayerState, Achievement>>()
     private var nextReminderId = 1L
 
@@ -499,6 +500,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         achievementQueue.clear()
         achievementQueue.addAll(earned)
         achievementJob?.cancel()
+        savedSavableKeys = engine.savablePieceKeys(before)
         showNextAchievement()
     }
 
@@ -509,6 +511,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             playerName = next.first.name,
             playerColor = next.first.color,
             achievement = next.second,
+            // The "Saved" medal points at the gottis that could have been cut.
+            pieceKeys = if (next.second == Achievement.SAVED) savedSavableKeys else emptySet(),
         )
         _uiState.update { it.copy(achievementToast = toast) }
         achievementJob = viewModelScope.launch {

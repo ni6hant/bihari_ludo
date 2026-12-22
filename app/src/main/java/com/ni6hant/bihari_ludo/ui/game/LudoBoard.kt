@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ni6hant.bihari_ludo.ui.FadedLastRoll
+import com.ni6hant.bihari_ludo.ui.AchievementToast
 import com.ni6hant.bihari_ludo.ui.RollReminder
 import com.ni6hant.bihari_ludo.ui.components.PartyConfetti
 import com.ni6hant.bihari_ludo.ui.BlockedPath
@@ -62,6 +64,7 @@ import com.bihariludo.engine.PlayerColor
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 private data class TokenHit(
     val rect: Rect,
@@ -89,6 +92,7 @@ fun LudoBoard(
     threeSixesNotice: ThreeSixesNotice? = null,
     fadedLastRoll: FadedLastRoll? = null,
     rollReminder: RollReminder? = null,
+    savedMedal: AchievementToast? = null,
     onValueDropped: (tokenId: Int, pieceKey: PieceKey) -> Unit = { _, _ -> },
     baseConsole: @Composable (PlayerColor, Modifier, (Int, Offset) -> Unit, (Int?) -> Unit) -> Unit = { _, _, _, _ -> },
 ) {
@@ -112,6 +116,7 @@ fun LudoBoard(
         returningKeys = returningGottis.map { it.key }.toSet(),
     )
     var tokenHits by remember { mutableStateOf<Map<PieceKey, TokenHit>>(emptyMap()) }
+    var boardOriginInRoot by remember { mutableStateOf(Offset.Zero) }
 
     fun resolveDrop(point: Offset): PieceKey? =
         tokenHits.values
@@ -125,7 +130,12 @@ fun LudoBoard(
     BoxWithConstraints(modifier) {
         val side = if (maxWidth < maxHeight) maxWidth else maxHeight
         val cell = side / BoardTopology.GRID_SIZE
-        Box(modifier = Modifier.size(side).align(Alignment.Center)) {
+        Box(
+            modifier = Modifier
+                .size(side)
+                .align(Alignment.Center)
+                .onGloballyPositioned { boardOriginInRoot = it.positionInRoot() },
+        ) {
             Canvas(Modifier.matchParentSize()) {
                 drawBoard(
                     activeColors = activeColors,
@@ -231,6 +241,17 @@ fun LudoBoard(
                         }
                     }
                 }
+            }
+
+            // Saved medal: outline every gotti that could have been cut and
+            // point arrows at them from the medal banner, then fade with it.
+            savedMedal?.takeIf { it.pieceKeys.isNotEmpty() }?.let { medal ->
+                SavedMedalOverlay(
+                    medal = medal,
+                    tokenRects = tokenHits.mapValues { it.value.rect },
+                    boardOrigin = boardOriginInRoot,
+                    modifier = Modifier.matchParentSize(),
+                )
             }
 
             blockedPath?.let { blocked ->
@@ -510,6 +531,89 @@ private fun RemindedPiece(token: BoardToken, active: Boolean, onClick: () -> Uni
                 fontWeight = FontWeight.Black,
                 color = Color(0xFF2A211B),
             )
+        }
+    }
+}
+
+/**
+ * Points at the gottis a "Saved" medal is about: a ring around each one and
+ * an arrow from the medal banner. It fades away on the same schedule as the
+ * banner and never takes input.
+ */
+@Composable
+private fun SavedMedalOverlay(
+    medal: AchievementToast,
+    tokenRects: Map<PieceKey, Rect>,
+    boardOrigin: Offset,
+    modifier: Modifier = Modifier,
+) {
+    val alpha = remember(medal.id) { Animatable(0f) }
+    LaunchedEffect(medal.id) {
+        alpha.animateTo(1f, tween(durationMillis = 220))
+        delay(3_600)
+        alpha.animateTo(0f, tween(durationMillis = 900))
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val anchorY = with(density) { 40.dp.toPx() }
+    Canvas(
+        modifier.semantics {
+            contentDescription = "Saved: ${medal.pieceKeys.size} gotti(s) could have been cut"
+        },
+    ) {
+        val anchor = Offset(size.width / 2f, anchorY)
+        medal.pieceKeys.forEach { key ->
+            val rect = tokenRects[key] ?: return@forEach
+            val center = Offset(
+                rect.center.x - boardOrigin.x,
+                rect.center.y - boardOrigin.y,
+            )
+            val a = alpha.value
+            if (a <= 0.01f) return@Canvas
+            // Ring: dark outer, bright inner for contrast on any square.
+            drawCircle(
+                color = Color.Black.copy(alpha = 0.55f * a),
+                radius = rect.width * 0.62f,
+                center = center,
+                style = Stroke(width = rect.width * 0.22f),
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.95f * a),
+                radius = rect.width * 0.62f,
+                center = center,
+                style = Stroke(width = rect.width * 0.10f),
+            )
+            // Arrow from the banner to the gotti.
+            val start = anchor
+            val end = center + Offset(0f, -rect.height * 0.55f)
+            drawLine(
+                color = Color.Black.copy(alpha = 0.45f * a),
+                start = start,
+                end = end,
+                strokeWidth = 5f,
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = Color.White.copy(alpha = 0.9f * a),
+                start = start,
+                end = end,
+                strokeWidth = 2f,
+                cap = StrokeCap.Round,
+            )
+            val dx = end.x - start.x
+            val dy = end.y - start.y
+            val length = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+            val ux = dx / length
+            val uy = dy / length
+            val px = -uy
+            val py = ux
+            val head = 9f
+            val headPath = Path().apply {
+                moveTo(end.x, end.y)
+                lineTo(end.x - ux * head + px * head * 0.6f, end.y - uy * head + py * head * 0.6f)
+                lineTo(end.x - ux * head - px * head * 0.6f, end.y - uy * head - py * head * 0.6f)
+                close()
+            }
+            drawPath(headPath, Color.White.copy(alpha = 0.9f * a))
         }
     }
 }
