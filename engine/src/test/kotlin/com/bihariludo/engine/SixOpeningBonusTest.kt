@@ -11,7 +11,8 @@ class SixOpeningBonusTest {
     fun threeConsecutiveSixesForfeitTheTurnBeforeAnyAllocation() {
         var state = newTestState()
         state = state.roll(6)
-        assertTrue(state.player(0).openingPrivilegeConsumed)
+        // A six alone does not consume the opening rolls.
+        assertFalse(state.player(0).openingPrivilegeConsumed)
         assertTrue(state.actions().isEmpty())
         state = state.roll(6)
         assertTrue(state.actions().isEmpty())
@@ -19,7 +20,9 @@ class SixOpeningBonusTest {
 
         assertEquals(1, state.activePlayerId)
         assertTrue(state.player(0).pieces.all { it.status == PieceStatus.BASE })
-        assertTrue(state.player(0).openingPrivilegeConsumed)
+        // Losing 6-6-6 must not cost the three opening rolls: no gotti left.
+        assertFalse(state.player(0).openingPrivilegeConsumed)
+        assertTrue(ThreeIndividualOpeningAttempts.isEligible(state.player(0)))
         assertTrue(state.turn.tokens.isEmpty())
         assertNull(state.turn.baseline)
         assertEquals(0, state.turn.consecutiveSixes)
@@ -94,11 +97,14 @@ class SixOpeningBonusTest {
     @Test
     fun openingSixNeverRestoresThreeAttemptsAfterPiecesReturnToBase() {
         var state = newTestState().roll(6)
-        assertFalse(state.turn.openingAttemptActive)
-        assertTrue(state.player(0).openingPrivilegeConsumed)
+        // Still in the opening phase: the rolls are only spent on entry.
+        assertTrue(state.turn.openingAttemptActive)
+        assertFalse(state.player(0).openingPrivilegeConsumed)
         assertEquals(listOf(6), state.turn.tokens.map { it.face })
         state = state.roll(1)
         state = state.apply(state.actions().first { it.kind == LegalActionKind.ENTER_BASE })
+        assertFalse(state.turn.openingAttemptActive)
+        assertTrue(state.player(0).openingPrivilegeConsumed)
 
         val reset = state.copy(
             players = state.players.map { player ->

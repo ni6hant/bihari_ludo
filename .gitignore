@@ -24,6 +24,8 @@ Thumbs.db
 *.p12
 keystore.properties
 secrets.properties
+signing.init.gradle
+built_version.bat
 
 # Generated local diagnostics
 *.log

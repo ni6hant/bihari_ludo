@@ -27,7 +27,7 @@ The project started from the specification package in this repository. The Andro
 - **Use every roll** option (ON by default): an earned value that cannot be used makes the whole turn null and void - the board rolls back to before the turn and the player is skipped, exactly like three sixes.
 - Home-ee and Cut-tee bonus queues, retaining sequence values when earned with a six. Every capture earns exactly one Cut-tee run, including stack-vs-stack stamps.
 - Optional killer freeze for the remainder of the turn and bonus runs.
-- Three opening rolls only until the first gotti ever leaves the yard.
+- Three opening rolls only until the first gotti ever leaves the yard; they are consumed by the gotti leaving, never by rolling a six - so a 6-6-6 void keeps them.
 - Hard base-entry rule: only a 6 brings a gotti out; that 6 is consumed and does not also move the piece six.
 - Four dice profiles: Balanced (default), Red Six, Red One and Hidden Advantage.
 - Shake/drag only from the active player's base die square; the released die tumbles out over the board and settles, with motion-linked rattle audio and optional haptics.

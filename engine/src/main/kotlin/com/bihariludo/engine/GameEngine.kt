@@ -146,13 +146,24 @@ class GameEngine(
                     if (attemptsLeft > 0) "No six. $attemptsLeft opening attempt(s) left."
                     else "No six. Opening attempts exhausted.",
                 )
-                if (attemptsLeft > 0) return Transition.Applied(current)
-                // Attempts exhausted but no gotti has ever left the yard, so
-                // the opening phase is not consumed; it returns next turn.
-                return Transition.Applied(turnManager.passTurn(current))
+                // A six chain is still open: this roll ends it, so it must be
+                // kept as a value and settled (dropping it would leave the
+                // chain locked with nothing to roll or move).
+                val endsSixChain = current.turn.consecutiveSixes > 0
+                if (attemptsLeft > 0 && !endsSixChain) return Transition.Applied(current)
+                if (!endsSixChain) {
+                    // Attempts exhausted: use anything still pending, then
+                    // settle (settle passes the turn if nothing can be done).
+                    // The opening rolls themselves are only consumed by a
+                    // gotti actually leaving the yard.
+                    return Transition.Applied(turnManager.settleSequence(current, ::legalActions))
+                }
+            } else {
+                // A six does NOT consume the opening rolls: they are lost only
+                // once a gotti actually leaves the yard (applyBaseEntry), so a
+                // 6-6-6 void keeps them for the next turn.
+                current = appendEvent(current, GameEventType.OPENING, playerId, "Opening six! Move a piece out.")
             }
-            current = turnManager.consumeOpeningPrivilege(current)
-            current = appendEvent(current, GameEventType.OPENING, playerId, "Opening six! Move a piece out.")
         }
 
         if (face == 6) {
@@ -398,6 +409,9 @@ class GameEngine(
             )
         }
         var current = state.copy(players = updatedPlayers)
+        // The opening rolls are spent only now, when a gotti really leaves
+        // the yard. They never return, even if all gottis go back to base.
+        if (current.turn.openingAttemptActive) current = turnManager.consumeOpeningPrivilege(current)
         current = appendEvent(current, GameEventType.MOVE, player.id, "${player.name} moved a piece out of the yard.")
         current = Achievements.firstInGame(current, player.id, Achievement.EARLY_BIRD)
         return current
