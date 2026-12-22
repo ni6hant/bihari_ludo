@@ -137,6 +137,23 @@ fun LudoBoard(
                     onSurfaceVariant = onSurfaceVariant,
                 )
             }
+            // The turn console is drawn *under* the gottis so every gotti in
+            // the yard stays tappable, even where a value chip overlaps it.
+            val activeColor = state.activePlayer.color
+            val origin = BoardTopology.baseOrigin(activeColor)
+            baseConsole(
+                activeColor,
+                Modifier
+                    .offset(x = cell * (origin.col + 1), y = cell * (origin.row + 1))
+                    .size(cell * 4),
+                { tokenId, point ->
+                    val target = resolveDrop(point)
+                    if (target != null) {
+                        onValueDropped(tokenId, target)
+                    }
+                },
+                { tokenId -> draggingTokenId = tokenId },
+            )
             tokens.groupBy { it.cell }.forEach { (cellPosition, group) ->
                 val sorted = group.sortedWith(
                     compareBy({ it.owner.ordinal }, { it.isBase }, { it.primary.pieceIndex }),
@@ -367,21 +384,7 @@ fun LudoBoard(
                 }
             }
 
-            val activeColor = state.activePlayer.color
-            val origin = BoardTopology.baseOrigin(activeColor)
-            baseConsole(
-                activeColor,
-                Modifier
-                    .offset(x = cell * (origin.col + 1), y = cell * (origin.row + 1))
-                    .size(cell * 4),
-                { tokenId, point ->
-                    val target = resolveDrop(point)
-                    if (target != null) {
-                        onValueDropped(tokenId, target)
-                    }
-                },
-                { tokenId -> draggingTokenId = tokenId },
-            )
+
         }
     }
 }

@@ -171,15 +171,15 @@ fun BaseDiceConsole(
         },
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(2.dp),
-        ) {
+        Box(Modifier.fillMaxSize().padding(2.dp)) {
+            // Die at the top, values dead-centre, status at the bottom: the
+            // values sit in the free middle band between the four corner
+            // gottis, so every gotti in the yard stays reachable.
             // Pickup area is deliberately larger than the visible die so the
             // player does not need to be precise.
             Box(
                 modifier = Modifier
+                    .align(Alignment.TopCenter)
                     .size(56.dp)
                     .testTag("base_dice")
                     .onGloballyPositioned { coords ->
@@ -264,20 +264,22 @@ fun BaseDiceConsole(
                     )
                 }
             }
-            Spacer(Modifier.height(3.dp))
-            ValueGrid(state, game, accent, rotation, onValueDragEnd, onTokenDragChanged)
-            Spacer(Modifier.height(2.dp))
-            val hint = state.diceHint
-            if (hint != null) {
-                Text(
-                    hint,
-                    fontSize = 7.sp,
-                    lineHeight = 8.sp,
-                    color = MaterialTheme.colorScheme.error,
-                    maxLines = 1,
-                )
-            } else {
-                CompactStatus(state, game, accent)
+            Box(Modifier.align(Alignment.Center)) {
+                ValueGrid(state, game, accent, rotation, onValueDragEnd, onTokenDragChanged)
+            }
+            Box(Modifier.align(Alignment.BottomCenter)) {
+                val hint = state.diceHint
+                if (hint != null) {
+                    Text(
+                        hint,
+                        fontSize = 7.sp,
+                        lineHeight = 8.sp,
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 1,
+                    )
+                } else {
+                    CompactStatus(state, game, accent)
+                }
             }
         }
 
