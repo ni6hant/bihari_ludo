@@ -495,8 +495,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             player.achievements.filter { it !in previous }.map { player to it }
         }
         if (earned.isEmpty()) return
+        // A new medal replaces whatever is on screen immediately.
+        achievementQueue.clear()
         achievementQueue.addAll(earned)
-        if (achievementJob?.isActive != true) showNextAchievement()
+        achievementJob?.cancel()
+        showNextAchievement()
     }
 
     private fun showNextAchievement() {
@@ -509,7 +512,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         _uiState.update { it.copy(achievementToast = toast) }
         achievementJob = viewModelScope.launch {
-            delay(2_600)
+            delay(4_700)
             if (_uiState.value.achievementToast?.id == toast.id) {
                 _uiState.update { it.copy(achievementToast = null) }
             }

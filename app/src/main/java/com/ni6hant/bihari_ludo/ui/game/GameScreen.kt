@@ -4,6 +4,8 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -34,11 +36,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -501,8 +505,15 @@ internal fun AchievementBanner(
     val dark = isSystemInDarkTheme()
     val accent = toast.playerColor.ludoColor(dark)
     val info = toast.achievement.info()
+    // Linger, then fade away slowly. A newer medal gets a new id and restarts this.
+    val fade = remember(toast.id) { Animatable(0f) }
+    LaunchedEffect(toast.id) {
+        fade.animateTo(1f, tween(durationMillis = 220))
+        delay(3_600)
+        fade.animateTo(0f, tween(durationMillis = 900))
+    }
     Surface(
-        modifier = modifier,
+        modifier = modifier.graphicsLayer { alpha = fade.value },
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(2.dp, accent),
