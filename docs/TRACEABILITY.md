@@ -1,6 +1,6 @@
 # Requirement Traceability
 
-Status values: **Implemented and verified**, **Implemented but not yet verified**, **Not implemented**, **Blocked**, **Deferred**. Evidence was produced on Windows 10 with JDK 21, Gradle 8.11.1 and a Xiaomi M2101K6P on Android API 36. Latest recorded run: **84 engine tests, 65 app JVM tests, 26 connected UI tests; 175 total, 0 failures**.
+Status values: **Implemented and verified**, **Implemented but not yet verified**, **Not implemented**, **Blocked**, **Deferred**. Evidence was produced on Windows 10 with JDK 21, Gradle 8.11.1 and a Xiaomi M2101K6P on Android API 36. Latest recorded run: **84 engine tests, 65 app JVM tests, 27 connected UI tests; 176 total, 0 failures**.
 
 ## Functional requirements
 

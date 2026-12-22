@@ -5,7 +5,7 @@
 - Overall status: Feature-complete offline local Android Ludo app. No critical blocker.
 - Latest build: `.\gradlew.bat --offline :app:assembleRelease :app:bundleRelease` successful.
 - Latest signed release: versionCode 15, versionName 1.11.0; AAB and APK produced and signature-verified.
-- Latest tests: engine 84/84, app JVM 65/65, connected Android UI 26/26. Total 175 tests, 0 failures.
+- Latest tests: engine 84/84, app JVM 65/65, connected Android UI 27/27. Total 176 tests, 0 failures.
 
 ## Environment (verified 2026-12-19)
 - Windows 10 (10.0.19045), PowerShell 7.7.1, JDK 21 (Temurin 21.0.10).
@@ -61,6 +61,7 @@
   - Main menu leads with New Game and Continue (Continue enabled only when a saved game exists, with a Discard action); the resume dialog was replaced by these buttons, and the bottom Start button was removed.
   - Visual cues: isometric shivering turn die, wobbling decision values, and a non-blocking home party (confetti + fanfare, 2.8s, cancelled by the next action); the final winning gotti celebrates on the summary screen with the party fanfare.
   - Uniform seat blueprint: `BoardTopology.seats` derives start index, base corner, home lane and centre marker for every colour from one arm-indexed list (no per-colour branches); UI seat sides and centre triangles also iterate that list. Auto-run now covers every no-choice state (single action included) and never fires while another roll is possible.
+  - While a six chain is open the value chips are preview-only: dimmed, not clickable and not draggable, and the die is drawn above them so it can always be rolled. The die pickup shrank to 44dp and the chips are smaller so nothing overlaps in the small yard.
   - Opening rolls are lost only when a gotti actually leaves the yard: a 6 (or a 6-6-6 void) no longer consumes them, and a non-six that ends a six chain during opening is kept as a value (previously it was dropped, deadlocking the turn).
   - Single "Allow stacking" setting replaces the separate double/triple/quad switches (state V6).
   - In-game settings gear: a gear-symbol button opens a sheet with volume, vibration and a background picker. Six owner photographs were centre-cropped to 1080x2400, compressed and EXIF-stripped into `drawable-nodpi`, and the originals were deleted. The chosen background is persisted and drawn behind a dark scrim on every screen.

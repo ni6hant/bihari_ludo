@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -180,7 +181,10 @@ fun BaseDiceConsole(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .size(56.dp)
+                    // Always above the value previews, so a pending value can
+                    // never cover the die and block rolling.
+                    .zIndex(2f)
+                    .size(44.dp)
                     .testTag("base_dice")
                     .onGloballyPositioned { coords ->
                         dieTopLeft = coords.positionInRoot()
@@ -264,7 +268,7 @@ fun BaseDiceConsole(
                     )
                 }
             }
-            Box(Modifier.align(Alignment.Center)) {
+            Box(Modifier.align(Alignment.Center).zIndex(1f)) {
                 ValueGrid(state, game, accent, rotation, onValueDragEnd, onTokenDragChanged)
             }
             Box(Modifier.align(Alignment.BottomCenter)) {
@@ -325,10 +329,10 @@ private fun ValueGrid(
     // Earned values are shown large — up to three across — so the player can
     // read each one and drag it onto a gotti in any order.
     val chipSize = when (game.turn.tokens.size) {
-        0, 1 -> 36.dp
-        2 -> 32.dp
-        3 -> 29.dp
-        else -> 25.dp
+        0, 1 -> 26.dp
+        2 -> 24.dp
+        3 -> 22.dp
+        else -> 20.dp
     }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

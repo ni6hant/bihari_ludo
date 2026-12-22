@@ -61,9 +61,10 @@ internal fun DiceValueChip(
     onDraggingChanged: (Int?) -> Unit = {},
 ) {
     val hasAction = state.legalActions.any { it.tokenId == token.id }
-    // While a six chain is open nothing is legal, but the chip stays draggable
-    // so a drop on a gotti can explain that another roll is required.
+    // While a six chain is open the values are only a preview: they are dimmed,
+    // not clickable, and never draggable until the rolls are complete.
     val chainOpen = (state.game?.turn?.consecutiveSixes ?: 0) > 0
+    val interactive = hasAction
     val selected = state.selectedTokenId == token.id
     val needsDecision = hasAction && state.legalActions.size > 1
     // A quick wobble when this value needs a decision, so it is obvious the
@@ -92,7 +93,13 @@ internal fun DiceValueChip(
                 rotationZ = if (needsDecision) wobble else 0f
                 shadowElevation = if (dragging) 12f else 0f
             }
-            .alpha(if (hasAction || selected) 1f else 0.55f)
+            .alpha(
+                when {
+                    chainOpen -> 0.30f
+                    hasAction || selected -> 1f
+                    else -> 0.55f
+                },
+            )
             .shadow(if (dragging) 8.dp else 1.dp, shape)
             .clip(shape)
             // Always an ivory die face, never the dark app surface: the value
@@ -109,11 +116,15 @@ internal fun DiceValueChip(
             )
             .semantics {
                 contentDescription = "Dice value ${token.face}" +
-                    if (hasAction) ", drag onto a gotti or tap a gotti to use it" else ", no legal move"
+                    when {
+                        chainOpen -> ", roll again before using it"
+                        hasAction -> ", drag onto a gotti or tap a gotti to use it"
+                        else -> ", no legal move"
+                    }
                 this.selected = selected
             }
-            .pointerInput(token.id, hasAction, chainOpen) {
-                if (!hasAction && !chainOpen) return@pointerInput
+            .pointerInput(token.id, interactive) {
+                if (!interactive) return@pointerInput
                 detectDragGestures(
                     onDragStart = {
                         dragging = true
@@ -151,7 +162,7 @@ internal fun DiceValueChip(
             // underline distinguishes 6 from a rotated 9.
             Text(
                 token.face.toString(),
-                fontSize = 21.sp,
+                fontSize = (size.value * 0.58f).sp,
                 fontWeight = FontWeight.Black,
                 color = Color(0xFF241C1A),
                 textDecoration = TextDecoration.Underline,

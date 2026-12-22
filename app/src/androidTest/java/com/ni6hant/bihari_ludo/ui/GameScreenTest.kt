@@ -331,6 +331,26 @@ class GameScreenTest {
     }
 
     @Test
+    fun valuesArePreviewOnlyUntilTheSixChainEnds() {
+        val state = (engine.roll(initialState(), 6) as Transition.Applied).state
+        var dropped = false
+        showGame(
+            state = state,
+            canRoll = true,
+            onValueDropped = { _, _ -> dropped = true },
+        )
+        val tokenId = state.turn.tokens.first().id
+        // Not interactive: the description says to roll again, and a swipe
+        // over the chip never dispatches an assignment.
+        compose.onNodeWithContentDescription("Dice value 6, roll again before using it").assertExists()
+        compose.onNodeWithTag("dice_value_$tokenId").performTouchInput {
+            swipe(start = center, end = center + Offset(250f, -200f), durationMillis = 400)
+        }
+        compose.waitForIdle()
+        compose.runOnIdle { assertTrue(!dropped) }
+    }
+
+    @Test
     fun tappingAnUnambiguousPieceStillDispatchesIt() {
         val state = stateWithSix()
         var tappedPiece: PieceKey? = null
